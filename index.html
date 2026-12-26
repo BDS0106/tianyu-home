@@ -61,6 +61,14 @@ body.walking.gathering #actions:not(:empty){left:50%;max-width:calc(100vw - 36px
 @media(max-height:560px) and (orientation:landscape){
  body.walking.gathering #actions:not(:empty){bottom:68px}
 }
+#actions button:disabled{opacity:.72;cursor:default}
+body.walking.building #say{top:15%;width:max-content;max-width:72vw}
+.postcard{position:fixed;inset:0;background:#100f19d9;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.postcard img{width:auto;height:auto;max-width:91vw;max-height:calc(96vh - 116px);max-height:calc(96dvh - 116px);object-fit:contain;box-shadow:0 16px 52px #0008;user-select:auto;-webkit-touch-callout:default}
+.postcard div{display:flex;gap:12px}.postcard a,.postcard button{padding:11px 23px;line-height:20px;background:#ffecd2;color:#342616;border-radius:50px;text-decoration:none;font-size:14px}
+.postcard button{background:#fff2;border:1px solid #fff5;color:#fff}.postcard small{color:#fff9ed;font-size:12px}
+@media(min-aspect-ratio:4/3){body.walking.building #say{width:18vw;top:24%}}
+@media(max-height:520px){.postcard{gap:8px}.postcard img{max-height:calc(100dvh - 99px)}}
 </style>
 </head>
 <body class="cover">
@@ -128,7 +136,7 @@ var GALLERY={"全屋": "room-01.jpg", "俯视": "room-02.jpg", "客厅夜景": "
    boot.stopped=true;clearTimeout(timer);document.body.classList.add('cover');panel.hidden=false;
    message.textContent=reason;retry.hidden=false;browse.hidden=false;browse.textContent='看效果图'
  }};
- retry.onclick=function(){location.replace(location.pathname+'?v=3&retry='+Date.now()+location.hash)};
+ retry.onclick=function(){location.replace(location.pathname+'?v=4&retry='+Date.now()+location.hash)};
  function album(){
    boot.stopped=true;clearTimeout(timer);retry.textContent='进入 3D';retry.hidden=false;browse.hidden=true;
    message.textContent='左右滑动下方名称，选择房间';caption.hidden=false;albums.hidden=false;
@@ -156,7 +164,7 @@ var GALLERY={"全屋": "room-01.jpg", "俯视": "room-02.jpg", "客厅夜景": "
    message.textContent=started?'首次绘制用时较长，可以先看效果图。':'下载较慢，可以继续等待或重试。';
    retry.hidden=false;
  },12000);
- app=document.createElement('script');app.src='home-v3.js'+(attempt?'?retry='+Date.now():'');
+ app=document.createElement('script');app.src='home-v4.js'+(attempt?'?retry='+Date.now():'');
  app.onerror=function(){boot.fail('小屋文件下载中断，请检查网络后重试。')};
  app.onload=function(){if(!started)boot.fail('浏览器不支持当前 3D 脚本，请换用系统浏览器。')};
  document.body.appendChild(app);
