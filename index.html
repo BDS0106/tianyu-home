@@ -95,6 +95,28 @@ body.walking #actions button{transition:none}
  body.walking.gathering.details #say{top:11%;left:1.7vw;width:17.5vw}
  body.walking.gathering.outside #say{top:29%}
 }
+#weather{padding:7px 12px;gap:4px;font-size:13px}
+body.gathering #weather{display:none}
+body.walking #say{overflow-wrap:anywhere;white-space:normal}
+@media(max-width:670px){
+ body.inside .brand{display:none}body.inside header{justify-content:center}
+ #weather{font-size:12px;padding:6px 10px}
+}
+@media(max-width:405px){body.inside .segments button{padding:8px 9px}#weather{padding:5px 8px;gap:3px}}
+@media(max-width:355px){#weather svg{display:none}body.inside .segments button{padding:7px 7px}body.inside header{padding:9px 2px}}
+body.walking.gathering.birthday #say{background:#fff6eaf7;border:1px solid #ffd29388}
+body.walking.gathering #actions button[data-action^="guest"][aria-pressed="false"]{background:#271c1be6;color:#fff7ea}
+body.walking.gathering #actions button[data-action^="guest"][aria-pressed="true"]{background:#ffe6ba;color:#382818}
+#heartNote{position:fixed;inset:0;z-index:250;display:grid;place-items:center;padding:15px;box-sizing:border-box;overflow:auto;background:rgba(5,10,27,.64);backdrop-filter:blur(6px);pointer-events:auto}
+#heartNote form{position:relative;width:min(90vw,398px);padding:24px;box-sizing:border-box;color:#ffefd7;border:1px solid #ffe2bc55;border-radius:26px;background:radial-gradient(ellipse at 8% 2%,#304972,#122037 74%);box-shadow:0 20px 65px #020b2080;text-align:left}
+#heartNote h2{font-size:21px;margin:0 0 9px;font-weight:600;letter-spacing:.055em}
+#heartNote p,#heartNote output{font-size:12px;color:#dae2f4;line-height:1.6;margin:0}
+#heartNote textarea{display:block;font:inherit;font-size:16px;line-height:1.55;user-select:text;-webkit-user-select:text;touch-action:manipulation;resize:none;border:1px solid #ffffff54;width:100%;height:95px;box-sizing:border-box;border-radius:14px;background:#0912255c;padding:12px 15px;color:white;margin:17px 0 6px;outline:none}
+#heartNote textarea:focus{border-color:#ffe6a4}#heartNote textarea::placeholder{color:#cad3e1ac}
+#heartNote div{display:flex;align-items:center;justify-content:flex-end;gap:9px}
+#heartNote output{margin-right:auto}#heartNote button{border:1px solid #fffbfa47}
+#heartNote button[type=submit]{background:#ffe0a9;color:#261e25;font-weight:600}#heartNote button:disabled{opacity:.55}
+@media(max-height:530px){#heartNote{place-items:start center;padding:8px}#heartNote form{padding:15px 18px}#heartNote textarea{height:64px;margin:8px 0}}
 </style>
 </head>
 <body class="cover">
@@ -105,12 +127,18 @@ body.walking #actions button{transition:none}
 <header>
 <div class="brand"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16"/><ellipse cx="24" cy="24" rx="23" ry="7" transform="rotate(-32 24 24)"/><circle cx="40" cy="9" r="2.3" fill="currentColor"/><path d="M15 16h7m-3.5-3.5v7"/></svg><div><h1>天宇名城</h1><small>你是我的荣耀　/　于途的家</small></div></div>
 <div class="row"><div class="glass segments"><button id="live" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 20V12L3 7m9 5 9-5"/></svg>3D 看房</button><button id="walk" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="M5 14 7 9l5-2 4 5h4M12 8l-2 7 5 3v4m-5-7-2 4-4 2"/></svg>自由行走</button><button id="still" aria-pressed="false"><svg viewBox="0 0 24 24"><rect width="18" height="16" x="3" y="4" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 5-4 3 2 4-5 5 6"/></svg>效果图</button></div>
+<button id="weather" class="glass modelTools" aria-label="切换晴天和雷雨" hidden><svg id="clearIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 1v2m0 14v2M1 10h2m14 0h2M3.6 3.6 5 5m10-0 1.4-1.4M3.6 16.4 5 15M15 15l2 2"/></svg><svg id="stormIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 14a4.4 4.4 0 0 1-.6-8.7A6.2 6.2 0 0 1 17 6a4 4 0 1 1 1 8h-1M13 10l-4 6h5l-3 6m-6-5-1 3m14-3-1 3"/></svg><span id="weatherText">晴天</span></button>
 <button id="light" class="glass circle modelTools" title="切换白天与夜晚" aria-label="切换白天与夜晚"><svg id="moon" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10Z"/></svg><svg id="sun" hidden viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
 <button id="full" class="glass circle wide" title="全屏" aria-label="切换全屏"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/></svg></button></div>
 </header>
 <aside class="glass modelTools"><button class="circle" id="in" title="放大" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button><button class="circle" id="out" title="缩小" aria-label="缩小"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button><button class="circle" id="reset" aria-label="恢复当前视角" title="恢复当前视角"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button></aside>
 <div id="small">场景推想 · 尺寸为估算</div>
 <div id="walkPanel"><button id="mapToggle" aria-label="展开或收起平面图"><svg viewBox="0 0 24 24"><path d="M12 22S4 15 4 9a8 8 0 1 1 16 0c0 6-8 13-8 13Z"/><circle cx="12" cy="9" r="3"/></svg><span id="location"></span><svg id="turnMap" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><canvas id="map" width="360" height="300" aria-label="室内位置，点击空地前往"></canvas><button id="watch" title="切换跟随或第一人称视角">切换视角</button></div>
+<div id="heartNote" hidden role="dialog" aria-modal="true" aria-labelledby="noteTitle">
+<form id="wishForm" autocomplete="off"><h2 id="noteTitle">写下心愿</h2><p>心愿只在当前页面显示，不会上传。</p>
+<textarea id="noteText" aria-label="你的心愿" rows="2" maxlength="36" placeholder="希望我们一家人……" autocomplete="off" spellcheck="false"></textarea>
+<div><output id="wishCount" for="noteText">0 / 36</output><button type="button" id="skipWish">取消</button><button type="submit" id="sendWish">许愿</button></div></form>
+</div>
 <div id="say" aria-live="polite" hidden></div><div id="actions" aria-label="人物互动"></div>
 <div id="joy" aria-label="拖动摇杆行走"><svg viewBox="0 0 100 100"><path d="m43 13 7-6 7 6M43 87l7 6 7-6M13 43l-6 7 6 7M87 43l6 7-6 7"/></svg><div id="knob"></div></div><button id="halt" class="glass" hidden>停止行走</button>
 <footer><div id="tips" class="hint" aria-live="polite"></div><nav id="nav" class="glass" aria-label="房间与视角"></nav></footer>
@@ -190,7 +218,7 @@ var GALLERY={"全屋": "room-01.jpg", "俯视": "room-02.jpg", "客厅夜景": "
    message.textContent=started?'首次绘制用时较长，可以先看效果图。':'下载较慢，可以继续等待或重试。';
    retry.hidden=false;
  },12000);
- app=document.createElement('script');app.src='home-night.js'+(attempt?'?retry='+Date.now():'');
+ app=document.createElement('script');app.src='home-wishes.js'+(attempt?'?retry='+Date.now():'');
  app.onerror=function(){boot.fail('小屋文件下载中断，请检查网络后重试。')};
  app.onload=function(){if(!started)boot.fail('浏览器不支持当前 3D 脚本，请换用系统浏览器。')};
  document.body.appendChild(app);
