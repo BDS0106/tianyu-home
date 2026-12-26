@@ -40,7 +40,7 @@ body.gallery #small,body.inside #small{display:none}
 #actions,#say,#watch{display:none}
 .walking #actions:not(:empty){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;position:absolute;left:50%;bottom:119px;transform:translateX(-50%);z-index:5;max-width:calc(100vw - 290px);width:max-content}
 #actions button{background:rgba(38,30,28,.84);border:1px solid #ffe9d64a;color:#fffaf1;font-size:14px;min-height:39px;padding:9px 16px;box-shadow:0 3px 12px #11080725;backdrop-filter:blur(12px)}
-#actions button:first-child{background:#ffebcb;color:#3f301e}#actions button:hover{background:#fff6e7;color:#3f301e}#actions svg{width:16px;height:16px}
+#actions button:first-child{background:#ffebcb;color:#3f301e}@media(hover:hover){#actions button:hover{background:#fff6e7;color:#3f301e}}#actions svg{width:16px;height:16px}
 .walking #say{position:absolute;display:block;max-width:min(68vw,440px);text-align:center;z-index:4;left:50%;transform:translateX(-50%);top:11%;padding:13px 20px;background:#fff9efef;color:#3d2b23;font-size:15px;border-radius:20px;box-shadow:0 7px 25px #1209042b;pointer-events:none;line-height:1.55}
 #say strong{color:#9e523a;margin-right:10px;font-weight:600}
 .walking #watch{display:flex;width:100%;padding:6px;gap:5px;font-size:12px;border-radius:10px;min-height:32px;border-top:1px solid #fff2}
@@ -69,6 +69,32 @@ body.walking.building #say{top:15%;width:max-content;max-width:72vw}
 .postcard button{background:#fff2;border:1px solid #fff5;color:#fff}.postcard small{color:#fff9ed;font-size:12px}
 @media(min-aspect-ratio:4/3){body.walking.building #say{width:18vw;top:24%}}
 @media(max-height:520px){.postcard{gap:8px}.postcard img{max-height:calc(100dvh - 99px)}}
+body.walking.gathering.outside #say{background:linear-gradient(110deg,#182743f5,#203049eb);color:#fff6e6;border:1px solid #e6cb9442;box-shadow:0 6px 23px #06132b39}
+body.walking.gathering.outside #say strong{color:#ffd38c}
+body.walking.outside #actions button:first-child{background:#ffe4b2;color:#362719}
+body.walking.gathering.details #say{width:max-content;max-width:min(80vw,455px);top:13%}
+@media(min-aspect-ratio:4/3){body.walking.gathering.details #say{left:2.3vw;top:25%;width:17vw;max-width:238px}}
+@media(max-width:490px){
+ body.walking.gathering.details #say{top:12%;font-size:13px;padding:9px 14px}
+ body.walking #actions:not(:empty){max-width:calc(100vw - 123px);left:calc(50% + 29px)}
+ body.walking.gathering #actions:not(:empty){max-width:calc(100vw - 24px);left:50%}
+ body.walking #actions button{padding:7px 9px}
+}
+@media(max-height:490px){body.walking.gathering.details #say{top:19%;padding:6px 10px}body.walking.gathering #actions:not(:empty){gap:4px}body.walking.gathering #actions button{padding:5px 8px}}
+body.walking #actions button{transition:none}
+@media(max-width:720px) and (orientation:portrait){
+ body.walking aside.modelTools{top:75px;right:10px;bottom:auto;gap:1px;background:#18171680;transform:none}
+ body.walking aside.modelTools .circle{width:33px;height:34px;min-height:34px}
+ body.walking.gathering.details aside.modelTools{display:none}
+}
+@media(max-height:560px) and (orientation:landscape){
+ body.walking.gathering.details header,body.walking.gathering.details footer{display:none}
+ body.walking.gathering.details #actions:not(:empty){bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 22px)}
+ body.walking.gathering.details aside.modelTools{right:6px;gap:3px;top:54%}
+ body.walking.gathering.details aside.modelTools button{width:32px;height:34px;min-height:34px}
+ body.walking.gathering.details #say{top:11%;left:1.7vw;width:17.5vw}
+ body.walking.gathering.outside #say{top:29%}
+}
 </style>
 </head>
 <body class="cover">
@@ -164,7 +190,7 @@ var GALLERY={"全屋": "room-01.jpg", "俯视": "room-02.jpg", "客厅夜景": "
    message.textContent=started?'首次绘制用时较长，可以先看效果图。':'下载较慢，可以继续等待或重试。';
    retry.hidden=false;
  },12000);
- app=document.createElement('script');app.src='home-v4.js'+(attempt?'?retry='+Date.now():'');
+ app=document.createElement('script');app.src='home-night.js'+(attempt?'?retry='+Date.now():'');
  app.onerror=function(){boot.fail('小屋文件下载中断，请检查网络后重试。')};
  app.onload=function(){if(!started)boot.fail('浏览器不支持当前 3D 脚本，请换用系统浏览器。')};
  document.body.appendChild(app);
