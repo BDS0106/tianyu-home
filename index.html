@@ -45,7 +45,9 @@ body.gallery #small,body.inside #small{display:none}
 #say strong{color:#9e523a;margin-right:10px;font-weight:600}
 .walking #watch{display:flex;width:100%;padding:6px;gap:5px;font-size:12px;border-radius:10px;min-height:32px;border-top:1px solid #fff2}
 .walking #tips{color:white;text-shadow:0 1px 5px #000,0 1px 2px #000}
-.walking.hasRoute #actions{display:none}
+.walking.hasRoute #actions:not(:empty),body.walking.gathering #joy,body.walking.gathering #walkPanel,body.walking.gathering #light{display:none}
+body.walking.gathering #actions:not(:empty){left:50%;max-width:calc(100vw - 36px)}
+@media(pointer:coarse),(max-width:760px){.glass,body.walking #walkPanel,#actions button{backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(max-width:760px){.walking #actions:not(:empty){max-width:calc(100vw - 178px);left:calc(50% + 21px);bottom:115px}#actions button{min-height:35px;padding:7px 11px;font-size:12px;gap:5px}.walking #say{top:22%;font-size:13px;padding:10px 14px}}
 @media(max-width:480px){#actions button svg{display:none}.walking #actions:not(:empty){gap:4px;max-width:calc(100vw - 148px)}.walking #joy{width:82px;height:82px;left:10px}.walking #tips{font-size:10px}.walking #say{top:24%}}
 @media(max-height:560px){.walking #actions:not(:empty){bottom:73px}.walking #say{top:17%;font-size:12px;padding:6px 12px}#actions button{min-height:32px;padding:5px 11px;font-size:12px}}
@@ -53,6 +55,12 @@ body.gallery #small,body.inside #small{display:none}
 #planLabels button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border:1px solid #fff4;background:rgba(43,34,25,.84);color:#fff9ed;min-height:26px;font-size:13px;padding:6px 12px;box-shadow:0 2px 8px #31201334}
 #planLabels button[data-suite]{background:#803e25}#planLabels button:hover{background:#fcf3e7;color:#29231b}
 @media(max-width:700px){#planLabels button{font-size:10px;min-height:19px;padding:2px 4px}}
+@media(min-aspect-ratio:4/3){
+ body.walking.gathering #say{left:2.3vw;top:23%;transform:none;width:18vw;max-width:260px;box-sizing:border-box;text-align:left}
+}
+@media(max-height:560px) and (orientation:landscape){
+ body.walking.gathering #actions:not(:empty){bottom:68px}
+}
 </style>
 </head>
 <body class="cover">
@@ -102,7 +110,7 @@ body.cover>header,body.cover>footer,body.cover>#stage,body.cover>#walkPanel,body
  <noscript><style>#statusText{display:none}</style>请在浏览器设置中启用 JavaScript，再重新打开小屋。</noscript>
 </section>
 <script>
-var GALLERY={"全屋": "room-01.jpg", "俯视": "room-02.jpg", "客厅夜景": "room-03.jpg", "书桌": "room-04.jpg", "阳台": "room-05.jpg", "星空儿童房": "room-06.jpg", "主卧": "room-07.jpg", "客厅日景": "room-08.jpg", "月牙灯": "room-09.jpg", "餐厨玻璃窗": "room-10.jpg", "厨房": "room-11.jpg", "旋转衣帽间": "room-12.jpg", "一家三口": "room-13.jpg", "主卧与内卫": "room-14.jpg", "秋日亲子装": "room-15.jpg", "沙发近景": "room-16.jpg", "爸爸抱抱": "room-17.jpg"},DAY='city-light.jpg',NIGHT='city-night.jpg';
+var GALLERY={"全屋": "room-01.jpg", "俯视": "room-02.jpg", "客厅夜景": "room-03.jpg", "书桌": "room-04.jpg", "阳台": "room-05.jpg", "星空儿童房": "room-06.jpg", "主卧": "room-07.jpg", "客厅日景": "room-08.jpg", "月牙灯": "room-09.jpg", "餐厨玻璃窗": "room-10.jpg", "厨房": "room-11.jpg", "旋转衣帽间": "room-12.jpg", "一家三口": "room-13.jpg", "主卧与内卫": "room-14.jpg", "秋日亲子装": "room-15.jpg", "沙发近景": "room-16.jpg", "爸爸抱抱": "room-17.jpg", "主卫浴缸": "room-18.jpg", "公卫": "room-19.jpg"},DAY='city-light.jpg',NIGHT='city-night.jpg';
 (function(){
  var id=function(k){return document.getElementById(k)},panel=id('welcome'),shot=id('coverShot'),poster=shot.src,
      albums=id('albums'),message=id('statusText'),retry=id('try3d'),browse=id('browse'),caption=id('caption'),
@@ -120,7 +128,7 @@ var GALLERY={"全屋": "room-01.jpg", "俯视": "room-02.jpg", "客厅夜景": "
    boot.stopped=true;clearTimeout(timer);document.body.classList.add('cover');panel.hidden=false;
    message.textContent=reason;retry.hidden=false;browse.hidden=false;browse.textContent='看效果图'
  }};
- retry.onclick=function(){location.replace(location.pathname+'?v=2&retry='+Date.now()+location.hash)};
+ retry.onclick=function(){location.replace(location.pathname+'?v=3&retry='+Date.now()+location.hash)};
  function album(){
    boot.stopped=true;clearTimeout(timer);retry.textContent='进入 3D';retry.hidden=false;browse.hidden=true;
    message.textContent='左右滑动下方名称，选择房间';caption.hidden=false;albums.hidden=false;
@@ -131,7 +139,7 @@ var GALLERY={"全屋": "room-01.jpg", "俯视": "room-02.jpg", "客厅夜景": "
      selected=b;b.setAttribute('aria-pressed','true');
      shot.alt=k;caption.textContent=k;
      shot.onerror=function(){shot.onerror=null;shot.src=poster;caption.textContent='图片没加载好，请再点一次「'+k+'」'};
-     shot.src=k==='沙发近景'?poster:GALLERY[k];
+     shot.src=GALLERY[k];
    }
    names.forEach(function(k,i){
      var b=document.createElement('button');b.textContent=k;
@@ -148,7 +156,7 @@ var GALLERY={"全屋": "room-01.jpg", "俯视": "room-02.jpg", "客厅夜景": "
    message.textContent=started?'首次绘制用时较长，可以先看效果图。':'下载较慢，可以继续等待或重试。';
    retry.hidden=false;
  },12000);
- app=document.createElement('script');app.src='home-v2.js'+(attempt?'?retry='+Date.now():'');
+ app=document.createElement('script');app.src='home-v3.js'+(attempt?'?retry='+Date.now():'');
  app.onerror=function(){boot.fail('小屋文件下载中断，请检查网络后重试。')};
  app.onload=function(){if(!started)boot.fail('浏览器不支持当前 3D 脚本，请换用系统浏览器。')};
  document.body.appendChild(app);
