@@ -95,6 +95,17 @@ body.walking #actions button{transition:none}
  body.walking.gathering.details #say{top:11%;left:1.7vw;width:17.5vw}
  body.walking.gathering.outside #say{top:29%}
 }
+@media(min-aspect-ratio:1/1){
+ body.walking.gathering.details.bathing #actions:not(:empty){display:grid;grid-template-columns:1fr;transform:translateY(-50%);top:49%;bottom:auto;right:max(2vw,env(safe-area-inset-right));left:auto}
+ body.walking.gathering.details.bathing aside.modelTools{display:none}
+ body.walking.gathering.details.bathing #actions button{min-width:92px;justify-content:center;padding:7px 12px}
+}
+@media(min-aspect-ratio:1/1) and (max-height:360px){
+ body.walking.gathering.details.bathing #actions button{font-size:12px;min-height:30px;padding:4px 8px}
+}
+@media(max-width:430px) and (orientation:portrait){
+ body.walking.gathering.details.bathing #actions:not(:empty){max-width:304px}
+}
 #weather{padding:7px 12px;gap:4px;font-size:13px}
 body.gathering #weather{display:none}
 body.walking #say{overflow-wrap:anywhere;white-space:normal}
@@ -199,9 +210,11 @@ body.gathering #weatherDock{display:none}
 .passwordRow{display:block;position:relative}
 #memory #accountCode{padding-right:48px}
 #memory #showCode{position:absolute;right:3px;top:2px;color:#66758c;padding:8px 10px}
-#memory #transferLabel{display:flex;align-items:center;gap:8px}
-#transferGuest{width:17px;height:17px;accent-color:var(--ink)}
-#memory #enterHome{width:100%;margin-top:21px}
+#memory #transferLabel,#memory label.deviceChoice{display:flex;align-items:center;gap:8px;margin:6px 0 0;min-height:38px;cursor:pointer}
+#memory #transferLabel{margin-top:0}
+#transferGuest,#staySigned{width:17px;height:17px;margin:0;accent-color:var(--ink);flex:none;cursor:pointer}
+.deviceChoice small{margin-left:auto;color:#706753;font-size:12px}
+#memory #enterHome{width:100%;margin-top:9px}
 .entryLinks{display:flex;justify-content:center;align-items:center;gap:7px;margin:8px 0 12px}
 .entryLinks i{width:1px;height:11px;background:#d2ccc0}
 #memory .entryLinks button{font-size:13px;padding:10px;color:#455e7b}
@@ -231,11 +244,28 @@ body.gathering #weatherDock{display:none}
 #morePages{margin:10px auto 0}
 #memory #bookList{padding-top:2px}
 #memory .paperEntry{padding:14px 0;border-bottom:1px dashed #d7cdbd}
+#fulfilledCount{flex:none;font-size:13px;font-variant-numeric:tabular-nums;color:#346658;padding-inline:3px}
+#memory .wishEntry{display:grid;grid-template-columns:44px minmax(0,1fr)}
+#memory .wishEntry .entryDate{overflow-wrap:anywhere}
+#memory .wishEntry.realized .entryWords{color:#346658}
+#memory .wishToggle{grid-row:1/3;display:grid;place-items:center;width:44px;height:44px;margin:5px 0 0;cursor:pointer;touch-action:manipulation}
+#memory .wishToggle input{width:20px;height:20px;accent-color:#346658;cursor:pointer;margin:0 6px 0 0}
+#memory .wishToggle input:disabled{cursor:wait}
 #memory .entryDate{color:var(--gold);font-size:12px;font-variant-numeric:tabular-nums}
 #memory .entryMeta button{min-height:30px;font-size:12px;color:#825241;padding:5px 8px}
 .entryWords{overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.8;font-size:15px}
 #memory .emptyBook{text-align:center;color:var(--mute);font-size:14px;padding:28px 0 22px;line-height:1.85;white-space:pre-line}
 #accountInfo{white-space:pre-line;font-size:14px;line-height:1.85}
+#memory #deviceChoice{display:flex;position:relative;align-items:center;justify-content:space-between;margin:0 0 15px;padding:0 0 14px;gap:10px;cursor:pointer;border-bottom:1px dashed var(--rule);font-size:15px}
+#deviceChoice small{display:block;color:var(--mute);font-size:13px;margin-top:5px;line-height:1.5}
+#deviceChoice input{position:absolute;right:0;width:44px;height:42px;margin:0;opacity:0;cursor:pointer}
+#deviceChoice i{width:44px;height:26px;flex:none;border-radius:16px;background:#858b90;padding:3px;pointer-events:none}
+#deviceChoice i:after{content:"";display:block;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 1px 3px #06163644}
+#deviceChoice input:checked+i{background:var(--ink)}
+#deviceChoice input:checked+i:after{transform:translateX(18px)}
+#deviceChoice input:focus-visible+i,#memory input[type=checkbox]:focus-visible{outline:2px solid #b48453;outline-offset:3px}
+#deviceChoice input:disabled+i{opacity:.55}
+@media(forced-colors:active){#deviceChoice input{position:static;opacity:1;width:24px;height:24px}#deviceChoice i{display:none}}
 #memory #accountPane button{margin-top:14px;width:100%}
 #memory #accountPane button:not(.inkButton){border:1px solid #d2cabc;border-radius:12px}
 #paperQuestion{padding:28px 0 8px;font-size:15px;white-space:pre-line;line-height:1.9}
@@ -262,7 +292,7 @@ body.deskWriting #memory.writingPage{background:linear-gradient(180deg,#04102503
  .familyPrint figcaption{position:absolute;bottom:0;left:0;right:0;font-size:16px;color:#fff7e8;padding:34px 0 11px;background:linear-gradient(transparent,#071527cb);text-shadow:0 1px 3px #081724}
  .loginPaper{padding:22px 24px 19px;border-radius:0 0 22px 22px;box-shadow:none}
  #memory h2{font-size:24px}.loginTabs{margin:5px 0 13px}
- #memory label{margin-top:11px}#memory #enterHome{margin-top:17px}
+ #memory label{margin-top:11px}#memory #enterHome{margin-top:6px}
  .entryLinks{margin:4px 0 7px}.localTip{padding-top:10px}
  #memoryBook{padding:24px 20px 20px}
  .skyLines{width:125%;left:-15%}
@@ -276,6 +306,7 @@ body.deskWriting #memory.writingPage{background:linear-gradient(180deg,#04102503
  #memory label{margin-top:9px}
  #memory .loginTabs button{min-height:36px}
 }
+@media(max-width:350px){#memory label.deviceChoice{flex-wrap:wrap;gap:3px 7px}.deviceChoice small{margin-left:24px}}
 @media(max-height:510px){
  #memory{padding-block:10px}
  .familyPrint{display:none}#entryScene{width:min(100%,460px)}.homePages{display:block}
@@ -313,12 +344,13 @@ body.deskWriting #memory.writingPage{background:linear-gradient(180deg,#04102503
           <label><span id="accountLabel">昵称</span><input id="accountName" type="text" maxlength="20" placeholder="你的昵称" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
           <label><span id="codeLabel">密码</span><span class="passwordRow"><input id="accountCode" type="password" autocomplete="off" required maxlength="128" placeholder="你的本机密码"><button type="button" id="showCode" aria-label="显示密码"><svg viewBox="0 0 24 24"><path d="M2 12s3.2-6.4 10-6.4S22 12 22 12s-3.2 6.4-10 6.4S2 12 2 12Z"/><circle cx="12" cy="12" r="2.9"/><path id="hideSlash" hidden d="M4 3 20 21"/></svg></button></span></label>
           <label id="repeatLabel" hidden>确认密码<input id="repeatCode" type="password" autocomplete="new-password" maxlength="128" placeholder="再输入一次密码"></label>
+          <label class="deviceChoice"><input type="checkbox" id="staySigned" checked aria-describedby="sharedDevice"><span>记住这台设备</span><small id="sharedDevice">共用设备请取消</small></label>
           <label id="transferLabel" hidden><input type="checkbox" id="transferGuest"><span id="transferText"></span></label>
           <div id="loginError" role="alert" hidden></div>
           <button id="enterHome" class="inkButton" type="submit">登录小屋</button>
         </form>
         <div class="entryLinks"><button id="guestPass" type="button">游客进入</button><i></i><button id="goImport" type="button">导入备份</button></div>
-        <div class="localTip"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg><p id="homePrivacy">登录后，日记和心愿加密保存在此浏览器。游客记录在刷新后消失。</p></div>
+        <div class="localTip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg><p id="homePrivacy">记住设备后，下次打开会自动登录。手账只在此浏览器加密保存，游客记录刷新后消失。</p></div>
       </div>
     </div>
   </section>
@@ -335,11 +367,16 @@ body.deskWriting #memory.writingPage{background:linear-gradient(180deg,#04102503
     <div class="pageControls"><button id="toNotes">稍后再写</button><button id="keepPage" class="inkButton">保存日记</button></div>
    </div>
    <div id="reader">
-    <div class="entryTools"><input type="search" aria-label="查找记录" placeholder="搜索内容或日期" id="journalSearch" autocomplete="off" spellcheck="false"><button id="anotherPage">写日记</button></div>
+    <div class="entryTools"><input type="search" aria-label="查找记录" placeholder="搜索内容或日期" id="journalSearch" autocomplete="off" spellcheck="false"><button id="anotherPage">写日记</button><span id="fulfilledCount" role="status" hidden></span></div>
     <div id="bookList"></div>
     <button id="morePages" hidden>查看更多</button>
    </div>
    <div id="accountPane" hidden>
+    <label id="deviceChoice" hidden>
+     <span>记住这台设备<small id="deviceHelp">共用设备请关闭自动登录</small></span>
+     <input id="deviceLogin" type="checkbox" role="switch" aria-label="记住这台设备" aria-describedby="deviceHelp">
+     <i aria-hidden="true"></i>
+    </label>
     <p id="accountInfo"></p>
     <button id="retryBook" hidden>重试保存临时记录</button><button id="backupBook" class="inkButton">导出加密备份</button>
     <button id="bookLogin">登录或创建账号</button>
@@ -498,7 +535,9 @@ const JournalStore=(()=>{
      (e.kind!=='diary'&&e.kind!=='wish')||typeof e.text!=='string'||!e.text.trim()||
      !Number.isSafeInteger(e.time)||e.time<0||e.time>8640000000000000||
      (e.source!==undefined&&typeof e.source!=='string'))fail('记录内容或时间有误，请检查后重试。');
-  return {id,kind:e.kind,text:e.text,time:e.time,source:e.source||''}
+  const valueOut={id,kind:e.kind,text:e.text,time:e.time,source:e.source||''};
+  if(e.kind==='wish')valueOut.fulfilled=e.fulfilled===true;
+  return valueOut
  }
  async function lockEntry(name,key,e){
   const box=await seal(key,'entry/'+e.id,e);
@@ -510,8 +549,47 @@ const JournalStore=(()=>{
   for(let i=0;i<arr.length;i+=32)out.push(...await Promise.all(arr.slice(i,i+32).map(fn)));
   return out
  }
- function session(owner,key){
+ // Profile keys are strings. A single numeric key keeps the device preference
+ // separate from all names without upgrading or replacing an existing store.
+ const deviceSlot=0;
+ const matches=(item,owner)=>!!item&&item.account===owner.name&&item.salt===owner.salt;
+ async function forget(owner){
+  await access(true,null,people=>{
+   const req=people.get(deviceSlot);
+   req.onsuccess=()=>{if(matches(req.result,owner))people.delete(deviceSlot)}
+  })
+ }
+ async function resume(){
+  const slot=await access(false,null,people=>people.get(deviceSlot));
+  if(!slot)return null;
+  const owner=typeof slot.account==='string'&&await access(false,null,people=>people.get(slot.account));
+  if(!owner||!matches(slot,owner)||!slot.key||slot.key.extractable!==false)return null;
+  const check=await unseal(slot.key,'profile/'+owner.name,owner.check,'自动登录已失效，请重新登录。');
+  if(check!==format)return null;
+  const latest=await access(false,owner,people=>people.get(deviceSlot));
+  return matches(latest,owner)&&slot.token===latest.token?session(owner,slot.key,true):null
+ }
+ function session(owner,key,saved=false){
   const {name,salt}=owner;
+  async function isRemembered(){
+   saved=matches(await access(false,owner,people=>people.get(deviceSlot)),owner);
+   return saved
+  }
+  async function remember(on){
+   if(!on){await forget(owner);saved=false;return}
+   // Structured clone stores the non-exportable CryptoKey. No password or
+   // plaintext fallback is used when a browser cannot persist CryptoKeys.
+   if(key.extractable!==false)fail('此浏览器无法保存登录状态。');
+   const slot={name:deviceSlot,account:name,salt,key,token:random(16)};
+   await access(true,owner,people=>people.put(slot));
+   try{
+    const copy=await access(false,owner,people=>people.get(deviceSlot));
+    if(!copy||copy.token!==slot.token||!copy.key||copy.key.extractable!==false)fail(storageMessage);
+    await unseal(copy.key,'profile/'+name,owner.check,storageMessage);
+    saved=true
+   }catch(e){await forget(owner);saved=false;throw e}
+  }
+  async function logout(){await forget(owner);saved=false}
   async function add(value){
    const e=entry(random(18),value),box=await lockEntry(name,key,e);
    await access(true,owner,(_,records)=>{records.add(box)});
@@ -529,11 +607,32 @@ const JournalStore=(()=>{
    if(typeof id!=='string'||!id)fail('未找到这条记录。');
    await access(true,owner,(_,records)=>{records.delete([name,id])})
   }
+  async function fulfill(id,checked){
+   const missing='这条心愿已变更，请重新打开心愿簿。';
+   const old=await access(false,owner,(_,records)=>records.get([name,id]));
+   if(!old)fail(missing);
+   const value=entry(id,await unseal(key,'entry/'+id,old,missing));
+   if(value.kind!=='wish'||typeof checked!=='boolean')fail('只能标记心愿。');
+   value.fulfilled=checked;
+   const box=await lockEntry(name,key,value);
+   // Do not bring a wish back if another tab removed it while re-encrypting.
+   let updated=false;
+   await access(true,owner,(_,records)=>{
+    const req=records.get([name,id]);
+    req.onsuccess=()=>{
+     if(req.result&&req.result.iv===old.iv&&req.result.data===old.data){
+      records.put(box);updated=true
+     }
+    }
+   });
+   if(!updated)fail(missing);
+   return value
+  }
   async function backup(){
    const box=await seal(key,'backup',await list());
    return JSON.stringify({format,salt,iv:box.iv,data:box.data})
   }
-  return Object.freeze({name,add,list,remove,backup})
+  return Object.freeze({name,add,list,remove,fulfill,backup,remember,remembered:()=>saved,isRemembered,logout})
  }
  async function register(name,password,entries){
   const salt=random(16),key=await derive(salt,password);
@@ -573,8 +672,8 @@ const JournalStore=(()=>{
   // Always derive a fresh account key, even when restoring on the same device.
   return register(name,password,entries)
  }
- async function names(){return access(false,null,people=>people.getAllKeys())}
- return Object.freeze({create,login,restore,names})
+ async function names(){return (await access(false,null,people=>people.getAllKeys())).filter(k=>typeof k==='string')}
+ return Object.freeze({create,login,restore,names,resume})
 })();
 
 ;// This UI and the account store stay independent of the WebGL startup path.
@@ -582,6 +681,7 @@ window.HomeJournal=(()=>{
  const id=s=>document.getElementById(s),panel=id('memory'),book=id('memoryBook'),door=id('entryScene'),trigger=id('myBook');
  const form=id('entryForm'),name=id('accountName'),code=id('accountCode'),repeat=id('repeatCode'),file=id('importFile');
  const diary=id('diaryText'),find=id('journalSearch'),entries=id('bookList');
+ const staySigned=id('staySigned'),deviceLogin=id('deviceLogin');
  const text=(key,value)=>{id(key).textContent=value},show=(key,yes)=>{id(key).hidden=!yes};
  const click=(key,fn)=>{id(key).onclick=fn};
  const press=(key,active)=>id(key).setAttribute('aria-pressed',String(active));
@@ -595,7 +695,9 @@ window.HomeJournal=(()=>{
  }
  let account=null,mode='login',where='diary',home=false,authing=false,writing=false,question=null;
  let temp=[],serial=0,rows=[],maxRows=12,refreshId=0,modalHook=null,previous=null,timer=0;
+ let deviceRevision=0;
  const pending=new Set(),suspended=[];
+ const wishChanges=new Map(),wishControls=new WeakMap();
  function message(s,ok=false){
   text('paperNotice',s);show('paperNotice',s);id('paperNotice').classList.toggle('good',ok)
  }
@@ -648,9 +750,9 @@ window.HomeJournal=(()=>{
   show('transferLabel',temp.length>0);
   text('transferText','将这次的 '+temp.length+' 条游客记录存入此账号');
   show('backBook',home);text('guestPass',home?'返回手账':'游客进入');text('goImport',restore?'返回登录':'导入备份');
-  text('homePrivacy',create?'这是本机账号。请记好密码，忘记后无法找回。清除浏览器数据前请先导出备份。':
-    restore?'导入会新建一个本机账号，不覆盖原有记录。请用备份时的密码登录。':
-    '日记和心愿仅加密保存在此浏览器。游客记录在刷新后消失。')
+  text('homePrivacy',create?'手账只在此浏览器加密保存。记住设备后会自动登录，请妥善保管密码，忘记后无法找回。':
+    restore?'导入会新建本机账号，不覆盖原有记录。记住设备后，下次打开会自动登录。':
+    '记住设备后，下次打开会自动登录。手账只在此浏览器加密保存，游客记录刷新后消失。')
  }
  click('goLogin',()=>showDoor('login'));click('goCreate',()=>showDoor('create'));
  click('goImport',()=>showDoor(mode==='restore'?'login':'restore'));
@@ -666,6 +768,24 @@ window.HomeJournal=(()=>{
  const readFile=f=>new Promise((resolve,reject)=>{
   const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('备份文件无法读取。'));r.readAsText(f)
  });
+ function signIn(next){
+  account=next;home=true;
+  trigger.classList.add('signed');trigger.title='我的手账与账号';
+  name.value='';resetPassword()
+ }
+ // A slow IndexedDB read must not take over a login, guest visit or import.
+ async function resume(){
+  let touched=false;
+  const cancel=()=>{touched=true},events=['pointerdown','keydown','click','input','submit'];
+  const idle=()=>!touched&&!home&&!authing&&mode==='login';
+  events.forEach(k=>door.addEventListener(k,cancel,true));
+  try{
+   const next=await JournalStore.resume();
+   if(next&&idle()){signIn(next);exit()}
+  }catch(_){
+   if(idle())err('暂时无法自动登录，请输入昵称和密码，或以游客身份进入。')
+  }finally{events.forEach(k=>door.removeEventListener(k,cancel,true))}
+ }
  form.onsubmit=async event=>{
   event.preventDefault();if(authing)return;
   const nickname=name.value.trim(),password=code.value,restore=mode==='restore',create=mode==='create';
@@ -680,21 +800,21 @@ window.HomeJournal=(()=>{
   show('loginError',false);
   const controls=Array.from(door.querySelectorAll('button,input'));controls.forEach(el=>el.disabled=true);
   text('enterHome',restore?'正在导入…':create?'正在创建…':'正在登录…');
-  let next;
+  let next,warning='';
   try{
    if(restore)next=await JournalStore.restore(await readFile(picked),nickname,password);
-   else next=await JournalStore[create?'create':'login'](nickname,password)
+   else next=await JournalStore[create?'create':'login'](nickname,password);
+   try{await next.remember(staySigned.checked)}
+   catch(_){warning=staySigned.checked?'未能记住设备。下次打开时可能需要重新登录。':'未能关闭自动登录。请在离开前退出登录。'}
   }catch(e){err(errorMessage(e));return}
   finally{
    controls.forEach(el=>el.disabled=false);text('enterHome',submit);authing=false
   }
   const first=!home;
-  account=next;home=true;
-  trigger.classList.add('signed');trigger.title='我的手账与账号';
-  name.value='';resetPassword();
+  signIn(next);
   if(!carry)temp=[];
   if(carry){authing=true;try{await retryTemp()}finally{authing=false}}
-  if(temp.length){open('account');message('有记录未写入本机，请在退出前重试。');return}
+  if(temp.length||warning){open('account');message(warning+(temp.length?'有记录未写入本机，请在退出前重试。':''));return}
   if(first)exit();else open('diary');
   if(!first||restore)flash(restore?'已导入备份，欢迎回家':carry?'游客记录已存入手账':'已登录 · 日记与阳台心愿将保存在本机')
  };
@@ -703,20 +823,51 @@ window.HomeJournal=(()=>{
    try{await account.add(item);temp=temp.filter(t=>t!==item)}catch(_){break}
   }
  }
+ function showDevice(on){
+  deviceLogin.checked=on;
+  text('deviceHelp',on?'下次打开会自动登录，共用设备请关闭。':'下次打开需输入昵称和密码。')
+ }
  function profile(){
   show('bookLogin',!account);show('leaveBook',!!account);show('backupBook',!!account);show('retryBook',!!account&&temp.length>0);
-  text('accountInfo',account?'手账只保存在这台设备的当前浏览器中。刷新页面后需重新登录。换设备或清除浏览器数据前，请导出加密备份。\n\n导入备份时需要原密码。忘记密码无法找回。'+(temp.length?'\n还有 '+temp.length+' 条记录仅临时保留，请重试保存。':''):
+  show('deviceChoice',!!account);
+  if(account){
+   const current=account,seq=++deviceRevision;
+   showDevice(current.remembered());
+   current.isRemembered().then(on=>{
+    if(current===account&&seq===deviceRevision)showDevice(on)
+   }).catch(()=>{
+    if(current===account&&seq===deviceRevision)text('deviceHelp','暂时无法确认此浏览器的自动登录设置。')
+   })
+  }
+  text('accountInfo',account?'日记和心愿只在此浏览器加密保存。换设备时，先导出加密备份，再到新设备的登录页选择「导入备份」。\n\n导入需要原密码，忘记后无法找回。'+(temp.length?'\n还有 '+temp.length+' 条记录仅临时保留，请重试保存。':''):
    '你正在以游客身份体验小屋。刷新或关闭本页后，游客记录会消失。\n\n登录时可勾选保存本次的游客记录。')
  }
+ deviceLogin.onchange=async()=>{
+  const on=deviceLogin.checked;
+  if(writing||!account){deviceLogin.checked=!on;return}
+  writing=true;deviceLogin.disabled=true;deviceRevision++;
+  try{
+   await account.remember(on);
+   showDevice(on);
+   message(on?'已记住这台设备。':'已关闭自动登录，本次登录仍然有效。',true)
+  }catch(_){
+   profile();message('自动登录设置未能保存，请重试。')
+  }finally{writing=false;deviceLogin.disabled=false}
+ };
  click('bookLogin',()=>showDoor('login'));
  click('retryBook',async()=>{
   if(writing||!account)return;
   writing=true;await retryTemp();writing=false;profile();
   message(temp.length?'还有记录未保存，请检查剩余空间。':'已全部保存。',!temp.length)
  });
- function logout(){
+ async function logout(){
   if(writing||pending.size){message('还有记录正在保存，请稍后再试。');return}
+  writing=true;id('leaveBook').disabled=true;deviceRevision++;
+  try{await account.logout()}
+  catch(_){message('未能退出登录。请检查浏览器的本地存储权限后重试。');return}
+  finally{writing=false;id('leaveBook').disabled=false}
   home=false;account=null;temp=[];rows=[];refreshId++;
+  staySigned.checked=false;showDevice(false);
   entries.textContent='';name.value=diary.value=find.value='';text('bookOwner','');text('paperNotice','');text('question','');
   trigger.classList.remove('signed');trigger.title='游客手账与登录';showDoor('login')
  }
@@ -788,7 +939,7 @@ window.HomeJournal=(()=>{
   text('bookTitle',page==='write'?'写日记':'星光手账');
   for(const [tab,k] of [['myDiary','diary'],['myWishes','wish'],['myProfile','account']])press(tab,page===k);
   const editing=page==='write';
-  show('writing',editing);show('anotherPage',page==='diary');show('morePages',false);
+  show('writing',editing);show('anotherPage',page==='diary');show('morePages',false);show('fulfilledCount',false);
   text('anotherPage',diary.value?'继续写':'写日记');
   if(page==='account')profile();
   else if(editing){
@@ -824,15 +975,52 @@ window.HomeJournal=(()=>{
   }catch(e){message(errorMessage(e))}
   finally{writing=false}
  }
+ function countWishes(){
+  if(where!=='wish')return;
+  show('fulfilledCount',rows.length>0);
+  text('fulfilledCount','已实现 '+rows.filter(e=>e.fulfilled).length+' / '+rows.length)
+ }
+ function wishToggle(wrap,e,remove){
+  const label=node('label','wishToggle',''),check=document.createElement('input');
+  check.type='checkbox';
+  check.setAttribute('aria-label','心愿已实现，'+stamp(e.time)+'，'+e.text.slice(0,48));
+  label.appendChild(check);wrap.appendChild(label);
+  function paint(){
+   const saving=wishChanges.has(e);
+   check.checked=saving?wishChanges.get(e):!!e.fulfilled;
+   check.disabled=remove.disabled=saving;
+   label.title=check.checked?'取消已实现':'标记为已实现';
+   wrap.classList.toggle('realized',check.checked)
+  }
+  // A search may replace the visible row before this write completes.
+  // Refresh just the current checkbox, preserving scroll, search and page size.
+  wishControls.set(e,paint);paint();
+  check.onchange=async()=>{
+   if(writing||wishChanges.has(e)){paint();return}
+   const on=check.checked;
+   if(e.temporary){e.fulfilled=on;paint();countWishes();return}
+   wishChanges.set(e,on);paint();
+   const save=account.fulfill(e.id,on).then(updated=>{e.fulfilled=updated.fulfilled},err=>{
+    if(rows.includes(e))message(errorMessage(err))
+   });
+   pending.add(save);
+   try{await save}
+   finally{
+    pending.delete(save);wishChanges.delete(e);
+    if(rows.includes(e)){wishControls.get(e)();countWishes()}
+   }
+  }
+ }
  function list(){
   const q=find.value.trim().toLowerCase();
   const result=q?rows.filter(e=>(stamp(e.time)+e.source+e.text).toLowerCase().includes(q)):rows;
-  entries.textContent='';
+  entries.textContent='';countWishes();
   if(!result.length)entries.appendChild(node('p','emptyBook',q?'没有找到匹配的记录。':where==='diary'?'这里还没有日记。\n写下今天最想记住的一刻吧。':'这里还没有心愿。\n去阳台看星星，向流星许个愿吧。'));
   for(const e of result.slice(0,maxRows)){
-   const wrap=node('article','paperEntry',''),meta=node('div','entryMeta','');
+   const wrap=node('article',e.kind==='wish'?'paperEntry wishEntry':'paperEntry',''),meta=node('div','entryMeta','');
    const label=stamp(e.time)+(e.kind==='wish'&&e.source?' · '+e.source:'')+(e.temporary?' · 暂存':'');
    const remove=node('button','','删除');
+   if(e.kind==='wish')wishToggle(wrap,e,remove);
    remove.setAttribute('aria-label','删除 '+label);
    remove.onclick=()=>ask('删除 '+stamp(e.time)+' 的这'+(e.kind==='wish'?'条心愿':'篇日记')+'？\n删除后无法撤销。','删除',()=>removeEntry(e));
    meta.append(node('time','entryDate',label),remove);wrap.append(meta,node('div','entryWords',e.text));entries.appendChild(wrap)
@@ -881,7 +1069,7 @@ window.HomeJournal=(()=>{
  id('entryPhoto').src=id('coverShot')?id('coverShot').src:GALLERY['沙发近景'];
  inkSky();trigger.hidden=false;trigger.title='游客手账与登录';
  if(/[?&]photos=1\b/.test(location.search))home=true;
- else showDoor('login');
+ else{showDoor('login');resume()}
  return {open,capture,wishInfo,blocked:()=>!panel.hidden,connect(fn){modalHook=fn}}
 })();
 
@@ -933,7 +1121,7 @@ window.HomeJournal=(()=>{
    message.textContent=started?'首次绘制用时较长，可以先看效果图。':'下载较慢，可以继续等待或重试。';
    retry.hidden=false;
  },12000);
- app=document.createElement('script');app.src='home-snowbook.js'+(attempt?'?retry='+Date.now():'');
+ app=document.createElement('script');app.src='home-snowbook.js?home=companions1'+(attempt?'&retry='+Date.now():'');
  app.onerror=function(){boot.fail('小屋文件下载中断，请检查网络后重试。')};
  app.onload=function(){if(!started)boot.fail('浏览器不支持当前 3D 脚本，请换用系统浏览器。')};
  document.body.appendChild(app);

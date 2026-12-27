@@ -1465,6 +1465,7 @@ section('service',()=>{;(()=>{
     tube([[11.3,.823,.11],[11.3,.823,.4],[11.3,.818,.472],[11.3,.79,.505],[11.3,.757,.509]],.017);
     cyl(11.3,.754,.509,.014,.014,.005,ink);
     // Walnut caddy, bath oil and a low candle. Leave the entry end open.
+    section('bathCaddy',()=>{
     for(let i=0;i<3;i++)box(11.99+i*.06,.603,.652,.054,.026,.954,'walnut',.005);
     for(let z of [.232,1.072])box(12.05,.622,z,.18,.014,.02,'brass',.004);
     for(let i=0;i<2;i++)box(12.05,.642+i*.046,.91,.157,.047,.192,i?'linen':sage,.02);
@@ -1473,6 +1474,7 @@ section('service',()=>{;(()=>{
     cyl(12.05,.657,.686,.054,.049,.082,almond);
     cyl(12.05,.699,.686,.047,.047,.008,'warm');
     cyl(12.05,.707,.686,.002,.002,.012,ink,8);
+    });
     box(11.32,1.265,.178,.77,.034,.174,'walnut',.008);
     for(let j=0;j<2;j++)box(11.18,1.32+j*.072,.175,.37,.073,.162,j?'linen':sage,.03);
     bottle(11.48,1.282,.175,.191,.044,'#9c643e','paper','brass');
@@ -2217,15 +2219,15 @@ const FAMILY_HOME={
 // The same articulated model feeds WebGL, glTF and the studio renders.
 // Lengths in metres. The character looks in local +Z. A separate group is used for every joint.
 function createResident(T,role='girl'){
- const autumn=role==='autumn',kid=role==='girl'||autumn,mom=role==='mom',dad=!kid&&!mom;
+ const swim=role==='splash',autumn=role==='autumn',kid=role==='girl'||autumn||swim,mom=role==='mom',dad=!kid&&!mom;
  const pi=Math.PI,tau=pi*2,V=T.Vector3,down=new V(0,-1,0),{cos,sin,sqrt,pow,exp,abs,max,min}=Math;
  const clip=(f,a=0,b=1)=>min(b,max(a,f)),mix=(a,b,k)=>a+(b-a)*k,smooth=t=>clip(t)**2*(3-2*clip(t));
  const gauss=(a,b)=>exp(-a*a-b*b),ovalY=u=>sqrt(max(0,1-u*u));
  const skin=kid?'#ffddc1':mom?'#ffe1c8':'#ffdabd',earColor=kid?'#e78976':mom?'#e29380':'#de937d';
  const hair=dad?'#192238':mom?'#4b2730':'#602f24',strand=dad?'#2e4267':mom?'#823e30':'#984930',gloss=dad?'#7898c4':mom?'#df9060':'#eb9b69';
  const deep=dad?'#11192c':mom?'#371f28':'#3f211c',ink=dad?'#2c1d25':'#522427',warm='#fff3db',cream='#fff4de',white='#fffaf5',gold='#ffc764',pink='#f68a96';
- const denim='#2d5a88',seam='#b1cee3',shirt=autumn?'#c87540':kid?'#ffa3b5':mom?'#cb8a62':'#fff2da',rib=autumn?'#9d4c29':kid?'#e67890':mom?'#a96448':'#e2c5a4';
- const pants=autumn?'#c57138':kid?'#4b87ae':mom?'#714034':'#212739',edge=autumn?'#994a28':kid?'#275b88':mom?'#362021':'#121219';
+ const denim='#2d5a88',seam='#b1cee3',shirt=swim?'#52bbbe':autumn?'#c87540':kid?'#ffa3b5':mom?'#cb8a62':'#fff2da',rib=autumn?'#9d4c29':kid?'#e67890':mom?'#a96448':'#e2c5a4';
+ const pants=swim?'#359baa':autumn?'#c57138':kid?'#4b87ae':mom?'#714034':'#212739',edge=autumn?'#994a28':kid?'#275b88':mom?'#362021':'#121219';
  const scale=kid?.694:mom?.949:1,shoulder=kid?.425:mom?.494:.526,h=shoulder;
  const thigh=kid?.345:mom?.438:.446,shin=kid?.333:mom?.412:.416,ankle=kid?.077:.073;
  const sw=kid?.143:mom?.157:.18,L1=kid?.217:mom?.277:.291,L2=kid?.197:mom?.246:.259,center=kid?.079:mom?.088:.091;
@@ -2569,7 +2571,17 @@ function createResident(T,role='girl'){
   form(body,shirt,shirtKid,32,'fabric',rolls,3);
   form(body,rib,[[.442,.093,.078],[.454,.088,.074],[.47,.068,.067],[.474,.065,.06]],32,'fabric',collar,2);
   const yoke=(x,y)=>fabricZ(shirtKid,x,y);
-  if(autumn){
+  if(swim){
+   // Long-sleeved swim suit with a duck appliqué and coral trim.
+   form(body,pants,[[-.048,.148,.104],[.01,.153,.109],[.13,.149,.107]],30);
+   form(body,pink,[[.115,.15,.108],[.133,.15,.109]],30);
+   for(const s of [-1,1])arc(body,[[s*.13,.363,.069],[s*.108,.404,.069],[s*.066,.452,.052]],.005,cream);
+   oval(body,0,.294,.104,.063,.04,.008,gold);
+   oval(body,-.027,.338,.105,.037,.036,.008,'#ffe27a');
+   oval(body,-.064,.337,.111,.021,.008,.004,'#ff934c');
+   oval(body,-.036,.348,.114,.005,.006,.003,ink);
+   oval(body,.016,.297,.112,.031,.016,.004,cream,.3)
+  }else if(autumn){
    // A wrapped, knitted scarf with a small constellation embroidered on the end.
    form(body,cream,[[.359,.122,.115],[.383,.162,.128],[.416,.181,.149],[.455,.183,.15],[.482,.148,.125],[.49,.104,.095]],40,'fabric',rolls,3);
    lock(body,[[-.157,.455,.029],[-.12,.445,.112],[0,.403,.145],[.119,.42,.118],[.161,.446,.025]],.038,.028,cream,'#fffdf7',[0,0,1],{n:25,luster:0});
@@ -2985,7 +2997,7 @@ function visibility(){
  for(const entry of cullBoxes){
   const box=entry.box;
   const layer=entry.object.userData.layer;
-  const obscure=onTerrace()?terraceMask.includes(layer):isStudy()?layer==='frames'||layer==='curtains7.97':isPrep()&&layer==='frames';
+  const obscure=onTerrace()?terraceMask.includes(layer):isStudy()?layer==='frames'||layer==='curtains7.97':life.outing==='soak'?layer==='bathCaddy':isPrep()&&layer==='frames';
   entry.object.visible=!obscure&&(!test||!hiddenBehindWall(box.min.x,box.min.z,box.max.x,box.max.z))
  }
  if(life.outing)return;
@@ -3331,10 +3343,14 @@ function familyActions(){
   if(!life.pose)add('kids','躺到小床上','bed');
   add('stars',life.stars?'关星空灯':'开星空灯','');
  }
- else if(zone==='主卧'&&!life.pose){add('office','一起办公','');add('library','全家看书','book');add('bed','躺到床上');add('bath','进内卫','panel')}
+ else if(zone==='主卧'){
+  add('bedplay','坐床上玩','');add('familysleep','全家一起睡','hug');
+  if(!life.pose){add('office','一起办公','');add('library','全家看书','book');add('bed','躺到床上');add('bath','进内卫','panel')}
+ }
  else if(Walk.baths[zone]){
   const main=zone==='主卫',rain=main?'rainMain':'rainGuest';
-  add('brush','刷牙','');
+  add('brush','刷牙','');add('washface','洗脸','');
+  if(main)add('soak','泡泡浴','');
   const lid=main?'lidMain':'lidGuest';
   add('lid',life[lid]?'合上马桶盖':'打开马桶盖','');
   if(life[lid])add('seat','坐下','sit');
@@ -3539,7 +3555,7 @@ function familyHit(ray){
  '客厅':[['book',5.215,.431,4.716,5.52,.603,5.05],['sit',4.637,.25,5.585,6.66,1.03,6.445],['book',7.203,.3,4.071,7.565,2.462,7.581]],
  '星空儿童房':[['diary',1.034,.533,4.46,2.418,1.121,5.04],['diary',1.301,.341,5.076,1.726,.692,5.485],['kids',-.749,.15,4.49,.413,.959,6.502],['rocket',.855,.02,5.814,2.53,.223,7.234]],
  '主卧':[['office',8.92,.7,8.62,10.62,1.08,9.2],['library',8.07,.1,6.83,8.94,1.12,7.70],['library',7.61,.2,6.43,8.05,2.25,8.28],['bed',9.29,.25,6.087,11.49,1.032,7.888]],
- '主卫':[['brush',9.025,.5,4.285,9.934,1.97,4.75],['lid',10.065,.02,4.30,10.53,.921,4.955],['water',12.056,.04,4.29,14.144,.89,5.325],['shower',13.032,.1,6.48,14.21,2.31,7.38]],
+ '主卫':[['brush',9.025,.5,4.285,9.934,1.97,4.75],['lid',10.065,.02,4.30,10.53,.921,4.955],[life.water?'soak':'water',12.056,.04,4.29,14.144,.89,5.325],['shower',13.032,.1,6.48,14.21,2.31,7.38]],
  '公卫':[['brush',9.025,.5,2.985,9.934,1.97,3.45],['lid',10.065,.02,3,10.53,.921,3.655],['shower',13.032,.1,1.44,14.21,2.31,2.34]],
  '厨房':[['coffee',9.155,.89,2.277,9.706,1.36,2.762],['sink',8.197,.83,.139,9.07,1.32,.656],['chop',9.598,.86,.215,10.39,1.176,.675],['hob',10.865,.7,.896,11.459,1.194,1.747],['fridge',10.739,.24,1.927,11.513,1.973,2.756]],
  '衣帽间':[['panel',1.143,.14,1.595,3.27,2.229,2.222],['top',-.99,1.26,2.447,.534,2.507,3.939],['bottom',-.99,.04,2.447,.534,1.26,3.939]],
@@ -4643,7 +4659,7 @@ function familyPrint(){
  life.snapshot=false;
  let shade;
  try{
-  const caption=life.outing==='party'?(life.birthday==='girl'?'小星星':guestNames[life.birthday])+'，生日快乐！':isStudy()?(life.outing==='office'?'爸爸妈妈的工作日':'和爸妈一起翻开星空'):life.outing==='watch'?'爸爸怀里的小星星':life.outing==='tea'?'阳台上的晚茶':life.workshop?'我们一起造的星星号':life.bedtime?'晚安，我的小星星':life.meal?'一家人的晚饭':life.pose==='hug'?'爸爸的怀抱':'沙发上的一家三口';
+  const caption=life.outing==='familysleep'?'今晚，我们一起做个好梦':life.outing==='bedplay'?'小熊也想挨着我们坐':life.outing==='party'?(life.birthday==='girl'?'小星星':guestNames[life.birthday])+'，生日快乐！':isStudy()?(life.outing==='office'?'爸爸妈妈的工作日':'和爸妈一起翻开星空'):life.outing==='watch'?'爸爸怀里的小星星':life.outing==='tea'?'阳台上的晚茶':life.workshop?'我们一起造的星星号':life.bedtime?'晚安，我的小星星':life.meal?'一家人的晚饭':life.pose==='hug'?'爸爸的怀抱':'沙发上的一家三口';
   const src=renderer.domElement,card=document.createElement('canvas'),ctx=card.getContext('2d');
   const sw=src.width,sh=src.height;
   const cw=Math.min(sw,sh*1.91),ch=Math.min(sh,sw*1.36),scale=Math.min(2,1780/Math.max(cw,ch));
@@ -4897,7 +4913,7 @@ function teaCamera(){
 
 ;// The brush and cup live in spine coordinates. The character can change
 // outfits between visits, so bind them to the current skeleton on each visit.
-function startBrush(){
+function startBrush(faceWash=false){
  endBrush();
  const girl=life.actors.girl,spine=girl.root.getObjectByName('spine'),head=girl.root.getObjectByName('head');
  const props=new T.Group(),bath=new T.Group(),brush=new T.Group(),cup=new T.Group(),foam=new T.Group();
@@ -4921,6 +4937,45 @@ function startBrush(){
  piece(bath,new T.CylinderGeometry(.261,.25,.037,40),mint,0,.24,.78).scale.z=.79;
  piece(bath,new T.CylinderGeometry(.244,.248,.012,40),light,0,.264,.78).scale.z=.79;
  for(const side of [-1,1])for(let i=0;i<4;i++)oval(bath,mint,side*.181,.27,.722+i*.039,.012,.002,.012);
+ if(faceWash){
+  // The child's hand towel hangs on the basin's front rail. Each horizontal
+  // stripe follows the same soft corrugations as the terry cloth.
+  const towel=new T.Group(),aqua='#8dd6d0',pearl='#fffcf1';
+  bath.add(towel);
+  piece(bath,new T.CylinderGeometry(.005,.005,.202,12),mint,0,.906,.58).rotation.z=PI/2;
+  for(const s of [-1,1])piece(bath,new T.CylinderGeometry(.005,.005,.076,12),mint,.1*s,.906,.543).rotation.x=PI/2;
+  const linen=new T.PlaneGeometry(.162,.136,32,32);
+  const p=linen.attributes.position,weave=[];
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),fold=Math.cos(151*x);
+   p.setXYZ(i,x*(1-.44*y),y+.003*fold-.002*Math.sin(x*92),.005*fold-.004*Math.cos(57*x));
+   const stripe=Math.abs(y+.054)<.004||Math.abs(y+.044)<.002||y>.061;
+   const c=new T.Color(stripe?pearl:aqua);
+   weave.push(c.r,c.g,c.b)
+  }
+  linen.setAttribute('color',new T.Float32BufferAttribute(weave,3));linen.computeVertexNormals();
+  towel.add(new T.Mesh(linen,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));
+  // A stitched rabbit with pink-lined ears.
+  for(const s of [-1,1]){
+   oval(towel,pearl,s*.011,.019,-.009,.0085,.022,.005).rotation.z=-s*.17;
+   oval(towel,'#ffb1bc',s*.0115,.020,-.013,.0045,.015,.002).rotation.z=-s*.17
+  }
+  oval(towel,pearl,0,-.009,-.01,.028,.022,.0075);
+  for(const s of [-1,1]){
+   oval(towel,'#574044',s*.011,-.007,-.017,.0023,.003,.0013);
+   oval(towel,'#ffb1bc',s*.017,-.013,-.016,.004,.002,.001)
+  }
+  oval(towel,pink,0,-.013,-.0175,.003,.002,.001);
+  const jet=piece(bath,new T.CylinderGeometry(.008,.005,1,16),'#86dbe9',0,0,.324);
+  const shimmer=piece(bath,new T.CylinderGeometry(.0016,.001,1,8),light,.003,0,.319);
+  const rings=[],spray=[],splash=[];
+  for(let i=0;i<2;i++)rings.push(piece(bath,new T.TorusGeometry(1,.028,5,32),light,0,.909,.324));
+  for(let i=0;i<11;i++)spray.push(oval(bath,i%2?'#a4e0ef':light,0,0,0,.003));
+  for(let i=0;i<14;i++)splash.push(oval(bath,i%3?'#99dcee':light,0,0,0,.0035));
+  const pool=oval(bath,'#96deeb',0,0,0,.032,.009,.024);
+  life.brushing={spine,head,props,bath,towel,jet,shimmer,rings,spray,splash,pool,done:false};
+  return
+ }
  // Toothbrush points along local -X from the bristle bed to the handle.
  oval(brush,pink,-.164,0,0,.105,.014,.016);
  oval(brush,light,-.19,.01,0,.063,.006,.011);
@@ -4983,21 +5038,12 @@ function poseBrush(t){
  cup.position.set(.217+.026*lean,.238+.172*lean,.242-.11*lean).lerp(new V3().subVectors(lip,contact),sip);
  brush.updateMatrix();cup.updateMatrix();
  // Place each wrist on its grip and solve the two arm segments exactly.
- const down=new V3(0,-1,0),dir=new V3(),pole=new V3(),v=new V3();
- for(const {s,upper,lower,hand,start} of girl.limbs){
+ for(const limb of girl.limbs){
+  const {s,hand}=limb;
   const left=s>0;
   const grip=left?new V3(.083,0,0).applyMatrix4(cup.matrix):new V3(-.177,0,0).applyMatrix4(brush.matrix);
   hand.rotation.set(left?-.44-.19*sip:-.42,-s*(left?.34:.56),-.13*s,'YXZ');
-  hand.position.copy(grip).sub(v.set(0,0,.062).applyQuaternion(hand.quaternion));
-  dir.subVectors(hand.position,start);
-  const span=dir.length(),d=lim(span,.021,.41399),base=(.217**2-.197**2+d*d)/(2*d);
-  dir.normalize();
-  hand.position.copy(start).addScaledVector(dir,d);
-  pole.set(s*.77,-.913,-.18);
-  pole.addScaledVector(dir,-pole.dot(dir)).normalize();
-  lower.position.copy(start).addScaledVector(dir,base).addScaledVector(pole,Math.sqrt(Math.max(0,.217**2-base**2)));
-  upper.quaternion.setFromUnitVectors(down,v.subVectors(lower.position,start).normalize());
-  lower.quaternion.setFromUnitVectors(down,v.subVectors(hand.position,lower.position).normalize())
+  solveBasinArm(limb,grip)
  }
  jet.visible=rinse&&sec>.25&&sec<3.83;
  const pouring=rinse&&sec>2.91&&sec<3.51;
@@ -5017,6 +5063,109 @@ function brushCamera(){
  cam.position.set(9.427,1.217,z+.151);
  cam.lookAt(9.473,1.163,z+.646);
  cam.fov=lim(2*Math.atan(Math.max(.758,.694/Math.max(.34,cam.aspect)))/rad*(fov/89),31,126)
+}
+const basinIK={down:new V3(0,-1,0),dir:new V3(),pole:new V3(),v:new V3()};
+function solveBasinArm({s,upper,lower,hand,start},grip){
+ const {down,dir,pole,v}=basinIK;
+ hand.position.copy(grip).sub(v.set(0,0,.062).applyQuaternion(hand.quaternion));
+ dir.subVectors(hand.position,start);
+ const span=dir.length(),d=lim(span,.021,.41399),base=(.217**2-.197**2+d*d)/(2*d);
+ dir.normalize();
+ hand.position.copy(start).addScaledVector(dir,d);
+ pole.set(s*.77,-.913,-.18);
+ pole.addScaledVector(dir,-pole.dot(dir)).normalize();
+ lower.position.copy(start).addScaledVector(dir,base).addScaledVector(pole,Math.sqrt(Math.max(0,.217**2-base**2)));
+ upper.quaternion.setFromUnitVectors(down,v.subVectors(lower.position,start).normalize());
+ lower.quaternion.setFromUnitVectors(down,v.subVectors(hand.position,lower.position).normalize())
+}
+function startFaceWash(){
+ startBrush(true);
+ say('女儿','捧一捧水，轻轻拍拍小脸蛋。')
+}
+function poseFaceWash(t){
+ const state=life.brushing,{spine,head,bath,towel,jet,shimmer,rings,spray,splash,pool}=state;
+ const girl=life.actors.girl,time=lim((t-life.brushStart)*.001,0,8);
+ function step(a,b){const u=lim((time-a)/(b-a),0,1);return u*u*(3-2*u)}
+ const reach=step(.08,.96),lift=step(1.31,1.93)-step(2.4,3)+step(3.36,3.98);
+ const collect=step(4.45,5.1),take=step(5.12,5.72),dry=step(5.63,6.01)-step(6.88,7.54);
+ const pat=(step(1.83,1.98)-step(2.29,2.44)+step(3.88,4.03)-step(4.34,4.49));
+ const rub=Math.sin((time-6.02)*6.18)*dry,tilt=Math.sin((time-6.02)*12.36)*dry;
+ const eyes=step(1.59,1.8)-step(2.48,2.71)+step(3.64,3.85)-step(4.6,4.8)+step(5.7,5.98)-step(6.9,7.16);
+ const lean=.064+reach*.418-lift*.275+collect*.102-take*.221+dry*.039;
+ girl.root.position.set(9.47,.27,bath.position.z+.758);
+ girl.root.visible=true;life.shadow.visible=false;girl.root.rotation.y=PI;
+ girl.pose({time,sleep:eyes,still:time===8});
+ spine.rotation.x=lean;
+ head.rotation.set(.038+.072*reach-.068*take+.018*pat*Math.sin(18*time)-.071*step(7.1,7.8),
+  -.09*rub,.04*rub+.081*step(7.23,7.88));
+ // Convert face landmarks through the live skeleton, so the water, hands,
+ // and towel stay together as she bows over the sink and straightens up.
+ bath.updateWorldMatrix(true,false);head.updateWorldMatrix(true,false);
+ const worldToBath=bath.matrixWorld.clone().invert();
+ const fromHead=new T.Matrix4().multiplyMatrices(worldToBath,head.matrixWorld);
+ const toSpine=spine.matrixWorld.clone().invert().multiply(bath.matrixWorld);
+ const cheek=new V3(0,.046,.096).applyMatrix4(fromHead);
+ towel.position.set(0,.843,.581).lerp(new V3(0,.985,.547),take);
+ towel.position.z+=.034*Math.sin(PI*take);
+ towel.position.lerp(new V3(cheek.x+.028*rub,cheek.y-.013+.011*tilt,cheek.z-.014),dry);
+ towel.rotation.set(.105*take-.192*dry,-.182*rub,.098*rub+.038*step(7.12,7.68));
+ towel.updateMatrix();
+ const palms=new V3(),invSpine=spine.quaternion.clone().invert();
+ for(const limb of girl.limbs){
+  const {s,hand}=limb;
+  const grip=new V3(-s*.11,.942,.528).lerp(new V3(-s*.028,.952,.341),reach);
+  grip.y+=.042*Math.sin(reach*PI);
+  const spot=new V3(s*(.043+.007*Math.sin(time*15)*pat),.049+.006*Math.cos(time*14)*pat,.086).applyMatrix4(fromHead);
+  spot.z-=.022+.012*pat*(1+Math.sin(time*18));
+  grip.lerp(spot,lift);
+  // Pass the palms under the chin without intersecting the spout.
+  grip.z+=.039*Math.sin(PI*lift);
+  const edge=new V3(-s*.066,.039,-.009).applyMatrix4(towel.matrix);
+  grip.lerp(edge,collect);
+  hand.rotation.set(-.056-1.368*lift+.095*collect,-s*(.288+.091*lift-.24*collect),s*(2.71+.32*lift-.101*collect),'YXZ');
+  hand.quaternion.premultiply(invSpine);
+  palms.addScaledVector(grip,.5);
+  solveBasinArm(limb,grip.applyMatrix4(toSpine))
+ }
+ // The aerator jet stops at her cupped palms, then runs into the basin.
+ const catchWater=(step(.7,.95)-step(1.33,1.47)+step(2.85,3)-step(3.38,3.52));
+ const flow=step(.27,.48)-step(3.48,3.74),impact=.909+.063*catchWater;
+ for(const m of [jet,shimmer]){
+  m.visible=flow>.01;
+  const h=(1.033-impact)*flow;m.scale.set(flow,h,flow);m.position.y=1.033-h*.5
+ }
+ rings.forEach((m,i)=>{
+  const phase=(time*1.88+.5*i)%1;
+  m.visible=flow>.9&&catchWater<.25&&phase<.86;
+  m.rotation.x=PI/2;m.scale.setScalar(.014+.037*phase)
+ });
+ spray.forEach((m,i)=>{
+  const u=(time*5.2+i*.434)%1,r=(.017+u*.039)*(1-.42*catchWater),a=i*2.4;
+  m.visible=flow>.92;
+  m.position.set(r*Math.cos(a),impact+.114*u*(1-u),.324+r*Math.sin(a));
+  m.scale.set(.0025,.003+.005*u,.0025)
+ });
+ const held=step(.98,1.25)-step(1.62,1.93)+step(3.02,3.3)-step(3.67,3.98);
+ pool.visible=held>.02;
+ pool.scale.set(.036*held,.009*held,.024*held);
+ pool.position.copy(palms);pool.position.y+=.018;
+ // Distinct arcs, emitted once at each splash and stopped at the basin.
+ const since=time-(time<3?1.815:3.865);
+ splash.forEach((m,i)=>{
+  const s=i%2?1:-1,u=since-.022*(i%7);
+  const y=cheek.y+.011*(i%3)+(.38+.104*(i%4))*u-4.9*u*u;
+  m.visible=u>0&&u<.43&&y>.908;
+  m.position.set(cheek.x+s*(.041+(.32+.078*(i%4))*u),y,cheek.z-.036-u*(.21+.11*(i%3)));
+  m.scale.set(.0035,.004+.016*Math.max(0,u),.0035)
+ });
+ if(time>=7.15&&!state.done){state.done=true;say('女儿','小兔毛巾擦一擦，洗好啦！')}
+ if(time<8)draw()
+}
+function faceWashCamera(){
+ const z=life.brushMain?4.2:2.9;
+ cam.position.set(9.76,1.298,z+.158);
+ cam.lookAt(9.47,1.105,z+.587);
+ cam.fov=lim(2*Math.atan(Math.max(.851,.541/Math.max(.34,cam.aspect)))/rad*(fov/89),31,126)
 }
 
 ;// The window-side induction ring in service.js is 30 cm across.
@@ -7949,18 +8098,461 @@ function diaryDeskCamera(){
  cam.fov=lim((2*Math.atan(Math.max(.668,.532/cam.aspect))/rad+offset*16)*(fov/89),22,118)
 }
 
+;// Mattress-local +X runs across the bed, +Z toward its foot. All props
+// stay in the same reusable group. The actors keep their usual scene roots.
+function familyCover(){
+ const n=80,m=56,points=[],indices=[],colors=[],stride=n+1;
+ const palette=['#40648a','#8ab3c7','#ffe2a1','#f8eedf','#729aba','#374f6c'].map(c=>new T.Color(c));
+ const smooth=x=>{x=lim(x,0,1);return x*x*(3-2*x)};
+ function stitch(x,v,paint,lift=0){
+  const w=Math.abs(x),edge=smooth((w-.691)/.22),toe=smooth((v-.879)/.121);
+  const front=-.436+.13*Math.exp(-x*x*20)+.013*Math.cos(x*14)+.085*edge;
+  const z=front*(1-v)+.974*v;
+  const middle=Math.exp(-x*x*25),hips=1-smooth((z-.09)/.236);
+  // Three low ridges, with a shorter, narrower fold for the child.
+  const crest=Math.cos(x*PI/.231);
+  const hem=.017*Math.exp(-((v-.056)**2)*886)+.01*Math.exp(-((v-.147)**2)*1755);
+  const wave=.006*Math.cos(x*23+z*9)+.004*Math.cos(x*62-z*21)+.004*Math.sin(x*31-z*23);
+  const depth=.268+.069*hips+.023*crest-.062*middle-.082*middle*smooth((z-.31)/.135);
+  let y=.06+(depth-.06)*(1-edge)*(1-toe)+hem+wave;
+  y+=.047*smooth((z-.276)/.093)-.042*smooth((z-.816)/.086);
+  y-=.052*smooth((w-.84)/.071)+.014*(Math.abs(v*2-1)**34);
+  const i=points.length/3,c=palette[paint];
+  points.push(x,y+lift,z);colors.push(c.r,c.g,c.b);return i
+ }
+ const sheet=stride*(m+1);
+ for(let k=0;k<2;k++)for(let i=0;i<=m;i++)for(let j=0;j<=n;j++){
+  const trim=i===1||i===7||i===m-2||j===1||j===n-1;
+  const id=stitch(.91*(j*2/n-1),i/m,k?5:trim?2:i<9?1:i>m-6?4:0,k?-.037:0);
+  if(i&&j){
+   const a=id-stride-1,b=a+1,c=id-1;
+   if(!k)indices.push(a,c,id,a,id,b);
+   else indices.push(a,b,id,a,id,c)
+  }
+ }
+ const seam=(a,b)=>indices.push(a,b,b+sheet,a,b+sheet,a+sheet);
+ for(let j=0;j<n;j++){seam(j,j+1);seam(m*stride+j+1,m*stride+j)}
+ for(let i=0;i<m;i++){seam((i+1)*stride,i*stride);seam(i*stride+n,(i+1)*stride+n)}
+ for(let i=0;i<5;i++)for(let j=-4;j<=4;j++){
+  const x=j*.18+(i%2 ? .049:-.049),v=.232+i*.144,r=(i+j)%2 ? .016:.029;
+  const c=(i+j)%2 ? 1:2,center=stitch(x,v,c,.005);
+  for(let a=0;a<10;a++){
+   const theta=a*PI/5,d=a%2?r*.44:r;
+   stitch(x+d*Math.sin(theta),v-d*Math.cos(theta)/1.36,c,.005);
+   indices.push(center,center+1+(a+1)%10,center+1+a)
+  }
+ }
+ const geom=new T.BufferGeometry();
+ geom.setAttribute('position',new T.Float32BufferAttribute(points,3));
+ geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ geom.setIndex(indices);geom.computeVertexNormals();
+ return new T.Mesh(geom,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+}
+function familyBear(){
+ // Sew the plush toy into one draw call, including its scarf and paws.
+ const g=new T.SphereGeometry(1,16,12),p=g.attributes.position,n=g.attributes.normal;
+ const pos=[],norm=[],cols=[],tri=[],v=new V3();
+ function plush(c,x,y,z,w,h,d,tilt=0){
+  const col=new T.Color(c),base=pos.length/3,ct=Math.cos(tilt),st=Math.sin(tilt);
+  for(let i=0;i<p.count;i++){
+   v.fromBufferAttribute(p,i);
+   pos.push(x+w*v.x*ct-h*v.y*st,y+w*v.x*st+h*v.y*ct,z+d*v.z);
+   v.fromBufferAttribute(n,i);v.set(v.x/w,v.y/h,v.z/d).normalize();
+   norm.push(v.x*ct-v.y*st,v.x*st+v.y*ct,v.z);cols.push(col.r,col.g,col.b)
+  }
+  for(const k of g.index.array)tri.push(base+k)
+ }
+ const caramel='#cb803a',milk='#fff0cc',pink='#f6997a',coffee='#41202a',wool='#c13740';
+ plush(caramel,0,.015,0,.083,.072,.064);
+ plush('#d48d42',0,-.069,0,.069,.069,.052);
+ plush(milk,0,-.071,.026,.05,.05,.032);
+ plush(milk,0,-.003,.058,.038,.025,.018);
+ plush(coffee,0,.006,.075,.013,.008,.005);
+ plush(coffee,0,-.004,.076,.0018,.007,.001);
+ for(const s of [-1,1]){
+  plush(caramel,s*.06,.068,-.007,.029,.028,.019);
+  plush('#f9c68e',s*.06,.068,.005,.018,.018,.009);
+  plush(coffee,s*.031,.022,.059,.008,.01,.006);
+  plush(milk,s*.031-.002,.025,.064,.0025,.0025,.0013);
+  plush(pink,s*.05,.004,.05,.011,.006,.004);
+  plush(coffee,s*.005,-.01,.075,.006,.0017,.001,s*.29);
+  plush(caramel,s*.066,-.065,0,.026,.044,.028,s*.68);
+  plush(caramel,s*.043,-.112,.024,.035,.034,.037);
+  plush(milk,s*.043,-.114,.055,.021,.02,.009)
+ }
+ plush(wool,0,-.038,0,.066,.015,.055);
+ plush(wool,.034,-.064,.055,.014,.033,.009,.34);
+ plush('#ffc965',.027,-.037,.057,.012,.012,.009);
+ const geo=new T.BufferGeometry();
+ for(const [key,arr] of [['position',pos],['normal',norm],['color',cols]])geo.setAttribute(key,new T.Float32BufferAttribute(arr,3));
+ geo.setIndex(tri);g.dispose();
+ return new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true}))
+}
+function buildFamilyBed(){
+ const group=new T.Group(),sleep=new T.Group(),play=new T.Group(),cover=familyCover(),bear=familyBear();
+ group.name='主卧 · 一家三口';group.position.set(10.315,.62,6.99);group.rotation.y=-PI/2;
+ group.add(sleep,play);sleep.add(cover);play.add(bear);scene.add(group);
+ const pillow=new T.Mesh(new T.SphereGeometry(1,32,16),new T.MeshLambertMaterial({color:'#ffe5be'}));
+ pillow.position.set(0,.118,-.682);pillow.scale.set(.237,.106,.211);sleep.add(pillow);
+ for(const side of [-1,0,1]){
+  const pad=life.shadow.clone();pad.position.set(side*.516,.002,side?-.095:.235);
+  pad.scale.set(side?1.35:1,side?1.27:.84,1);play.add(pad)
+ }
+ const shape=new T.Shape();
+ shape.moveTo(0,-.042);shape.bezierCurveTo(-.084,.019,-.034,.058,0,.028);shape.bezierCurveTo(.034,.058,.084,.019,0,-.042);
+ const geo=new T.ShapeGeometry(shape,12),hearts=['#ffa39f','#ffdb88','#fa8499'].map(color=>{
+  const o=new T.Mesh(geo,new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,depthWrite:false}));
+  o.visible=false;group.add(o);return o
+ });
+ return {group,play,sleep,bear,cover,hearts}
+}
+function startFamilyBed(){
+ const q=life.familyBed||(life.familyBed=buildFamilyBed());
+ q.group.visible=true;q.play.visible=life.outing==='bedplay';q.sleep.visible=!q.play.visible;
+ q.start=performance.now();q.action=-10000;q.turn=0;
+ if(q.play.visible)say('女儿','小熊想抱抱！我先传给爸爸。');
+ else say('妈妈','往中间靠一靠，咱们三个盖好被子啦。')
+}
+function endFamilyBed(){
+ const q=life.familyBed;if(q)q.group.visible=false
+}
+function familyBedEvent(){
+ const q=life.familyBed,now=performance.now();
+ if(now-q.action<1550)return;
+ q.action=now;q.turn++;
+ const lines=q.play.visible?[
+  ['妈妈','慢慢接，别让小熊挠到你的小鼻子。'],['女儿','爸爸，给小熊一个大大的抱抱吧。'],
+  ['爸爸','小熊坐火箭回来喽，接好！'],['女儿','妈妈，小熊来找你啦！']
+ ]:[
+  ['妈妈','明天睁开眼，我们还在你身边。'],['女儿','爸爸妈妈晚安，梦里一起去月亮上吧。'],
+  ['爸爸','月亮给你留了一盏小夜灯。'],['妈妈','晚安呀，妈妈的小星星。']
+ ];
+ say(...lines[q.turn%4]);draw()
+}
+function bedEase(x){const s=lim(x,0,1);return s*s*(3-2*s)}
+function bedHearts(q,t,x,y,z){
+ for(let i=0;i<q.hearts.length;i++){
+  const h=q.hearts[i],u=lim((t-.19*i)/1.06,0,1),k=i-1;
+  h.visible=u>0&&u<1;
+  if(!h.visible)continue;
+  h.position.set(x+.115*k+Math.sin(u*5+i)*.034,y+u*.282,z-.043*i);
+  h.scale.setScalar((.45+.62*Math.sin(PI*u))*(i===1?1.05:.81));h.material.opacity=Math.min(1,(1-u)*3);
+  h.rotation.set(q.play.visible?-.26:-1.11,.035*k,.175*Math.sin(5*u+i))
+ }
+}
+function sleepingFamily(q,time,event){
+ const pull=bedEase((time-.09)/1.46),pulse=Math.sin(PI*lim(event/1.55,0,1));
+ const breathe=Math.sin(2.28*time)*.003;
+ // The foot stays tucked in place as the three scalloped necklines rise.
+ q.cover.scale.z=.52+.48*pull;q.cover.position.set(0,.012+breathe+.008*pulse,.974*(1-q.cover.scale.z));
+ for(const [who,side] of [['mom',-1],['girl',0],['dad',1]]){
+  const actor=life.actors[who],kid=!side,idx=side+1;
+  const asleep=bedEase((time-1.08-.38*idx)/.73);
+  actor.root.visible=true;
+  actor.root.position.set(10.315+(kid ? .169:side<0 ? .038:0),.65+breathe,6.99+side*.466);
+  actor.root.rotation.set(0,-PI/2,0);
+  actor.pose({lie:1,sleep:asleep,time:time+.46*idx,still:true});
+  const head=actor.root.getObjectByName('head'),body=head.parent;
+  body.rotation.x=.091+breathe+.009*pulse;
+  head.rotation.set(.173+.056*asleep+.061*pulse,kid ? .16*Math.sin(time*1.57)*(1-asleep)+.073*pulse:-side*(.269+.128*pulse),-.04*side,'YXZ');
+  for(const limb of actor.limbs)limb.slippers.visible=false
+ }
+ bedHearts(q,event,.035,.495,-.421)
+}
+// Two-link reach in spine space, retaining each resident's sleeve lengths.
+function bearGrip(actor,who,side,target,grasp,angle){
+ const a=who==='girl' ? .217:who==='dad' ? .291:.277;
+ const b=who==='girl' ? .197:who==='dad' ? .259:.246;
+ const body=actor.limbs[0].hand.parent;
+ body.updateWorldMatrix(true,false);
+ const inverse=body.matrixWorld.clone().invert(),down=new V3(0,-1,0);
+ for(const {hand,upper,lower,start,s} of actor.limbs){
+  const touch=grasp(s);
+  if(touch<=0)continue;
+  // Take hold on opposite sides of the bear while it's being passed.
+  const wrist=new V3(10.315-target.z+(side ? .073:.049),.62+target.y-.06,6.99+target.x+s*(side ? .113:.096));
+  hand.position.lerp(wrist.applyMatrix4(inverse),touch);
+  const dir=hand.position.clone().sub(start),span=lim(dir.length(),.035,a+b-.0002);
+  dir.normalize();hand.position.copy(start).addScaledVector(dir,span);
+  const pole=new V3(s*.61,-.63,-.704);
+  pole.addScaledVector(dir,-pole.dot(dir)).normalize();
+  const length=(a*a-b*b+span*span)/(2*span);
+  lower.position.copy(start).addScaledVector(dir,length).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-length*length)));
+  upper.quaternion.setFromUnitVectors(down,lower.position.clone().sub(start).normalize());
+  lower.quaternion.setFromUnitVectors(down,hand.position.clone().sub(lower.position).normalize());
+  hand.quaternion.slerp(new T.Quaternion().setFromEuler(new T.Euler(-.147,-angle-s*.674,-s*.28,'YXZ')),touch)
+ }
+}
+function playFamily(q,time,event){
+ const path=[0,1,0,-1],from=path[(q.turn+3)%4],to=path[q.turn%4],adult=from||to;
+ const u=lim(event/1.55,0,1),p=bedEase(u),reach=Math.sin(p*PI),wave=Math.sin(event*5)*Math.sin(PI*u);
+ const shift=from?p:1-p,snap=!!life.snapshot,pass=adult*(1-shift);
+ const toy=q.bear;
+ toy.position.set(.342*pass+.078*adult*reach+.009*Math.sin(time*3),.304+.138*(1-shift)+.012*reach+.009*Math.sin(time*4),
+  .049+.303*shift+.071*reach);
+ toy.rotation.set(-.17+.079*Math.sin(time*3),-.291*pass+.17*wave,.074*Math.sin(4*time)+.21*wave);
+ for(const [who,side] of [['mom',-1],['girl',0],['dad',1]]){
+  const actor=life.actors[who],kid=!side,active=kid||side===adult,angle=-side*.364;
+  const hold=kid?shift:active?1-shift:0;
+  const look=lim((toy.position.x-side*.516)*1.03,-.71,.71);
+  actor.root.visible=true;actor.root.position.set(10.315-(kid ? .096:-.33),kid ? .623:.652,6.99+side*.516);
+  actor.root.rotation.set(0,-PI/2+angle,0);
+  actor.pose({floor:1,time:time+.59*side,still:snap});
+  for(const limb of actor.limbs)limb.slippers.visible=false;
+  const head=actor.root.getObjectByName('head'),body=head.parent;
+  body.rotation.x=.076+.025*Math.sin(2*time+side)+(active?reach*(kid ? .031:.139):0);
+  body.rotation.y=.11*look;
+  body.rotation.z=-.06*look+.012*Math.sin(time*2+side);
+  head.rotation.set(snap?-.241:(kid ? .041:.207)+.13*hold+.047*Math.cos(time*3+side),
+   snap?-angle:.92*look-angle,-.092*look+.023*Math.sin(2.2*time+side),'YXZ');
+  if(active)bearGrip(actor,who,side,toy.position,s=>{
+   const handoff=kid?-adult:side;
+   return s===handoff?bedEase((hold-.035)/.39):bedEase((hold-.553)/.395)
+  },angle+.11*look)
+ }
+ bedHearts(q,event-.87,adult*.241,.666,.159)
+}
+function poseFamilyBed(t){
+ const q=life.familyBed,time=Math.max(0,(t-q.start)*.001),event=(t-q.action)*.001;
+ life.shadow.visible=false;
+ if(q.play.visible)playFamily(q,time,event);
+ else sleepingFamily(q,time,event);
+ if(time<5||event<2.43)draw()
+}
+function familyBedCamera(){
+ const angle=lim(life.angle||0,-.24,.24),play=life.familyBed.play.visible;
+ const focus=play?10.39:10.618,distance=play?2.053:.943;
+ cam.position.set(focus-distance*Math.cos(angle),play?1.587:2.61,6.99+distance*Math.sin(angle));
+ cam.lookAt(focus,play?1.091:.91,6.99);
+ const half=Math.max(play ? .368:.398,(play ? .46:.497)/Math.max(.323,cam.aspect));
+ cam.fov=lim(2*Math.atan(half)/rad*(fov/89),23,117)
+}
+
+;// A reclining bath seat, a floating duck and two low stools beside the rim.
+// The swim suit is a separate, fully clothed rig. Keep the walker's outfit intact.
+function buildBubbleBath(){
+ const group=new T.Group(),duck=new T.Group(),cap=new T.Group(),wand=new T.Group(),sponge=new T.Group();
+ const girl=createResident(T,'splash'),parts=new Map(),sphere=new T.SphereGeometry(1,18,12);
+ girl.root.traverse(o=>{if(o.isMesh)o.castShadow=false});
+ scene.add(group);group.add(duck,cap,girl.root,wand,sponge);
+ function mesh(parent,shape,c,x,y,z){
+  if(!parts.has(c))parts.set(c,new T.MeshLambertMaterial({color:c}));
+  const o=new T.Mesh(shape,parts.get(c));parent.add(o);o.position.set(x,y,z);return o
+ }
+ function oval(p,c,x,y,z,a,b=a,d=a){
+  const o=mesh(p,sphere,c,x,y,z);o.scale.set(a,b,d);return o
+ }
+ const ivory='#fff7dc',jade='#74cbbf',honey='#ffd148';
+ for(const [x,z] of [[11.935,4.93],[12.826,5.565]]){
+  mesh(group,new T.CylinderGeometry(.165,.19,.258,28),jade,x,.134,z);
+  mesh(group,new T.CylinderGeometry(.192,.192,.033,32),ivory,x,.262,z);
+  oval(group,'#dfa97c',x,.283,z,.185,.026,.185)
+ }
+ oval(group,jade,12.384,.502,4.875,.125,.259,.247).rotation.z=.65;
+ oval(group,'#fff7da',12.38,.658,4.88,.123,.115,.239).rotation.z=.44;
+ oval(duck,honey,0,.035,-.009,.085,.071,.113);
+ oval(duck,honey,0,.118,.053,.079,.075,.074);
+ oval(duck,honey,0,.064,-.102,.04,.038,.052).rotation.x=.49;
+ oval(duck,'#ff8337',0,.102,.124,.056,.019,.045);
+ oval(duck,'#ec6336',0,.094,.123,.048,.015,.038);
+ for(const s of [-1,1]){
+  oval(duck,'#ffb22c',s*.076,.04,-.019,.022,.042,.075).rotation.x=.25;
+  oval(duck,'#492b24',s*.04,.133,.112,.008,.011,.008);
+  oval(duck,ivory,s*.04+.002,.138,.118,.003);
+  oval(duck,'#ff9874',s*.058,.112,.098,.01,.005,.009)
+ }
+ oval(duck,ivory,0,.19,.052,.023,.012,.024);
+ const waves=[.158,.187].map(r=>{
+  const o=mesh(group,new T.TorusGeometry(r,.002,5,42),'#fbffff',0,.429,0);
+  o.rotation.x=PI/2;return o
+ });
+ const puff=mesh(wand,new T.TorusGeometry(.044,.0055,9,30),'#ff9a86',0,.106,0);
+ const cup=new T.Group(),drops=[];
+ group.add(cup);
+ const shape=[[0,-.065],[.051,-.065],[.062,-.055],[.074,.068],[.067,.069],[.053,-.049],[0,-.049]];
+ mesh(cup,new T.LatheGeometry(shape.map(([x,y])=>new T.Vector2(x,y)),28),'#eca65d',0,0,0);
+ mesh(cup,new T.TorusGeometry(.07,.005,7,28),ivory,0,.067,0).rotation.x=PI/2;
+ mesh(cup,new T.TorusGeometry(.043,.009,9,25),ivory,-.088,.004,0);
+ mesh(cup,new T.CylinderGeometry(.064,.052,.068,24),'#97dbea',0,-.005,0);
+ oval(cup,ivory,0,.006,-.068,.025,.025,.003);
+ for(let i=0;i<19;i++)drops.push(oval(group,i%3?'#a1ddeb':'#effdff',0,0,0,.006,.016,.006));
+ mesh(wand,new T.CylinderGeometry(.007,.009,.103,12),jade,0,.015,0);
+ oval(wand,'#ffe78c',0,.048,0,.013);
+ oval(sponge,'#ffc468',0,0,0,.073,.036,.055);
+ for(let i=0;i<9;i++)oval(sponge,'#fff6dd',.047*Math.sin(5*i),-.024,.039*Math.cos(5*i),.015);
+ for(let i=0;i<20;i++){
+  const a=i*2.4,r=Math.sqrt(i/19),s=.026+.012*Math.cos(i*2);
+  oval(cap,i%4?'#fafcff':'#cff1fa',.094*r*Math.sin(a),.055*(1-r*r),.075*r*Math.cos(a),s)
+ }
+ // Batch dozens of different-sized tufts into a single draw.
+ const suds=new T.InstancedMesh(new T.SphereGeometry(1,12,9),new T.MeshLambertMaterial({color:0xffffff}),154);
+ group.add(suds);
+ const matrix=new T.Matrix4(),sky=['#ebfcff','#fffefa','#c8efef'];
+ for(let i=0;i<suds.count;i++){
+  const f=i%11,a=2.398*i,r=Math.sqrt(f/11);
+  const j=Math.floor(i/11),p=j*2.39;
+  const x=j<6?12.67+.093*j:13.064+.68*Math.cos(p),z=j<6?4.846+.036*Math.sin(p):4.855+.244*Math.sin(p);
+  const radius=.026+.04*(.5+.5*Math.cos(a*4.7));
+  matrix.makeScale(radius*1.19,radius,radius);
+  matrix.setPosition(x+.115*r*Math.cos(a),.428+(j<6?.096:.044)*(1-r*r),z+.108*r*Math.sin(a));
+  suds.setMatrixAt(i,matrix);suds.setColorAt(i,new T.Color(sky[i%3]))
+ }
+ // Thin translucent film. Bright rim and off-centre window reflection.
+ const material=new T.ShaderMaterial({transparent:true,depthWrite:false,
+  vertexShader:'varying vec3 v; varying vec3 n; void main(){vec4 p=modelViewMatrix*vec4(position,1.0); v=-p.xyz; n=normalMatrix*normal; gl_Position=projectionMatrix*p;}',
+  fragmentShader:'varying vec3 v; varying vec3 n; void main(){vec3 a=normalize(n);float f=1.0-max(dot(a,normalize(v)),0.0);float h=smoothstep(.957,.992,dot(a,normalize(vec3(-.42,.54,.78)))); vec3 c=mix(vec3(.61,.92,1.),vec3(1.,.76,.87),.45-.48*a.y); gl_FragColor=vec4(mix(c,vec3(1.),h),min(.94,.05+.81*pow(f,1.26)+.82*h));}'});
+ const floating=Array.from({length:19},()=>{const m=new T.Mesh(sphere,material);group.add(m);return m});
+ return {group,girl,duck,cap,sponge,wand,puff,suds,waves,floating,cup,drops}
+}
+function startBubbleBath(){
+ const b=life.bubbleBath||(life.bubbleBath=buildBubbleBath());
+ body.classList.add('bathing');
+ b.group.visible=true;b.start=performance.now();b.duckAt=b.start-900;b.blowAt=b.start+4300;b.scrubAt=b.start;b.pourAt=-10000;
+ life.water=1;delete life.tracks.water;
+ life.actors.girl.root.visible=false;
+ say('妈妈','靠好小枕头，妈妈给你洗头发。小黄鸭也来啦！')
+}
+function endBubbleBath(){
+ body.classList.remove('bathing');
+ life.bubbleBath.group.visible=false;life.actors.girl.root.visible=true
+}
+function bubbleEvent(id){
+ const b=life.bubbleBath,t=performance.now();
+ if(id==='lather'){b.pourAt=-10000;b.scrubAt=t;say('妈妈','闭上眼睛，给你戴一顶白云做的小帽子。')}
+ if(id==='rinseHair'){b.pourAt=t;b.scrubAt=b.blowAt=-10000;say('爸爸','头往后靠，爸爸帮你冲掉小泡泡。')}
+ if(id==='duck'){b.duckAt=t;say('女儿','嘎嘎！小黄鸭，游到我这里来！')}
+ if(id==='bubbles'){b.blowAt=t;say('爸爸','呼——数一数，有几个泡泡飞上天了？')}
+ draw()
+}
+function bubbleHit(ray){
+ const b=life.bubbleBath;
+ if(ray.intersectObject(b.duck,true).length){doAction('duck');return}
+ const dad=life.actors.dad.root,mom=life.actors.mom.root;
+ if(ray.intersectObject(dad,true).length||ray.intersectObject(b.cup,true).length){doAction('rinseHair');return}
+ if(ray.intersectObject(mom,true).length||ray.intersectObject(b.girl.root,true).length){doAction('lather');return}
+ doAction('duck')
+}
+function tubReach(actor,side,point,l1,l2){
+ const limb=actor.limbs.find(v=>v.s===side),{hand,lower,upper,start}=limb;
+ const spine=hand.parent;
+ spine.updateWorldMatrix(true,false);
+ const dir=spine.worldToLocal(point.clone()).sub(start);
+ const d=lim(dir.length()-.061,.04,l1+l2-.0002);
+ dir.normalize();
+ hand.position.copy(start).addScaledVector(dir,d);
+ const pole=new V3(.85*side,-.93,-.4);
+ pole.addScaledVector(dir,-pole.dot(dir)).normalize();
+ const base=(l1*l1-l2*l2+d*d)/(2*d),down=new V3(0,-1,0);
+ lower.position.copy(start).addScaledVector(dir,base).addScaledVector(pole,Math.sqrt(Math.max(0,l1*l1-base*base)));
+ upper.quaternion.setFromUnitVectors(down,lower.position.clone().sub(start).normalize());
+ lower.quaternion.setFromUnitVectors(down,hand.position.clone().sub(lower.position).normalize());
+ hand.quaternion.setFromUnitVectors(new V3(0,0,1),dir);
+ return spine.localToWorld(hand.position.clone().addScaledVector(dir,.068))
+}
+function poseBubbleBath(t){
+ const b=life.bubbleBath,{mom,dad}=life.actors,g=b.girl;
+ const {sin,cos}=Math,sec=(t-b.start)*.001,d=(t-b.duckAt)*.001,w=(t-b.scrubAt)*.001,a=(t-b.blowAt)*.001;
+ const smooth=x=>{const u=lim(x,0,1);return u*u*(3-2*u)};
+ const active=(k,end)=>smooth(k/.62)*smooth((end-k)/.65);
+ const pour=(t-b.pourAt)*.001,rinse=active(pour,4.8);
+ const pat=active(w,4.5),blow=active(a,3.38),play=active(d,3.22);
+ life.shadow.visible=life.actors.girl.root.visible=false;
+ g.root.position.set(12.846,.275,4.874);g.root.rotation.y=1.741;
+ g.pose({lie:1,time:sec,sleep:pat*(.84+.16*cos(6*w))+rinse});
+ for(const {socks,shoe} of g.limbs){socks.visible=false;shoe.rotation.x=.74}
+ const spine=g.root.getObjectByName('spine'),head=g.root.getObjectByName('head');
+ spine.rotation.x=.795+.07*play-.326*rinse;
+ head.rotation.set(.42+.055*pat*sin(5*w)+.1*play-.135*rinse,.103+.06*sin(2*sec),.042*sin(3*sec));
+ const center=head.localToWorld(new V3(0,.128,0));
+ b.cap.position.copy(head.localToWorld(new V3(0,.262,.044)));
+ b.cap.scale.setScalar((.66+.49*pat+.05*pat*sin(w*7))*(1-smooth((pour-1.48)/1.97)));
+ b.cap.visible=b.cap.scale.x>.01;
+ b.cap.rotation.z=-.19;
+ const swim=sin(PI*lim(d/3.3,0,1))**2;
+ b.duck.position.set(13.148+.051*sin(sec*1.4)-.226*swim,.443+.012*sin(sec*3)+.025*play*sin(d*9),4.79+.033*cos(1.3*sec)-.104*swim);
+ b.duck.rotation.set(.043*sin(4*sec)+.16*play*cos(d*9),2.485+.32*sin(sec*2)+2*PI*smooth((d-.44)/1.6),.084*cos(3.1*sec));
+ b.waves.forEach((ring,i)=>{ring.position.copy(b.duck.position);ring.position.y=.43;ring.scale.setScalar(.88+.06*i+.11*sin(sec*3-2*i))});
+ b.suds.position.y=.006*sin(sec*2.6);
+ for(const s of [-1,1]){
+  const target=new V3(12.9,.518+.017*sin(3*sec+s),4.878-s*.198);
+  if(s>0)target.lerp(b.duck.position.clone().add(new V3(-.085,.05,0)),play);
+  tubReach(g,s,target,.217,.197)
+ }
+ for(const actor of [dad,mom]){
+  const father=actor===dad;
+  actor.root.visible=true;
+  actor.root.position.set(father?11.935:12.826,.286,father?4.93:5.565);
+  actor.root.rotation.y=father?1.42:3.02;
+  actor.pose({sit:1,time:sec+(father?.71:0)});
+  const body=actor.root.getObjectByName('spine');
+  body.rotation.set(father?.268+.118*blow:.318+.183*pat,father?.028:-.266,.025*sin(sec));
+  actor.root.getObjectByName('head').rotation.set(father?.032-.1*blow:-.145-.065*pat,father?.14:-.21,.054*sin(2*sec+(father?0:1)));
+  for(const {leg,knee,s} of actor.limbs){
+   leg.rotation.y=s*.66+(father?-.28:.6);
+   leg.rotation.x=-1.18;knee.rotation.x=2.11
+  }
+ }
+ const wash=center.clone().add(new V3(.036*sin(w*6),.185+.027*cos(6*w),.047+.031*sin(w*5)));
+ const wipe=new V3(12.64,.66,5.248).lerp(wash,pat);
+ b.sponge.position.copy(tubReach(mom,1,wipe,.277,.246));b.sponge.position.y-=.028;
+ tubReach(mom,-1,new V3(13.085,.625,5.249),.277,.246);
+ const lift=smooth(pour/1.08)*smooth((4.68-pour)/1.04),tilt=smooth((pour-.96)/.57)*smooth((3.78-pour)/.59);
+ const holder=new V3(12.247,.716,5.15).lerp(center.clone().add(new V3(-.221,.311,.045+.024*sin(5*pour))),lift);
+ const hand=tubReach(dad,-1,holder,.291,.259);
+ b.cup.rotation.z=-1.27*tilt;
+ b.cup.position.copy(hand).add(new V3(.102,0,0).applyQuaternion(b.cup.quaternion));
+ const lip=b.cup.localToWorld(new V3(.067,.069,0));
+ b.drops.forEach((drop,i)=>{
+  const f=(i/19+pour*3.51)%1;
+  drop.visible=tilt>.65;
+  if(drop.visible)drop.position.copy(lip).lerp(center.clone().add(new V3(-.095,.076,.016)),f*f)
+    .add(new V3(.056*sin(PI*f),.012*sin(PI*f),.012*sin(9*i)))
+ });
+ const mouth=dad.root.getObjectByName('head').localToWorld(new V3(0,.045,.117));
+ const grip=new V3(12.29,.672,4.6).lerp(mouth.clone().add(new V3(.084,-.104,-.033)),blow);
+ b.wand.position.copy(tubReach(dad,1,grip,.291,.259));b.wand.rotation.y=1.66;
+ const origin=b.puff.getWorldPosition(new V3());
+ for(let i=0;i<b.floating.length;i++){
+  const bubble=b.floating[i],free=i<6,u=free?(sec*.32+i*.197)%1:(a-.58-(i-6)*.134)/2.93;
+  bubble.visible=u>0&&u<1;
+  if(!bubble.visible)continue;
+  const r=(.025+.037*(.5+.5*cos(7*i)))*smooth(u*8)*smooth((1-u)*7);
+  bubble.scale.setScalar(r);
+  if(free)bubble.position.set(12.49+.217*i+.087*sin(u*5+i),.49+u*(.55+.11*i),4.77+.24*cos(i*7+u*3));
+  else{
+   if(!bubble.userData.source||bubble.userData.start!==b.blowAt){
+    bubble.userData.start=b.blowAt;bubble.userData.source=origin.clone()
+   }
+   bubble.position.copy(bubble.userData.source).add(new V3(u*(.5+.48*sin(i*2))+.14*sin(u*3),u*u*.76+.12*sin(4*u+i)*u,u*.37*cos(i*5)))
+  }
+ }
+ if(sec<11||d<3.5||w<5||a<6||pour<5.1)draw()
+}
+function bubbleBathCamera(){
+ const yaw=lim(life.angle||0,-.24,.24);
+ const wide=lim((cam.aspect-.64)*2.5,0,1);
+ cam.position.set(14.138+.09*yaw,1.37,4.555+.52*yaw);
+ cam.lookAt(12.62,.747-.064*wide,5.126);
+ cam.fov=lim(2*Math.atan(Math.max(.553,.463/Math.max(cam.aspect,.34)))/rad*(fov/89),27,117)
+}
+
 ;// Temporary family activities share the walker's room, exit and navigation controls.
 const terraceMask=['frames','living','curtains3.65','curtains-0.75','library','high','low'];
 const onTerrace=()=>life.outing==='watch'||life.outing==='tea';
 const isPrep=()=>life.outing==='chop'||life.outing==='salad';
 const isChef=()=>life.outing==='fry'||life.outing==='soup'||life.outing==='both';
 const isStudy=()=>life.outing==='office'||life.outing==='library';
+const bedGroup=()=>life.outing==='familysleep'||life.outing==='bedplay';
+const bedScene={enter:startFamilyBed,exit:endFamilyBed,pose:poseFamilyBed,camera:familyBedCamera};
 const studyScene={enter:startStudy,exit:endStudy,pose:poseStudy,camera:studyCamera};
 const isSnack=()=>life.outing==='ice'||life.outing==='cake';
 const chefScene={enter:startChef,exit:endChef,pose:poseChef,camera:chefCamera};
 const prepScene={enter:startPrep,exit:endPrep,pose:posePrep,camera:prepCamera};
 const snackScene={enter:startSnack,exit:endSnack,pose:poseSnack,camera:snackCamera};
 const outingModules={
+ familysleep:bedScene,bedplay:bedScene,
+ washface:{enter:startFaceWash,exit:endBrush,pose:poseFaceWash,camera:faceWashCamera},
+ soak:{enter:startBubbleBath,exit:endBubbleBath,pose:poseBubbleBath,camera:bubbleBathCamera},
  ladder:{enter:startLadder,exit:endLadder,pose:poseLadder,camera:ladderCamera},
  diary:{enter:startDiaryDesk,exit:endDiaryDesk,pose:poseDiaryDesk,camera:diaryDeskCamera},
  party:{enter:startParty,exit:endParty,pose:poseParty,camera:partyCamera},
@@ -8010,7 +8602,11 @@ function visitOuting(id){
  if((id==='watch'||id==='tea')&&activeRoom!=='阳台'){
   const q=Walk.spots[3];pos.set(q[1],camHeight,q[2]);setRoom(true);arrived(3)
  }
- if((id==='brush'||id==='seat')&&life.wet){
+ if(id==='soak'){
+  if(activeRoom==='主卫')approach(12.95,5.56,()=>startScene(id));
+  return
+ }
+ if((id==='brush'||id==='washface'||id==='seat')&&life.wet){
   approach(...Walk.baths[activeRoom].dry,()=>startScene(id));return
  }
  startScene(id)
@@ -8023,6 +8619,7 @@ function startOuting(id){
  const {dad,mom,girl}=life.actors;
  dad.root.visible=mom.root.visible=false;girl.root.visible=true;life.shadow.visible=false;
  body.classList.add('details');body.classList.toggle('outside',onTerrace());
+ if(id==='familysleep')night=true;
  if(onTerrace()){
   night=true;
   if(id==='watch'){life.storyStep=0;tellStars()}
@@ -8057,9 +8654,10 @@ function outingReturn(){
  if(life.outing==='diary')return 'child';
  if(life.outing==='party')return 'dining';
  if(onTerrace())return 'balcony';
- if(isStudy())return 'bedroom';
+ if(isStudy()||bedGroup())return 'bedroom';
+ if(life.outing==='soak')return 'tub';
  if(life.outing==='seat')return life.brushMain?'lidMain':'lidGuest';
- if(life.outing==='brush')return life.brushMain?'ensuite':'guestbath';
+ if(life.outing==='brush'||life.outing==='washface')return life.brushMain?'ensuite':'guestbath';
  return isSnack()?'fridge':'kitchen'
 }
 function outingHint(){
@@ -8072,6 +8670,9 @@ function outingHint(){
  if(id==='both')return '前灶炒菜　·　后灶煲汤';
  if(id==='watch')return '点爸爸听故事　·　点望远镜看星星';
  if(id==='tea')return '点茶桌喝一口　·　拖动换角度';
+ if(id==='washface')return '捧水洗脸　·　用小毛巾擦干';
+ if(id==='soak')return '点小鸭子玩水　·　点爸爸妈妈帮忙';
+ if(bedGroup())return id==='bedplay'?'点画面传小熊　·　拖动换角度':'点画面互道晚安　·　拖动换角度';
  if(id==='brush')return '刷好牙，再用小杯子漱口';
  if(id==='seat')return '点起身，再合上马桶盖';
  if(id==='sink')return '点水池冲洗蔬菜';
@@ -8083,7 +8684,13 @@ function outingActions(add){
  if(id==='party')return partyActions(add);
  if(id==='ladder')return ladderActions(add);
  let exit='回厨房';
- if(id==='watch'){
+ if(bedGroup()){
+  if(id==='bedplay'){add('passbear','传小熊','');add('familysleep','全家一起睡','hug')}
+  else{add('gooddream','说句晚安','hug');add('bedplay','坐床上玩','')}
+  add('photo','合照','');exit='起床'
+ }else if(id==='soak'){
+  add('duck','逗小黄鸭','');add('lather','妈妈洗头','');add('rinseHair','爸爸冲泡沫','');add('bubbles','吹泡泡','');exit='洗好了'
+ }else if(id==='watch'){
   add('tell',life.storyStep===3?'换个故事':'继续讲 '+(life.storyStep+1)+'/4','book');
   add('peek',life.peeking?'抬头看星星':'看望远镜','');
   add('wish','一键许愿','');add('writeWish','写下心愿','');add('wishLog','心愿簿','book');add('sky','找星座','');add('tea','坐下喝茶','');
@@ -8103,7 +8710,9 @@ function outingActions(add){
  }else if(id==='brush'){
   if(life.rinseStart<0)add('rinse','漱口','');
   else if(performance.now()-life.rinseStart>=4100)add('againBrush','再刷一次','');
-  exit='刷好了'
+  add('washface','洗脸','');exit='刷好了'
+ }else if(id==='washface'){
+  add('washface','再洗一次','');add('brush','刷牙','');exit='洗好了'
  }else if(id==='seat')exit='起身';
  else if(id==='sink'){add('wash','洗菜','');add('chop','切菜','');exit='关水龙头'}
  else if(isSnack()){
@@ -8120,6 +8729,8 @@ function outingActions(add){
  add('finish',exit,'')
 }
 function outingAction(id){
+ if(bedGroup())return familyBedEvent();
+ if(life.outing==='soak')return bubbleEvent(id);
  if(life.outing==='ladder')return ladderAction(id);
  if(life.outing==='party')return partyAction(id);
  const t=performance.now();
@@ -8164,6 +8775,8 @@ function outingAction(id){
  familyActions();draw()
 }
 function outingHit(ray){
+ if(bedGroup()){doAction(life.outing==='bedplay'?'passbear':'gooddream');return true}
+ if(life.outing==='soak'){bubbleHit(ray);return true}
  if(life.outing==='ladder'){
   if(life.ladderAt===1)doAction('award');
   else if(life.ladderAt===0)doAction('climb');
