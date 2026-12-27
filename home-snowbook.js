@@ -2224,8 +2224,8 @@ function createResident(T,role='girl',outfit='home'){
  const clip=(f,a=0,b=1)=>min(b,max(a,f)),mix=(a,b,k)=>a+(b-a)*k,smooth=t=>clip(t)**2*(3-2*clip(t));
  const gauss=(a,b)=>exp(-a*a-b*b),ovalY=u=>sqrt(max(0,1-u*u));
  const skin=kid?'#ffddc1':mom?'#ffe1c8':'#ffdabd',earColor=kid?'#e78976':mom?'#e29380':'#de937d';
- const hair=dad?'#15161f':mom?'#4b2730':'#602f24',strand=dad?'#282c39':mom?'#823e30':'#984930',gloss=dad?'#576079':mom?'#df9060':'#eb9b69';
- const deep=dad?'#0d0f17':mom?'#371f28':'#3f211c',ink=dad?'#2c1d25':'#522427',warm='#fff3db',cream='#fff4de',white='#fffaf5',gold='#ffc764',pink='#f68a96';
+ const hair=dad?'#192238':mom?'#4b2730':'#602f24',strand=dad?'#2e4267':mom?'#823e30':'#984930',gloss=dad?'#7898c4':mom?'#df9060':'#eb9b69';
+ const deep=dad?'#11192c':mom?'#371f28':'#3f211c',ink=dad?'#2c1d25':'#522427',warm='#fff3db',cream='#fff4de',white='#fffaf5',gold='#ffc764',pink='#f68a96';
  const denim='#2d5a88',seam='#b1cee3',ceremony=outfit==='wedding',dress=ceremony&&!dad,cozySet=outfit==='pajamas';
  // Upper fabric, trim, trousers or tights, hem and footwear.
  const wardrobe={
@@ -2484,13 +2484,11 @@ function createResident(T,role='girl',outfit='home'){
  // Glossy sculpted hair. Swept forelocks and ribbons follow the head,
  // the long hair below the shoulder is attached to the upper body.
  const crown=(a,t)=>{
-  const c=cos(a),cot=max(0,c),bottom=!dad?2.584-1.397*pow(cot,1.14)-.112*cos(3*a+.36)*cot:
-   1.04+.42*(1-cot)+.24*smooth((.56-c)/.48)+.81*smooth((.02-c)/.63)+.045*sin(4*a-.63)*cot;
+  const c=cos(a),cot=max(0,c),bottom=2.584-1.397*pow(cot,1.14)-.112*cos(3*a+.36)*cot;
   const p=.001+bottom*(1-t),r=.113+.0017*cos(a*9+t*1.3);
   return [r*sin(a)*sin(p),.116+.127*cos(p),-.006+.12*cos(a)*sin(p)]
  };
- sheet(head,88,31,(u,t)=>crown(u*tau,t),(u,t)=>tone(hair,strand,.17+.057*cos(13*tau*u+2*t)+.12*t),'hair',true,!dad);
- if(dad)sheet(head,88,3,(u,t)=>{const [x,y,z]=crown(u*tau,0);return [x*(.76+.24*t),y+.008*(1-t),z*(.71+.29*t)]},hair,'hair',true);
+ sheet(head,88,31,(u,t)=>crown(u*tau,t),(u,t)=>tone(hair,strand,.17+.057*cos(13*tau*u+2*t)+.12*t),'hair',true,true);
  function curl(g,path,w,d,opts={}){
   const {sway=.28,hilite=.141,axis=[0,.12,1],base=hair,shade=strand,shift=0}=opts;
   lock(g,path,w,d,base,shade,axis,{n:21,sides:17,twist:sway,luster:hilite,phase:shift,shape:t=>.004+.996*pow(sin(pi*pow(t,.802)),.655)})
@@ -2502,18 +2500,17 @@ function createResident(T,role='girl',outfit='home'){
     curl(head,[[s*.021,.226,.03-.066*q],[s*.084,.205,.053-.116*q],[s*.105,.181,.03-.088*q],[s*.104,.128,.024-.082*q],[s*.094,.081-.025*q,.023-.081*q]],.024,.012,{axis:[s,.16,.21],shift:q*.083,hilite:.103})
    }
   }
-  // Brushed 7:3 part, short sides, a longer lock falling above one brow.
-  for(let i=0;i<5;i++){
-   const q=i/4;
-   curl(head,[[.035,.18+.046*q,.084-.055*q],[.004,.214+.019*q,.104-.042*q],[-.059,.191+.038*q,.093-.045*q],[-.088,.157+.039*q,.061-.021*q],[-.097,.115+.04*q,.041-.037*q]],.019,.013,{axis:[.14,.79,.59],shift:.012*i,sway:.23,hilite:.102});
-   curl(head,[[.031,.179+.047*q,.086-.054*q],[.067,.193+.03*q,.082-.045*q],[.099,.165+.036*q,.047-.049*q],[.101,.101+.042*q,.026-.044*q]],.018,.011,{axis:[.1,.46,.87],shift:.021*i,sway:-.32,hilite:.096})
-  }
-  curl(head,[[.026,.182,.089],[-.012,.207,.113],[-.058,.17,.105],[-.07,.137,.094],[-.061,.124,.087]],.019,.011,{sway:.27});
-  curl(head,[[.027,.191,.092],[-.007,.205,.115],[-.047,.17,.116],[-.053,.13,.101]],.013,.008,{sway:.26});
-  curl(head,[[.028,.18,.09],[.045,.197,.1],[.081,.174,.076],[.086,.129,.061]],.016,.012,{sway:-.28});
-  curl(head,[[.031,.214,.03],[-.011,.248,.042],[-.059,.239,.009],[-.09,.22,-.018]],.018,.012,{axis:[0,.83,.36]});
-  wisp(head,[[.01,.218,.111],[-.034,.201,.113],[-.067,.172,.093]],.0011,gloss);
-  wisp(head,[[.041,.203,.095],[.062,.195,.091],[.079,.177,.081]],.001,gloss)
+  curl(head,[[.018,.169,.083],[-.016,.205,.104],[-.071,.184,.081],[-.086,.136,.069],[-.066,.116,.065]],.026,.016,{sway:.074});
+  curl(head,[[.028,.174,.085],[.013,.214,.094],[-.04,.208,.107],[-.057,.163,.105],[-.03,.125,.098]],.026,.018,{sway:.43});
+  curl(head,[[.022,.182,.088],[-.011,.193,.108],[-.019,.16,.118],[.002,.132,.104]],.015,.012,{sway:.44,hilite:.072});
+  curl(head,[[.02,.183,.078],[.062,.201,.087],[.098,.165,.061],[.09,.104,.052]],.026,.017,{sway:-.47});
+  curl(head,[[.018,.17,.09],[.042,.197,.099],[.079,.173,.086],[.082,.13,.061],[.067,.106,.063]],.018,.013,{sway:-.36});
+  curl(head,[[.014,.205,.071],[-.016,.235,.073],[-.068,.232,.055],[-.099,.219,.027],[-.117,.226,.006]],.022,.015,{sway:.18,axis:[0,.71,.68],hilite:.11});
+  curl(head,[[.017,.207,.068],[.041,.236,.068],[.078,.223,.055],[.109,.206,.036]],.019,.014,{sway:-.42,axis:[0,.45,.91]});
+  curl(head,[[.043,.212,.015],[.006,.246,.022],[-.044,.243,.01],[-.079,.238,-.03]],.023,.012,{axis:[0,1,.08]});
+  curl(head,[[-.042,.209,-.015],[-.078,.227,-.021],[-.099,.214,-.019],[-.122,.218,-.005]],.015,.011,{axis:[0,.62,.58]});
+  wisp(head,[[-.022,.204,.125],[-.044,.194,.124],[-.052,.181,.12]],.00165,gloss);
+  wisp(head,[[.061,.197,.105],[.075,.186,.097],[.079,.178,.095]],.00156,gloss)
  }else if(mom){
   // Soft side part, half-up twist, a loose curl at the temple.
   oval(head,.004,.216,-.087,.052,.042,.049,hair,0,0,0,'hair');
