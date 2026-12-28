@@ -229,6 +229,25 @@ body.walking.gathering #actions.lunarMenu button:hover{background:#fbdaa7;color:
  body.walking.gathering #actions.lunarMenu:not(:empty){max-width:calc(100vw - 16px);gap:5px}
  body.walking.gathering #actions.lunarMenu button{font-size:clamp(11px,3.22vw,13px);min-height:36px;padding:6px 9px;gap:4px}
 }
+header{z-index:8}
+#weatherChoices{width:min(264px,92vw);padding:16px;background:#fffbf3;color:#50352b;border:1px solid #edddcc;box-shadow:0 12px 44px #1e0b0266;max-height:calc(100vh - 91px);max-height:calc(100dvh - 91px);overflow:auto}
+#weatherChoices .season-title{font-size:13px;font-weight:600;margin:0 0 9px;letter-spacing:.05em}
+#weatherChoices .weather-row,#weatherChoices .decor-pair{display:flex;gap:7px}
+#weatherChoices .decor-pair{margin-bottom:15px}
+#weatherChoices button{font-size:13px;gap:5px;padding:5px 3px;border:1px solid #e8dece;background:#f7f2ea;border-radius:11px;color:#53443d}
+#weatherChoices button:hover{background:#f7e3cc}
+#weatherChoices button[aria-pressed=true]{background:#ffebdf;border-color:#c67854;color:#86361b;font-weight:600}
+#weatherChoices .decor-pair button{flex-direction:column;padding:9px}
+#weatherChoices .decor-pair svg{width:42px;height:33px}
+#weatherChoices #festiveHome[aria-pressed=true],#weatherChoices #showFireworks{background:#9f2622;color:#ffe9b6;border-color:#962820}
+#weatherChoices #showFireworks{margin-top:12px}
+#weatherChoices .weather-row svg{width:16px;height:16px}
+.festive #weather{background:#882621eb;color:#ffe3a8;border-color:#ffcf865e}
+body.festive #nav [aria-pressed=true]{color:#712722;background:#ffe5b5}
+@media(max-width:600px){#weatherChoices{left:auto;right:-85px;transform:none}}
+@media(max-width:360px){#weatherChoices{right:-68px}}
+@media(max-height:400px){#weatherChoices{padding:11px}#weatherChoices .decor-pair button{flex-direction:row}#weatherChoices .decor-pair{margin-bottom:8px}}
+@media(max-width:760px){body.walking:not(.gathering) #actions:not(:empty){max-height:32vh;overflow-y:auto;scrollbar-width:none}}
 </style>
 </head>
 <body class="cover">
@@ -239,8 +258,17 @@ body.walking.gathering #actions.lunarMenu button:hover{background:#fbdaa7;color:
 <header>
 <div class="brand"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16"/><ellipse cx="24" cy="24" rx="23" ry="7" transform="rotate(-32 24 24)"/><circle cx="40" cy="9" r="2.3" fill="currentColor"/><path d="M15 16h7m-3.5-3.5v7"/></svg><div><h1>我们的家</h1><small>你是我的荣耀　/　天宇名城</small></div></div>
 <div class="row"><div class="glass segments"><button id="live" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 20V12L3 7m9 5 9-5"/></svg>3D 看房</button><button id="walk" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="M5 14 7 9l5-2 4 5h4M12 8l-2 7 5 3v4m-5-7-2 4-4 2"/></svg>自由行走</button><button id="still" aria-pressed="false"><svg viewBox="0 0 24 24"><rect width="18" height="16" x="3" y="4" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 5-4 3 2 4-5 5 6"/></svg>效果图</button></div>
-<div id="weatherDock"><button id="weather" aria-controls="weatherChoices" aria-expanded="false" class="glass modelTools" aria-label="选择天气" hidden><svg id="clearIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 1v2m0 14v2M1 10h2m14 0h2M3.6 3.6 5 5m10-0 1.4-1.4M3.6 16.4 5 15M15 15l2 2"/></svg><svg id="stormIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 14a4.4 4.4 0 0 1-.6-8.7A6.2 6.2 0 0 1 17 6a4 4 0 1 1 1 8h-1M13 10l-4 6h5l-3 6m-6-5-1 3m14-3-1 3"/></svg><svg id="snowIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M12 1v22M9 4l3 3 3-3M9 20l3-3 3 3M2.47 6.5l19.06 11M3.55 10.6l4.12-1.1-1.1-4.12M17.43 18.62l-1.1-4.12 4.12-1.1M2.47 17.5l19.06-11M6.57 18.62l1.1-4.12-4.12-1.1M20.45 10.6l-4.12-1.1 1.1-4.12"/></svg><span id="weatherText">晴天</span><svg width="10" viewBox="0 0 16 16" aria-hidden="true" style="width:11px"><path d="m3 6 5 5 5-5"/></svg></button>
-<div class="glass" id="weatherChoices" role="group" aria-label="天气" hidden><button id="blueDay">晴天</button><button id="rainDay">雷雨</button><button id="snowDay">下雪</button></div></div>
+<div id="weatherDock"><button id="weather" aria-controls="weatherChoices" aria-expanded="false" class="glass modelTools" aria-label="选择天气" hidden><svg id="clearIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 1v2m0 14v2M1 10h2m14 0h2M3.6 3.6 5 5m10-0 1.4-1.4M3.6 16.4 5 15M15 15l2 2"/></svg><svg id="stormIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 14a4.4 4.4 0 0 1-.6-8.7A6.2 6.2 0 0 1 17 6a4 4 0 1 1 1 8h-1M13 10l-4 6h5l-3 6m-6-5-1 3m14-3-1 3"/></svg><svg id="snowIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M12 1v22M9 4l3 3 3-3M9 20l3-3 3 3M2.47 6.5l19.06 11M3.55 10.6l4.12-1.1-1.1-4.12M17.43 18.62l-1.1-4.12 4.12-1.1M2.47 17.5l19.06-11M6.57 18.62l1.1-4.12-4.12-1.1M20.45 10.6l-4.12-1.1 1.1-4.12"/></svg><span id="weatherText">场景</span><svg width="10" viewBox="0 0 16 16" aria-hidden="true" style="width:11px"><path d="m3 6 5 5 5-5"/></svg></button>
+<div id="weatherChoices" role="group" aria-label="场景与天气" hidden>
+ <div class="season-title">家里的布置</div>
+ <div class="decor-pair">
+ <button id="dailyHome"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M4 15 20 3l16 12m-27-3v16h22V12" fill="#ffeacd" stroke="#986733"/><path d="M16 28V17h8v11M5 28h30" stroke="#986733"/><circle fill="#f9c773" stroke="none" cx="30" cy="6" r="4"/></svg>日常</button>
+ <button id="festiveHome"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M20 1v30m-2-6v5m4-5v5M15 4h10m-10 19h10" stroke="#db9a37" stroke-width="2.6"/><ellipse cx="20" cy="13.5" rx="14" ry="9.5" fill="#c73229" stroke="none"/><ellipse cx="20" cy="13.5" rx="9" ry="9.5" fill="#ed5032" stroke="#fba84b" stroke-width="1.1"/><path d="M20 5v17" stroke="#ffd795"/></svg>过年</button>
+ </div>
+ <div class="season-title">窗外的天气</div>
+ <div class="weather-row"><button id="blueDay">晴天</button><button id="rainDay">雷雨</button><button id="snowDay">下雪</button></div>
+ <button id="showFireworks" hidden>全家看烟花 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
+</div></div>
 <button id="light" class="glass circle modelTools" title="切换白天与夜晚" aria-label="切换白天与夜晚"><svg id="moon" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10Z"/></svg><svg id="sun" hidden viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
 <button type="button" id="musicButton" class="glass circle" aria-label="关闭背景音乐" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l11-2.5v12M9 9.4l11-2.5"/><ellipse cx="6.1" cy="18.2" rx="3" ry="2.3" transform="rotate(-19 6.1 18.2)" fill="currentColor"/><ellipse cx="17" cy="15.85" rx="3" ry="2.3" transform="rotate(-19 17 15.85)" fill="currentColor"/><path class="muteLine" d="M3 3l18 18" stroke-width="2.2"/></svg></button>
 <button id="myBook" class="glass circle" title="日记、心愿和账号" aria-label="我的手账与账号" hidden><svg viewBox="0 0 24 24"><path d="M4 3.5A1.5 1.5 0 0 1 5.5 2H19v20H5.5A1.5 1.5 0 0 1 4 20.5ZM4 18h15M7.5 2v16"/><path d="m13.3 5.3.93 2.64L16.8 9l-2.57 1.04-.93 2.66-.94-2.66L9.8 9l2.56-1.06Z" stroke-width="1.35"/></svg></button>
@@ -1298,7 +1326,7 @@ window.HomeJournal=(()=>{
    message.textContent=started?'首次绘制用时较长，可以先看效果图。':'下载较慢，可以继续等待或重试。';
    retry.hidden=false;
  },12000);
- app=document.createElement('script');app.src='home-snowbook.js?home=reunion8'+(attempt?'&retry='+Date.now():'');
+ app=document.createElement('script');app.src='home-snowbook.js?home=lantern10'+(attempt?'&retry='+Date.now():'');
  app.onerror=function(){boot.fail('小屋文件下载中断，请检查网络后重试。')};
  app.onload=function(){if(!started)boot.fail('浏览器不支持当前 3D 脚本，请换用系统浏览器。')};
  document.body.appendChild(app);

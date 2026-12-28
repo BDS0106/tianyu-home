@@ -2401,6 +2401,8 @@ function createResident(T,role='girl',outfit='home'){
   col.lerp(C('#ec975f'),.11*gauss((abs(x)-ex)/.02,(y-ey-.022)/.008));
   return col
  },'skin',true,true);
+ const smile=joint(head,0,0,0,'happy eyes');
+ smile.visible=false;
  const gaze=joint(head,0,0,0,'bright eyes'),closed=joint(head,0,0,0,'closed eyes'),glasses=joint(head,0,0,0,'spectacles');
  // All features conform to the cheeks from any viewing direction.
  function trace(g,n,m,fn,c,offset=.001,type='detail',flip=false){
@@ -2453,6 +2455,10 @@ function createResident(T,role='girl',outfit='home'){
     },lineTint,.0037,'detail',s<0)
    }
   }
+  trace(smile,30,4,(t,v)=>{
+   const q=t*2-1;
+   return [centerX+s*ew*q,ey+.0058-.010*q*q+.0044*(v-.5)*(.4+.6*sin(pi*t))]
+  },lineTint,.002,'detail',s<0);
   trace(closed,22,3,(t,v)=>{
    const r=2*t-1;
    return [centerX+s*ew*r,ey-.0039+.0051*r*r+.00365*(v-.5)*(.37+.63*sin(pi*t))]
@@ -2481,6 +2487,9 @@ function createResident(T,role='girl',outfit='home'){
   trace(head,21,3,(u,v)=>{let q=(u*2-1)*.79;return [mouthWidth*q,low(q)+(.00015+.00383*sin(u*pi))*v]},'#fb8982',.00157);
   trace(head,24,3,(u,v)=>{let q=(u*2-1)*.74;return [mouthWidth*q,up(q)-.0003-(kid?.00296:.00218)*v*sin(u*pi)**.68]},'#fff6ec',.00172)
  }
+ const lip=q=>my+.00435+.0028*q*q,baseLip=q=>lip(q)-.0168*pow(clip(1-q*q),.73);
+ trace(smile,32,9,(u,v)=>{const q=u*2-1;return [.023*q,mix(baseLip(q),lip(q),v)]},(u,v)=>tone('#f88783','#802631',smooth(v*1.7)),.0026);
+ trace(smile,26,3,(u,v)=>{const q=(u*2-1)*.82;return [.023*q,lip(q)-.0007-.0046*v*sin(pi*u)**.7]},'#fff8f3',.00315);
  disc(head,-.0011,noseY+.001,.0017,.00075,'#ffdfc5',.0005);
 
  // Glossy sculpted hair. Swept forelocks and ribbons follow the head,
@@ -3696,7 +3705,7 @@ function trailLimb(s,leg,knee,slippers,upper,lower){
   const toeQ=new T.Quaternion().setFromEuler(new T.Euler(0,-s*1.93,s*1.2,'YXZ'));
   limb.fold=[hipQ,hipQ.clone().invert().multiply(shinQ),shinQ.clone().invert().multiply(toeQ)]
  }
- function pose({time=0,stride,walk=0,sit=0,lie=0,book:read=0,wave=0,reach=0,sleep=0,still=false,close=0,hug=0,meal=false,eat=0,toast=0,floor=0,build=0,cheer=0}={}){
+ function pose({time=0,laugh=false,stride,walk=0,sit=0,lie=0,book:read=0,wave=0,reach=0,sleep=0,still=false,close=0,hug=0,meal=false,eat=0,toast=0,floor=0,build=0,cheer=0}={}){
   const rug=clip(floor),joy=clip(cheer)*(1-lie),place=rug*clip(build)*(1-joy);
   sit=max(sit,rug);
   if(adjustDress)adjustDress(sit,rug,lie);
@@ -3742,7 +3751,8 @@ function trailLimb(s,leg,knee,slippers,upper,lower){
   glasses.visible=dad&&(hug>.45||outfit==='office');
   // Eyes blink briefly; a static time of zero keeps the eyes fully open.
   const blink=(time+.93)%4.17;
-  closed.visible=sleep>.62||(!still&&blink<.112);gaze.visible=!closed.visible;
+  smile.visible=laugh;
+  closed.visible=!laugh&&(sleep>.62||(!still&&blink<.112));gaze.visible=!closed.visible&&!laugh;
   book.visible=read>.032;book.scale.setScalar((.86+.14*read)*(1-smooth(hug*3.1)));
   book.position.set(-.025*lean,h-.25-.064*(1-read)+.01*cozy,.334+.021*lie);book.rotation.set(.462-.135*lie,-.09*lean,.067*lean);
   const greeting=Math.max(0,Math.min(1,wave))*(1-lie),swingHand=Math.sin(time*9.5);
@@ -3900,7 +3910,7 @@ function visibility(){
  for(const entry of cullBoxes){
   const box=entry.box;
   const layer=entry.object.userData.layer;
-  const obscure=life.outing==='viewSnow'?layer==='telescope':onTerrace()?terraceMask.includes(layer):isStudy()?layer==='frames'||layer==='curtains7.97':life.outing==='soak'?layer==='bathCaddy':isPrep()&&layer==='frames';
+  const obscure=(life.outing==='viewSnow'||life.outing==='viewFireworks')?layer==='telescope':onTerrace()?terraceMask.includes(layer):isStudy()?layer==='frames'||layer==='curtains7.97':life.outing==='soak'?layer==='bathCaddy':isPrep()&&layer==='frames';
   entry.object.visible=!obscure&&(!test||!hiddenBehindWall(box.min.x,box.min.z,box.max.x,box.max.z))
  }
  if(life.outing||life.morning&&life.rising&&!life.cuddling)return;
@@ -4236,11 +4246,13 @@ function familyActions(){
   }
   add('photo','合照','');add('finish','起床走走','stand')
  }else{
+ if(life.festival&&(zone==='客厅'||zone==='阳台'||zone==='书桌区'))add('viewFireworks','全家看烟花','');
  if(life.shot==='window')add('window','回到身边','');
  if(life.pose)add('stand',life.pose==='hug'?'下来走走':life.pose==='sit'?'起身走走':'起床');
  if(living){
   if(zone==='书桌区'||life.shot==='deskPhoto'){
    add('deskRead','坐下看书','book');
+   add('fuLesson','爸爸教写福字','');
    add('deskPhoto',life.shot==='deskPhoto'?'放回相框':'看相框','');
    add('ladder','爬书梯','')
   }
@@ -4254,7 +4266,7 @@ function familyActions(){
  }else if(zone==='星空儿童房'){
   add('morning','叫女儿起床');
   add('deskRead','坐下看书','book');add('diary','写日记','book');add('diaryLog','日记本','');
-  add('rocket','一起拼火箭','');
+  add('rocket','一起拼火箭','');add('gomoku','下五子棋','');add('fuLesson','爸爸教写福字','');
   add('sleep','哄我睡觉','hug');
   if(!life.pose)add('kids','躺到小床上','bed');
   add('stars',life.stars?'关星空灯':'开星空灯','');
@@ -4288,7 +4300,7 @@ function familyActions(){
  if(life.book)add('read','一起读绘本','book');
  }
  clearPanel(box);
- box.classList.toggle('lunarMenu',life.mealKind==='wrap'||life.mealKind==='jiaozi'||life.outing==='boilDumplings');
+ box.classList.toggle('lunarMenu',life.outing==='fuLesson'||life.outing==='viewFireworks'||life.mealKind==='wrap'||life.mealKind==='jiaozi'||life.outing==='boilDumplings');
  for(const [id,label,key] of a){
   let b=document.createElement('button');b.dataset.action=id;
   if(life.outing==='fitting')styleLook(b,id);
@@ -4329,6 +4341,10 @@ function doAction(id){
   life.follow=true;life.shot='hug';
   if(!life.transition)life.sofaKiss=performance.now();
   say('妈妈','让我再亲一口，好不好？');draw();return
+ }
+ if(id==='gomoku'){
+  life.observing=true;
+  openGomoku(()=>{life.observing=false;draw()});return
  }
  if(id==='deskPhoto')return lookAtFrame();
  if(id==='finish'&&life.outing==='ladder'&&descendBeforeExit())return;
@@ -4692,7 +4708,7 @@ function familyFrame(){
  updateObjects(t);poseFamily(t);updateBlankets(t);
  if(walking)familyCamera();
  if(onTerrace()&&!rainy())renderStarMap(t);
- renderWeather(t);
+ renderWeather(t);renderFestival(t);
  if(Object.keys(life.tracks).length||walking&&(life.transition||life.reachStart!==null||Object.keys(life.wave).length))draw()
 }
 
@@ -5007,7 +5023,16 @@ function leaveScene(){
  life.shot=null;clearSpeech();lights();familyActions();draw()
 }
 function toastOrBite(id){
- life.serving={id,since:performance.now()};
+ // A toast requested halfway through a bite starts at the current utensil
+ // position, even if the fork or chopsticks are still near the mouth.
+ const from={};
+ if((id==='toast'||id==='soy')&&life.serving&&['eat','twirl','cutSteak'].includes(life.serving.id)){
+  for(const [role,{sticks,fork}] of Object.entries(life.supper.place)){
+   const tool=sticks||fork;
+   from[role]={tip:tool.position.clone(),back:new V3(0,1,0).applyQuaternion(tool.quaternion),pitch:life.actors[role].limbs[0].upper.parent.rotation.x-.016}
+  }
+ }
+ life.serving={id,since:performance.now(),from};
  if(life.mealKind==='western')westernLine(id);
  else if(life.mealKind==='jiaozi')dumplingLine(id);
  else if(id==='soy')say('女儿','咕噜咕噜，我喝出小胡子了！');
@@ -5028,28 +5053,51 @@ function reachAtTable(actor,pitch,yaw,roll,turn,dx=0,dz=0){
  head.quaternion.setFromEuler(new T.Euler(0,head.rotation.y+turn,head.rotation.z,'YXZ'))
   .premultiply(spine.quaternion.clone().invert())
 }
+// Solve to the grip, not a wrist fixed in the table frame. The hand follows
+// the forearm, and the elbow stays beside the body as it leans over the table.
+function tableGrip(role,tool,tip,back,grip,length){
+ const actor=life.actors[role],{upper,lower,hand}=actor.limbs[0],spine=upper.parent;
+ const table=life.supper.table,from=life.serving&&life.serving.from&&life.serving.from[role];
+ if(from){
+  const blend=1-mealRamp(life.serving.elapsed,0,410);
+  if(blend){tip.lerp(from.tip,blend);back.normalize().lerp(from.back,blend)}
+ }
+ const target=table.localToWorld(tip.clone().addScaledVector(back.normalize(),length*tool.scale.x));
+ const arm=spine.worldToLocal(target).sub(upper.position);
+ const a=upper.position.distanceTo(lower.position),b=lower.position.distanceTo(hand.position);
+ const reach=b+grip.length(),d=lim(arm.length(),Math.abs(a-reach)+.001,a+reach-.0001);
+ const mid=(a*a+d*d-reach*reach)/(2*d);
+ arm.normalize();
+ const up=new V3(0,1,0).applyQuaternion(spine.quaternion.clone().invert());
+ const out=arm.clone().cross(up).normalize();
+ const downPlane=arm.clone().cross(out).normalize();
+ const base=upper.position.clone().addScaledVector(arm,mid),radius=Math.sqrt(Math.max(0,a*a-mid*mid));
+ const height=table.worldToLocal(spine.localToWorld(base.clone())).y;
+ // The possible elbow positions form a circle around shoulder-to-palm.
+ // Take its outside arc, lowering the elbow just enough to clear the dishes.
+ const clearance=role==='girl'?.113:.095+.069*mealRamp(Math.abs(arm.x),.22,.73);
+ const rise=radius*spine.getWorldScale(new V3()).x*(-downPlane.dot(up));
+ const slope=lim((height-clearance)/Math.max(.001,rise),0,.81);
+ lower.position.copy(base).addScaledVector(out,radius*Math.sqrt(1-slope*slope)).addScaledVector(downPlane,radius*slope);
+ const forearm=arm.multiplyScalar(d).add(upper.position).sub(lower.position).normalize();
+ hand.position.copy(lower.position).addScaledVector(forearm,b);
+ const down=new V3(0,-1,0);
+ upper.quaternion.setFromUnitVectors(down,lower.position.clone().sub(upper.position).normalize());
+ lower.quaternion.setFromUnitVectors(down,forearm);
+ hand.quaternion.setFromUnitVectors(grip.clone().normalize(),forearm);
+ const axis=table.worldToLocal(hand.localToWorld(grip)).sub(tip);
+ tool.position.copy(tip);
+ tool.quaternion.setFromUnitVectors(new V3(0,1,0),axis.normalize())
+}
 function holdChopsticks(role,tip,back){
- const actor=life.actors[role],{hand}=actor.limbs[0],spine=hand.parent;
- const {sticks}=life.supper.place[role],table=life.supper.table;
- const axis=back.normalize(),grip=new V3(.012,.007,.072);
- const facing=actor.root.rotation.y+spine.rotation.y;
- const yaw=Math.atan2(-axis.x,-axis.z)-facing;
- const angles=[-.085-spine.rotation.x,.29+.46*Math.atan2(Math.sin(yaw),Math.cos(yaw)),.21-spine.rotation.z];
- const offset=grip.clone().applyEuler(new T.Euler(...angles,'YXZ'));
- spine.localToWorld(offset).sub(spine.localToWorld(new V3()));
- const wrist=table.localToWorld(tip.clone()).addScaledVector(axis,.182*sticks.scale.x).sub(offset);
- watchArm(actor,-1,wrist,new V3(-.91,-.95,-.41),angles);
- // Fit the blunt end through the actual thumb after the wrist reach limit.
- const toward=table.worldToLocal(hand.localToWorld(grip)).sub(tip);
- sticks.position.copy(tip);
- sticks.quaternion.setFromUnitVectors(new V3(0,1,0),toward.normalize())
+ tableGrip(role,life.supper.place[role].sticks,tip,back,new V3(.012,.007,.072),.182)
 }
 function passFood(role,point,take,release,back){
  const {sticks}=life.supper.place[role],reach=take-release;
  const rest=sticks.position.clone(),tip=rest.clone().lerp(point,take).lerp(rest,release);
  tip.y+=.069*(Math.sin(PI*take)+Math.sin(PI*release));
  const axis=new V3(0,1,0).applyQuaternion(sticks.quaternion);
- holdChopsticks(role,tip,axis.lerp(back.normalize(),reach));
+ holdChopsticks(role,tip,axis.lerp(back.normalize().multiply(new V3(1,.64,1)),reach));
  const bowl=life.supper.place[role].bowl;
  // Keep the free side clear of the serving arm and the other diner's bowl.
  bowl.position.lerp(role==='dad'?new V3(-.08,.089,-.426):new V3(.48,.094,-.383),reach)
@@ -5057,8 +5105,8 @@ function passFood(role,point,take,release,back){
 // The same bowl travels from the left palm to its saucer. The cup stays on
 // the table until the hand has moved over to it, and returns before the bowl rises.
 const placeSettings={
- dad: {hold:[-.253,.135,-.359],cup:[-.225,.355],toast:[.141,.244,.062],lean:[.45,.14,-.11,.05,.088]},
- mom: {hold:[.364,.117,-.343],cup:[.498,.312],toast:[.224,.244,.062],lean:[.46,-.04,.06,-.026,.081]},
+ dad: {hold:[-.253,.135,-.359],cup:[-.225,.355],toast:[.141,.244,.062],lean:[.38,.061,-.073,.023,.078]},
+ mom: {hold:[.364,.117,-.343],cup:[.498,.312],toast:[.224,.244,.062],lean:[.30,.19,.018,.049,.049]},
  girl:{hold:[.224,.092,.385],cup:[.144,.355],toast:[.183,.239,.126],lean:[.382,.105,0,0,.125]}
 };
 function setTableware(role,action,ms,i,eat){
@@ -5091,6 +5139,10 @@ function setTableware(role,action,ms,i,eat){
  }
  cup.position.y+=.069*Math.sin(PI*up)
 }
+// Tuck Dad's left elbow in as he reaches past Mom's right sleeve.
+function cupPole(role,cheer){
+ return role==='dad'?new V3(.34-1.14*mealRamp(cheer,0,.74),-.59,-.47):new V3(.78,-.9,-.47)
+}
 function supportLeft(role){
  const actor=life.actors[role],{hand}=actor.limbs[1],spine=hand.parent;
  const {bowl,cup,swap}=life.supper.place[role],angle=actor.root.rotation.y;
@@ -5104,7 +5156,7 @@ function supportLeft(role){
  const grip=new V3(0,0,.071).applyEuler(new T.Euler(...angles,'YXZ'));
  spine.localToWorld(grip).sub(spine.localToWorld(new V3()));
  const wrist=life.supper.table.localToWorld(palm).sub(grip);
- watchArm(actor,1,wrist,new V3(.78,-.9,-.47),angles)
+ watchArm(actor,1,wrist,cupPole(role,life.supper.place[role].cheer),angles)
 }
 function takeBite(role,u){
  const actor=life.actors[role],{bite,bowl}=life.supper.place[role];
@@ -5113,10 +5165,8 @@ function takeBite(role,u){
  const cheer=life.supper.place[role].cheer;
  const tip=rest.clone(),back=new V3(-.67,.445,-.69);
  if(cheer){
-  tip.z+=(kid?-.145:.155)*cheer;
-  if(role==='mom')tip.x+=.047*cheer;
-  tip.y+=.047*cheer;
-  back.lerp(kid?new V3(-.82,.145,-.73):new V3(-.976,.18,-.31),cheer)
+  tip.lerp(role==='dad'?new V3(-.295,.149,-.017):kid?new V3(.353,.126,.174):new V3(.355,.139,-.179),cheer);
+  back.lerp(role==='dad'?new V3(-.25,.29,-.92):new V3(-.67,.364,-.72),cheer)
  }
  if(u>0&&u<1){
   const pick=mealRamp(u,0,.19),raise=mealRamp(u,.21,.53),lower=mealRamp(u,.63,1);
@@ -5133,6 +5183,7 @@ function takeBite(role,u){
 function poseDinner(t){
  life.shadow.visible=false;
  if(life.mealKind==='wrap')return poseWrapping(t);
+ if(life.serving)life.serving.elapsed=t-life.serving.since;
  if(life.mealKind==='western')return poseWestern(t);
  const action=life.serving,ms=action?t-action.since:0,cheers=action&&action.id==='toast';
  let i=0;
@@ -5981,12 +6032,11 @@ function westernLine(id){
  else if(id==='twirl')say('妈妈','叉子转一转，面条就卷成小鸟巢啦。');
  else say('女儿','一口小牛排，一口意面，两样我都喜欢！')
 }
-function bistroReach(actor,side,point,weight=1){
- const hand=actor.limbs[side<0?0:1].hand;
+function bistroReach(role,point,cheer=0){
+ const actor=life.actors[role],hand=actor.limbs[1].hand;
  const target=life.supper.table.localToWorld(point.clone());
- const aim=hand.getWorldPosition(new V3()).lerp(target,weight);
- const wrist=[-.1,-side*.48,side*.16];
- watchArm(actor,side,aim,new V3(side*.82,-.71,-.41),wrist);
+ const pole=role==='dad'?cupPole(role,cheer):new V3(.82,-.71,-.41);
+ watchArm(actor,1,target,pole,[-.1,-.48,.16]);
  return life.supper.table.worldToLocal(hand.localToWorld(new V3(0,0,.056)))
 }
 function poseWestern(t){
@@ -6007,7 +6057,8 @@ function poseWestern(t){
   actor.root.visible=true;actor.root.position.set(...seat);actor.root.rotation.y=seat[3];
   actor.pose({sit:1,meal:true,time:ms*.001+i*.4,still:!action});
   const [pitch,yaw,roll,dx,dz]=placeSettings[role].lean;
-  reachAtTable(actor,.047+.109*bend+pitch*cheer,yaw*cheer,roll*cheer,0,dx*cheer,dz*cheer);
+  const from=action&&action.from&&action.from[role],settle=from?(from.pitch-.047)*(1-mealRamp(ms,0,410)):0;
+  reachAtTable(actor,.047+.109*bend+pitch*cheer+settle,yaw*cheer,roll*cheer,0,dx*cheer,dz*cheer);
   const origin=new V3(i?.342:-.342,.116,-sgn*.263);
   const tip=origin.clone().add(new V3(-sgn*.081,0,0)).lerp(food,bend);
   const lip=table.worldToLocal(actor.root.getObjectByName('head').localToWorld(new V3(0,.039,.117)));
@@ -6019,18 +6070,22 @@ function poseWestern(t){
    knifeTip.lerp(food.clone().add(new V3(sgn*.029,-.006,0)),step(0,913)-step(1690,2040));
    knifeTip.z+=.027*Math.sin(.019*s)*cut
   }
-  const hold=(tool,p,side,spin)=>{
-   const direction=new V3(side*sgn*(.074+.026*liftPhase),.074-.107*(side<0?liftPhase:0),-sgn*.078);
-   const wrist=p.clone().addScaledVector(direction,tool.scale.x).add(new V3(side*sgn*.035,-.006,-sgn*.061));
-   const grip=bistroReach(actor,side,wrist);
-   tool.position.copy(p);tool.quaternion.setFromUnitVectors(new V3(0,1,0),grip.sub(p).normalize());
-   if(spin)tool.rotateY(spin)
-  };
-  hold(fork,tip,-1,twist);
+  const forkBack=new V3(-sgn*(.70+.24*liftPhase),.59-.69*liftPhase,-sgn*(.70-.94*liftPhase));
+  if(cheer){
+   if(role==='dad')forkBack.lerp(new V3(-.42,.46,-.88),cheer);
+   tip.lerp(role==='dad'?new V3(-.341,.131,-.063):kid?new V3(.395,.101,.181):new V3(.354,.148,-.164),cheer);
+  }
+  tableGrip(role,fork,tip,forkBack,new V3(0,0,.056),.152);
+  if(twist)fork.rotateY(twist);
   const tasting=participating&&s>=(noodles?1260:1850)&&s<2970;
   steak.visible=tasting&&!noodles;pasta.visible=tasting&&noodles;
   cup.position.set(park[0],.001,park[1]);
-  if(!toast){hold(knife,knifeTip,1,0)}
+  if(!toast){
+   const wrist=knifeTip.clone().addScaledVector(new V3(sgn*(.074+.026*liftPhase),.074,-sgn*.078),knife.scale.x).add(new V3(sgn*.035,-.006,-sgn*.061));
+   const grip=bistroReach(role,wrist);
+   knife.position.copy(knifeTip);
+   knife.quaternion.setFromUnitVectors(new V3(0,1,0),grip.sub(knifeTip).normalize())
+  }
   else{
    const rest=new V3(origin.x+sgn*.097,.029,-sgn*.174);
    const transition=mealRamp(ms,0,295)-mealRamp(ms,2445,2740);
@@ -6040,7 +6095,7 @@ function poseWestern(t){
    const aim=new V3(...placeSettings[role].toast);aim.y-=.077*cup.scale.x;
    cup.position.lerp(aim,cheer);cup.position.y+=.069*Math.sin(PI*cheer);
    const grab=cup.position.clone().add(new V3(.067*sgn,.079*cup.scale.x,-.055*sgn));
-   bistroReach(actor,1,knife.position.clone().addScaledVector(axis,.153).lerp(grab,swap))
+   bistroReach(role,knife.position.clone().addScaledVector(axis,.153).lerp(grab,swap),cheer)
   }
   i++
  }
@@ -7030,49 +7085,54 @@ function morningRise(girl,time){
  if(time>=6.15&&life.morningCue<2)morningLine(2);
  else if(time>=3.26&&life.morningCue<1)morningLine(1)
 }
-// A cut to the edge of the mattress avoids sliding anyone through the bed.
-// Both parents gather the child in, their near arms behind her shoulders.
+// She sits across Mum's knees. Mum gathers her in before Dad curls his
+// far arm around Mum's shoulders and the near one around both of them.
 function poseMorningHug(t){
- const time=lim((t-life.hugTime)*.001,0,4.3);
+ const time=lim((t-life.hugTime)*.001,0,5.6);
  const ramp=(a,b)=>{const v=lim((time-a)/(b-a),0,1);return v*v*(3-2*v)};
- const hold=ramp(.04,1.46)-.073*ramp(3.14,4.28),snug=Math.sin(time*3.2)*hold;
+ const lift=ramp(.14,1.48),wrap=ramp(.82,2.63);
+ const cuddle=ramp(1.62,2.86)-.16*ramp(4.22,5.6);
+ const sway=.014*Math.sin((time-1.6)*3.04)*cuddle;
  const {mom,dad,girl}=life.actors,center=5.862;
  life.pillowView=false;life.kissView=0;life.shadow.visible=false;
- for(const a of [mom,girl,dad])a.root.visible=true;
- girl.root.position.set(.252,.55,center);girl.root.rotation.y=PI/2;
- girl.pose({sit:1,time,still:true,sleep:ramp(.79,1.45)-ramp(2.75,3.27)});
- const head=girl.root.getObjectByName('head');
- head.rotation.x=-.166+.13*hold;head.rotation.z=-.102*hold+.04*snug;
- head.rotation.y=.31-.42*hold;
- for(const {slippers,socks} of girl.limbs){slippers.visible=false;socks.visible=true}
- function reach(actor,s,x,y,z,angle,pole){
-  const {hand,upper,lower}=actor.limbs[s<0?0:1];
-  const wrist=hand.getWorldPosition(new V3()).lerp(new V3(x,y,z),hold);
-  const elbow=lower.position.clone().sub(upper.position).normalize().lerp(pole,hold);
-  const rest=hand.quaternion.clone();
-  watchArm(actor,s,wrist,elbow,angle);hand.quaternion.slerp(rest,1-hold)
- }
- for(const a of [dad,mom]){
-  const d=a===dad?1:-1;
-  a.root.position.set(.132,.54,center+d*(.431-.042*hold));a.root.rotation.y=PI/2+d*.121;
-  a.pose({sit:1,time,still:true,sleep:ramp(1.07,1.73)-ramp(2.52,3.11)});
+ function seat(a,x,y,z,yaw,closed,lean,twist,tilt,pitch,turn,roll){
+  a.root.visible=true;a.root.position.set(x,y,center+z);a.root.rotation.y=yaw;
+  a.pose({sit:1,time,still:true,sleep:closed});
   const h=a.root.getObjectByName('head');
-  h.parent.rotation.z=-d*(.018+.169*hold);
-  h.parent.rotation.x=.091+.146*hold;
-  h.parent.rotation.y=d*(.07+.175*hold);
-  h.rotation.set(.265-.143*hold,d*(.523-.33*hold),-d*(.091+.112*hold)+.027*snug,'YXZ');
-  reach(a,d,.156,.859+d*.033,center-d*.077,[.12,d*1.04,-.21*d],new V3(d*.73,-.92,-.53));
-  reach(a,-d,.457,.793,center+d*.125,[.22,d*.63,-.24*d],new V3(-d*.92,-.84,.39));
-  reach(girl,-d,.293,.941+.019*snug,center+d*.307,[-.69,-d*.87,.27*d],new V3(-d*.38,-.76,.49))
+  h.parent.rotation.set(lean,twist,tilt,'YXZ');
+  h.rotation.set(pitch,turn,roll,'YXZ')
  }
+ const sleepy=ramp(1.1,1.78)-ramp(3.52,4.52);
+ const happy=ramp(2,2.79)-ramp(3.67,4.57);
+ seat(mom,.096,.54,-.28,1.292,sleepy,.114-.119*lift,.03,-.04+.008*lift,
+      .29-.174*lift,-.19+.39*lift,.018+.063*cuddle+sway);
+ seat(girl,.529-.074*lift,.633+.035*lift+.04*Math.sin(lift*PI),.067-.093*lift+sway,2.329,sleepy,
+      -.012-.041*lift,-.215,.045-.089*lift,-.108+.167*lift,.11-.51*lift,-.057-.014*cuddle+sway);
+ seat(dad,.037,.54,.344,1.692,happy,.065+.073*wrap,.16+.19*wrap,-.033*wrap,
+       .262-.128*wrap,.284-.344*wrap,-.064-.075*cuddle+sway);
+ for(const {slippers,socks} of girl.limbs){slippers.visible=false;socks.visible=true}
+ function reach(actor,s,amount,x,y,z,angle,pole){
+  const {hand,upper,lower}=actor.limbs[s<0?0:1];
+  const wrist=hand.getWorldPosition(new V3()).lerp(new V3(x,y,center+z),amount);
+  const elbow=lower.position.clone().sub(upper.position).normalize().lerp(new V3(...pole),amount);
+  const rest=hand.quaternion.clone();
+  watchArm(actor,s,wrist,elbow,angle);hand.quaternion.slerp(rest,1-amount)
+ }
+ const close=.48+.52*lift;
+ reach(mom,1,close,.507,.882,-.103,[.08,-.79,.83],[.72,-1,.23]);
+ reach(mom,-1,.39+.61*lift,.47,.863,.084,[.019,.912,-.6],[-.56,-.82,.03]);
+ reach(girl,1,lift,.505,.935,-.158,[-.36,.75,.38],[.14,-1,.39]);
+ reach(girl,-1,lift,.462,.884,.039,[.15,.07,-.48],[-.69,-1,.54]);
+ reach(dad,1,.34+.66*wrap,.014,1.073,-.317,[.206,-.41,.11],[.78,.68,-.85]);
+ reach(dad,-1,wrap,.525,.833,.03,[.18,.35,1.033],[-.73,-1,.5]);
  drapeCover(life.quilt,girl.root,.46,.002,false);
  life.quilt.rotation.y=0;life.quilt.position.x=-.376;life.quilt.position.z=6.03;
- bedtimeHeart(t,time-1.28,new V3(.511,1.24,center));
+ bedtimeHeart(t,time-2.28,new V3(.52,1.224,center));
  if(life.loveNote.visible){
   life.loveNote.rotation.set(-.093,PI/2,0,'YXZ');
   life.loveNote.scale.x/=life.quilt.scale.z
  }
- if(time<4.3)draw()
+ if(time<5.6)draw()
 }
 function poseBedtime(t){
  const elapsed=(t-life.sleepStart)*.001;
@@ -7112,9 +7172,9 @@ function poseBedtime(t){
 }
 function bedtimeCamera(){
  if(life.cuddling){
-  cam.position.set(1.939,1.371,5.862);
-  cam.lookAt(.18,1.017,5.862);
-  cam.fov=lim(2*Math.atan(Math.max(.457,.443/Math.max(.325,cam.aspect)))/rad*(fov/89),24,114);
+  cam.position.set(1.857,1.973,5.665);
+  cam.lookAt(.222,1.063,5.862);
+  cam.fov=lim(2*Math.atan(Math.max(.384,.355/Math.max(.325,cam.aspect)))/rad*(fov/89),24,114);
   return
  }
  if(life.morning&&life.rising){
@@ -7588,10 +7648,10 @@ function familyPrint(){
  let shade;
  try{
   const fitting=life.outing==='fitting';
-  const caption=fitting?(inShells()?'穿上运动装，一起出发':inGala()?'月光下的婚礼纪念照':inPajamas()?'星月睡衣，晚安啦':inCoats()?'穿上风衣，一起去散步':inFall()?'我们一起过秋天':'今天，我们一起试新衣'):life.outing==='familysleep'?'今晚，我们一起做个好梦':life.outing==='bedplay'?'小熊也想挨着我们坐':life.outing==='party'?(life.birthday==='girl'?'小星星':guestNames[life.birthday])+'，生日快乐！':isStudy()?(life.outing==='office'?'爸爸妈妈的工作日':'和爸妈一起翻开星空'):life.outing==='watch'?'爸爸怀里的小星星':life.outing==='tea'?'阳台上的晚茶':life.workshop?'我们一起造的星星号':life.bedtime?'晚安，我的小星星':life.outing==='viewSnow'?(life.snow?'一家三口看雪':'窗边的风景'):life.meal?({hotpot:'围在一起吃火锅',breakfast:'早安，一家人',dinner:'一家人的晚饭'})[life.mealKind]:life.pose==='hug'?'爸爸的怀抱':'沙发上的一家三口';
+  const caption=life.fuDoor?'福到我们家':life.outing==='fuLesson'?'爸爸教我写福字':life.outing==='viewFireworks'?'新年快乐，烟花满天':moonTeaActive()?'一家人，月正圆':life.morning?'早安，我的小星星':fitting?(inShells()?'穿上运动装，一起出发':inGala()?'月光下的婚礼纪念照':inPajamas()?'星月睡衣，晚安啦':inCoats()?'穿上风衣，一起去散步':inFall()?'我们一起过秋天':'今天，我们一起试新衣'):life.outing==='familysleep'?'今晚，我们一起做个好梦':life.outing==='bedplay'?'小熊也想挨着我们坐':life.outing==='party'?(life.birthday==='girl'?'小星星':guestNames[life.birthday])+'，生日快乐！':isStudy()?(life.outing==='office'?'爸爸妈妈的工作日':'和爸妈一起翻开星空'):life.outing==='watch'?'爸爸怀里的小星星':life.outing==='tea'?'阳台上的晚茶':life.workshop?'我们一起造的星星号':life.bedtime?'晚安，我的小星星':life.outing==='viewSnow'?(life.snow?'一家三口看雪':'窗边的风景'):life.meal?({hotpot:'围在一起吃火锅',breakfast:'早安，一家人',dinner:'一家人的晚饭',western:'一起吃西餐',jiaozi:'新春团圆饺子',wrap:'过年包饺子'})[life.mealKind]:life.pose==='hug'?'爸爸的怀抱':'沙发上的一家三口';
   const src=renderer.domElement,card=document.createElement('canvas'),ctx=card.getContext('2d');
   const sw=src.width,sh=src.height;
-  const cw=Math.min(sw,sh*1.91),ch=Math.min(sh,sw*(fitting?1.52:1.36)),scale=Math.min(2,1780/Math.max(cw,ch));
+  const cw=Math.min(sw,sh*1.91),ch=Math.min(sh,sw*(life.fuDoor||moonTeaActive()||life.outing==='viewFireworks'?1.78:fitting?1.52:1.36)),scale=Math.min(2,1780/Math.max(cw,ch));
   const w=Math.round(cw*scale),h=Math.round(ch*scale),u=Math.min(w,h)/600,pad=Math.round(18*u);
   card.width=w+2*pad;card.height=h+pad+Math.round(98*u);
   ctx.fillStyle='#fff9ee';ctx.fillRect(0,0,card.width,card.height);
@@ -7753,13 +7813,15 @@ function startTea(){
   const spout=cyl(pot,-.1,.091,0,.014,.033,.12,'#91c6b5');spout.rotation.z=.91;
   ring(pot,-.147,.128,0,.014,.003,gold).rotation.x=Math.PI/2;
   ring(pot,.083,.075,0,.057,.008,clay);
+  const sweets=new T.Group(),festival=new T.Group();
+  group.add(sweets,festival);
   // Hand-painted saucer with flower-shaped shortbread.
-  cyl(group,2.305,.77,8.526,.097,.061,.025,'#438798');
-  cyl(group,2.305,.783,8.526,.092,.094,.005,cream);
+  cyl(sweets,2.305,.77,8.526,.097,.061,.025,'#438798');
+  cyl(sweets,2.305,.783,8.526,.092,.094,.005,cream);
   for(let i=0;i<3;i++){
    const x=2.305+.046*Math.cos(i*2.094),z=8.526+.046*Math.sin(i*2.094);
-   for(let j=0;j<5;j++)ball(group,x+.018*Math.cos(j*1.257),.796,z+.018*Math.sin(j*1.257),.017,.012,.017,i===2?'#df9463':'#f4c176');
-   ball(group,x,.802,z,.011,.01,.011,'#a13a2c')
+   for(let j=0;j<5;j++)ball(sweets,x+.018*Math.cos(j*1.257),.796,z+.018*Math.sin(j*1.257),.017,.012,.017,i===2?'#df9463':'#f4c176');
+   ball(sweets,x,.802,z,.011,.01,.011,'#a13a2c')
   }
   for(const [role,x,y,z,a,cx,cz,col] of seats){
    const cup=new T.Group(),kid=role==='girl',r=kid?.033:.043,h=kid?.076:.088;
@@ -7771,9 +7833,10 @@ function startTea(){
    ball(cup,0,0,r*.875,.009,.009,.003,cream);
    cups.push({cup,role,x,y,z,a,r,h,rest:new V3(cx,.758+h*.5,cz)})
   }
-  life.tea={group,cups}
+  life.tea={group,cups,sweets,festival,pot}
  }
  const q=life.tea;
+ setTeaMoon(false);q.served=false;
  q.group.visible=true;
  q.saved=q.cups.map(({role})=>{
   const o=life.actors[role].root;
@@ -7782,13 +7845,19 @@ function startTea(){
 }
 function endTea(){
  const q=life.tea;if(!q||!q.group.visible)return;
- q.group.visible=false;
+ q.group.visible=false;q.moon=false;q.slicing=false;
  q.saved.forEach(([p,r,v],i)=>{
   const o=life.actors[q.cups[i].role].root;
   o.position.copy(p);o.quaternion.copy(r);o.visible=v
  })
 }
 function poseTea(t){
+ const q=life.tea;
+ const elapsed=q.slicing?t-q.cutStart:q.served?6500:-1;
+ if(q.slicing&&elapsed>=6400){
+  q.slicing=false;q.served=true;
+  say('女儿','爸爸妈妈，咱们一起吃月饼！');familyActions();draw()
+ }
  const ms=t-life.sipStart,down=new V3(0,-1,0);
  life.shadow.visible=false;
  life.tea.cups.forEach(({cup,role,x,y,z,a,r,h,rest},i)=>{
@@ -7803,6 +7872,16 @@ function poseTea(t){
   head.rotation.x=.094-.141*sip-.55*looking-.12*snap;
   head.rotation.y=kid?.10*(1-sip):side*(.064+.76*snap-.63*looking)*(1-sip);
   head.rotation.z=side*.03*(1-sip);
+  if(q.moon){
+   if(kid&&looking){
+    torso.rotation.y=.66*looking;
+    head.rotation.y=.906*looking;head.rotation.x=-.432*looking
+   }
+   if(!dad&&(q.slicing||q.detail)){
+    const pause=q.detail?1:lim(Math.min(elapsed,6400-elapsed)/750,0,1);
+    head.rotation.x+=.321*pause;head.rotation.y+=(kid?.02:.146)*pause
+   }
+  }
   head.updateWorldMatrix(true,false);
   // The nearest point on the cup lip follows the mouth. The centre of the
   // cup thus travels slightly outwards while the bottom tilts upwards.
@@ -7813,7 +7892,7 @@ function poseTea(t){
   cup.position.y+=.017*Math.sin(Math.PI*sip);
   const inverse=torso.matrixWorld.clone().invert();
   for(const {s,hand,upper,lower,start} of limbs){
-   if(!kid&&s!==side)continue;
+   if(!kid&&s!==side||kid&&q.moon&&looking>.5)continue;
    const l1=kid?.217:dad?.291:.277,l2=kid?.197:dad?.259:.246;
    const scale=kid?.694:dad?1:.949;
    hand.position.set(s*(r+.032*scale),0,-.062*scale).applyQuaternion(cup.quaternion)
@@ -7829,15 +7908,311 @@ function poseTea(t){
    lower.quaternion.setFromUnitVectors(down,hand.position.clone().sub(lower.position).normalize())
   }
  });
+ if(q.moon)poseMoonCut(elapsed);
  if(ms>=0&&ms<2780)draw()
 }
 function teaCamera(){
+ if(moonTeaActive())return moonTeaCamera();
  const a=lim(life.angle||0,-.24,.24),up=life.looking&&!life.snapshot;
  const y=up?1.11:1.21;
  cam.position.set(2.32+Math.sin(a)*1.98,y,8.735-Math.cos(a)*1.98);
  cam.lookAt(2.32,up?1.26:1.076,8.735);
  const aspect=cam.aspect;
  cam.fov=lim(2*Math.atan(Math.max(.443,(.637+.15*Math.abs(a))/aspect))/rad*(fov/89),29,119)
+}
+function moonTeaActive(){return life.outing==='tea'&&life.tea&&life.tea.moon}
+function setTeaMoon(on){
+ const q=life.tea;
+ q.moon=on;q.detail=false;q.slicing=false;
+ life.looking=on;life.sipStart=-10000;life.angle=0;
+ if(on&&!q.food)q.food=createMoonFood(q.festival);
+ q.sweets.visible=!on;q.festival.visible=on;
+ q.pot.position.set(on?2.526:2.36,.756,on?8.79:8.696);
+ const rest=q.cups[0].rest;rest.x=on?2.15:2.083;rest.z=on?8.49:8.58
+}
+function moonTeaAction(id){
+ const q=life.tea;
+ if(q.slicing)return;
+ if(id==='teaMoon'){
+  setTeaMoon(!q.moon);
+  if(q.moon)say('女儿','妈妈，快看！天上的月亮和月饼一样圆。');
+  else say('妈妈','慢慢喝，茶还热着呢。')
+ }else if(id==='sliceMoon'){
+  q.detail=false;q.slicing=true;q.cutStart=performance.now();q.served=false;
+  life.looking=false;life.sipStart=-10000;life.angle=0;
+  say('爸爸','一人一块，还有一块，咱们一起分。')
+ }else if(id==='moonDetail'){
+  q.detail=!q.detail;life.looking=false;life.angle=0;
+  if(q.detail)say('女儿','小兔子还有两只长耳朵！');
+  else clearSpeech()
+ }else if(id==='moonGaze'){
+  q.detail=false;life.looking=true;life.angle=0;
+  say('妈妈','月亮走到哪儿，都把我们三个照在一起。')
+ }
+ familyActions();draw()
+}
+function moonTeaButtons(add){
+ const q=life.tea;
+ if(q.slicing){add('finish','起身','');return}
+ if(!q.detail)add('moonDetail','看玉兔月饼','');
+ else add('moonDetail','回到茶桌','');
+ add('sliceMoon',q.served?'再切一次':'爸爸切月饼','');
+ if(!q.detail){
+  if(!life.looking)add('moonGaze','看月亮','');
+  add('sip','喝一口','');add('photo','合照','')
+ }
+ add('teaMoon','回茶会','');add('finish','起身','')
+}
+function moonTeaCamera(){
+ const q=life.tea,aspect=cam.aspect,a=lim(life.angle||0,-.24,.24);
+ if(q.detail){
+  cam.position.set(2.296+a*.27,1.528,8.491);cam.lookAt(2.304,.788,8.697);
+  cam.fov=lim(2*Math.atan(Math.max(.411,.344/aspect))/rad*fov/89,22,105);
+  return
+ }
+ const stage=q.slicing?(performance.now()-q.cutStart)/1000:0;
+ const ease=(a,b)=>{const u=lim((stage-a)/(b-a),0,1);return u*u*(3-2*u)};
+ const close=ease(.34,1.24)-ease(5.15,6.4);
+ const pos=new V3(2.322+Math.sin(a)*2.05,1.28,8.735-Math.cos(a)*2.05);
+ cam.position.copy(pos.lerp(new V3(2.396+a*.17,1.51,8.138),close));
+ const target=new V3(2.322,1.273,8.736).lerp(new V3(2.281,.831,8.694),close);
+ cam.lookAt(target);
+ const half=(1-close)*Math.max(.48,(.638+.144*Math.abs(a))/aspect)+close*Math.max(.377,.377/aspect);
+ cam.fov=lim(2*Math.atan(half)/rad*fov/89,24,126)
+}
+
+;// The top is one embossed design sampled in plate coordinates. Each
+// quarter owns its share of the stamp, the fluted crust and two cut faces.
+function createMoonFood(parent){
+ const {sin,cos,PI,abs,hypot,min,max}=Math,cut=.65,origin=new T.Vector3(2.283,.783,8.677);
+ const pieces=[],palette=new Map(),gold='#e8ad4e',ivory='#fff5d9',tea='#407f83';
+ const glaze=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:57,specular:0x595049});
+ const pastry=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:16,specular:0x24130a});
+ function group(name){
+  const o=new T.Group();o.name=name;parent.add(o);return o
+ }
+ function rgb(c){
+  if(!palette.has(c))palette.set(c,new T.Color(c));return palette.get(c)
+ }
+ // One draw call for each independently moving part.
+ let p=[],n=[],c=[],idx=[];
+ function bake(o,mat){
+  const geo=new T.BufferGeometry();
+  for(const [key,buf] of [['position',p],['normal',n],['color',c]])geo.setAttribute(key,new T.Float32BufferAttribute(buf,3));
+  geo.setIndex(idx);o.add(new T.Mesh(geo,mat));
+  p=[];n=[];c=[];idx=[]
+ }
+ function add(geo,col){
+  const base=p.length/3,P=geo.attributes.position,N=geo.attributes.normal;
+  for(let k=0;k<P.count;k++){
+   p.push(P.getX(k),P.getY(k),P.getZ(k));n.push(N.getX(k),N.getY(k),N.getZ(k));
+   const q=rgb(typeof col==='string'?col:col[k]);c.push(q.r,q.g,q.b)
+  }
+  if(geo.index){for(const i of geo.index.array)idx.push(base+i)}
+  else for(let i=0;i<P.count;i++)idx.push(base+i)
+ }
+ function sheet(w,h,fn){
+  const g=new T.BufferGeometry(),v=[],colors=[],ix=[];
+  for(let j=0;j<=h;j++)for(let i=0;i<=w;i++){
+   const [x,y,z,col]=fn(i/w,j/h,i,j),k=colors.length;
+   v.push(x,y,z);colors.push(col);
+   if(i&&j)ix.push(k-w-2,k-w-1,k-1,k-1,k-w-1,k)
+  }
+  g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();add(g,colors)
+ }
+ function oval(col,x,y,z,w,h,d,tilt=0,yaw=0){
+  add(new T.SphereGeometry(1,12,8).scale(w,h,d).rotateZ(tilt).rotateY(yaw).translate(x,y,z),col)
+ }
+ function plate(x,z,r,base,rim){
+  const rows=[[0,.001,tea],[.59,0,tea],[.64,.003,tea],[.87,rim-.015,tea],[.994,rim-.006,tea],
+   [1,rim-.002,gold],[.989,rim,gold],[.966,rim,ivory],[.953,rim-.001,tea],[.922,rim-.004,tea],
+   [.902,rim-.006,ivory],[.796,base,ivory],[0,base,ivory]];
+  sheet(64,rows.length-1,(u,v,i,j)=>{
+   const [rr,y,col]=rows[j];return [x+r*rr*sin(2*PI*u),.756+y,z+r*rr*cos(2*PI*u),col]
+  })
+ }
+ const table=group('金边瓷盘 · 樱桃和西瓜');
+ plate(origin.x,origin.z,.137,.027,.039);
+ const cx=2.176,cz=8.921,wx=2.461,wz=8.534;
+ plate(cx,cz,.081,.014,.026);plate(wx,wz,.094,.015,.027);
+ // Pairs of heart-shaped cherries with bent shared stems and tiny leaflets.
+ for(let k=0;k<5;k++){
+  const t=PI*k/2+.26,r=k===4?0:.043,x=cx+r*sin(t),z=cz+r*cos(t),y=k===4?.816:.789;
+  const tip=new T.Vector3(x+.012*sin(t),y+.051+.006*sin(t),z+.014*cos(t));
+  for(const s of [-1,1]){
+   const a=x+s*.019*cos(t),b=z-s*.019*sin(t),color=['#c61e39','#ec2944','#961c37'][(k+s+1)%3];
+   sheet(16,10,(u,v)=>{
+    const theta=2*PI*u,rr=.019*sin(v*PI)*(1-.13*cos(v*PI)+.045*cos(2*theta));
+    return [a+rr*cos(theta),y-.019*cos(v*PI)-.004*Math.pow(v,19),b+rr*sin(theta),color]
+   });
+   const stem=new T.QuadraticBezierCurve3(new T.Vector3(a,y+.014,b),new T.Vector3(a+.009,y+.043,b+.004),tip);
+   add(new T.TubeGeometry(stem,7,.00115,5,false),'#657434');
+   oval('#ffe0c8',a+.007,y+.009,b-.014,.003,.002,.0015)
+  }
+  if(k%2===0)oval('#659644',tip.x+.012,tip.y-.002,tip.z,.019,.0023,.007,-.2,t)
+ }
+ // Watermelon wedges rest on their curved rinds. Each has seeds front and back.
+ for(let k=0;k<3;k++){
+  const yaw=(k-1)*.19-.23,x=wx+(k-1)*.011,z=wz+(k-1)*.043,y=.858;
+  const rows=[[.001,'#ff685c'],[.065,'#ed343e'],[.069,'#ff9381'],[.071,'#fff0c0'],[.077,'#d2ef89'],[.079,'#45853a'],[.087,'#227446']];
+  function point(a,b,d,col){return [x+a*cos(yaw)+d*sin(yaw),y+b,z-a*sin(yaw)+d*cos(yaw),col]}
+  for(const s of [-1,1]){
+   sheet(18,6,(u,v,i,j)=>{
+    const [r,col]=rows[j],t=(u-.5)*1.36;return point(r*sin(t),-r*cos(t),s*.013,col)
+   });
+   sheet(1,6,(u,v,i,j)=>{
+    const [r,col]=rows[j];return point(r*sin(s*.68),-r*cos(.68),.026*(u-.5),col)
+   });
+   for(let i=0;i<7;i++){
+    const t=(i-3)*.155,r=i%2?.034:.053,[a,b,d]=point(r*sin(t),-r*cos(t),s*.013);
+    oval('#532931',a,b,d,.0021,.0038,.001,t,yaw)
+   }
+  }
+  sheet(18,1,(u,v,i)=>{
+   const t=(u-.5)*1.36;return point(.087*sin(t),-.087*cos(t),.026*(v-.5),i%4<2?'#247440':'#599541')
+  })
+ }
+ bake(table,glaze);
+ // Positive Z is up in the stamp when the camera is on the room side.
+ function stamp(x,z,r,t){
+  const a=abs(x),baked='#b2531e',line='#823510',honey='#ef9d3f',light='#ffda87';
+  if(r>70){
+   const wave=78+2.7*cos(18*t);
+   if(abs(r-wave)<2.1)return [65,honey];
+   if(abs(r-71)<1.6||abs(r-85)<1.8)return [65,light];
+   return [62,baked]
+  }
+  const ear=hypot((a-17-.27*(z-42))/11,(z-42)/23);
+  const face=hypot(x/37,(z-3)/27),body=hypot(x/25,(z+30)/23);
+  const foot=hypot((a-20)/11,(z+45)/9),paw=hypot((a-12)/7,(z+27)/10);
+  const bunny=min(ear,face,body,foot);
+  if(bunny<1.1){
+   if(hypot((a-16)/3.8,(z-5)/5)<1||hypot(x/4,(z+3)/3)<1)return [65,'#542015'];
+   if(abs(hypot(a-4,z+4)-4.5)<1.35&&z<-4)return [65,line];
+   if(hypot((a-24)/6,(z+5)/3.6)<1||ear<.55&&z>27)return [66,'#db7439'];
+   if(paw<1||foot<.87)return [70,light];
+   if((paw<1.25||foot<1.1||face<1.065)&&face>1)return [65,baked];
+   if(bunny>1)return [62,line];
+   return [67+2*(1-bunny),light]
+  }
+  const star=abs(a-51)+abs(z-23)*.74;
+  if(star<7||hypot(a-43,z+34)<4||hypot(a-39,z-42)<3)return [66,light];
+  return [62,'#c56820']
+ }
+ const angle=[-cut,cut,PI-cut,PI+cut,2*PI-cut];
+ for(let k=0;k<4;k++){
+  const o=group('玉兔月饼 · '+(k+1)),start=angle[k],end=angle[k+1];
+  pieces.push(o);o.position.copy(origin);
+  const radius=t=>.093+.003*cos(18*t);
+  sheet(68,51,(u,v)=>{
+   const t=start+(end-start)*u,r=.00001+.08699*v,x=r*cos(t),z=r*sin(t);
+   const [h,col]=stamp(x*1000,z*1000,r*1000,t);
+   return [x,h*.001,z,col]
+  });
+  const rows=[[0,-.005,'#93401c'],[.004,-.001,'#bb5b23'],[.012,0,'#e6903a'],[.049,0,'#e99b44'],
+   [.056,-.001,'#c46a21'],[.061,-.003,'#e69537'],[.062,0,'#b2531e']];
+  sheet(rows.length-1,80,(u,v,i)=>{
+   const t=start+(end-start)*v,[y,d,col]=rows[i],r=i===rows.length-1?.087:radius(t)+d;
+   return [r*cos(t),y,r*sin(t),col]
+  });
+  for(const t of [start,end]){
+   sheet(54,16,(u,v,i)=>{
+    const r=i<=51 ? .00001+.08699*i/51:.087+(radius(t)-.087)*(i-51)/3;
+    const h=i<=51?stamp(1000*r*cos(t),1000*r*sin(t),1000*r,t)[0]*.001:.062;
+    const y=v*h;
+    const crust=y<.006||y>.055||r>radius(t)-.006;
+    const col=crust?'#e09743':hypot(r-.026,y-.031)<.019?'#ffad22':'#823f2c';
+    return [r*cos(t),y,r*sin(t),col]
+   })
+  }
+  bake(o,pastry)
+ }
+ function split(a,b){
+  for(let k=0;k<4;k++){
+   const da=(k<2?1:-1)*a*.011,db=(k===1||k===2?1:-1)*b*.011;
+   pieces[k].position.set(origin.x+(da-db)*sin(cut),origin.y,origin.z+(da+db)*cos(cut))
+  }
+ }
+ const knife=group('月饼刀 · 木柄');
+ knife.visible=false;
+ const blade=new T.Shape();
+ blade.moveTo(.05,.013);blade.lineTo(.256,.013);blade.quadraticCurveTo(.286,.013,.286,-.017);
+ blade.quadraticCurveTo(.286,-.05,.251,-.05);blade.lineTo(.059,-.05);blade.lineTo(.059,-.012);blade.closePath();
+ add(new T.ExtrudeGeometry(blade,{depth:.002,bevelSize:.0006,bevelThickness:.0005,bevelSegments:1}).translate(0,0,-.001),'#c7dde6');
+ add(new T.BoxGeometry(.192,.003,.0034).translate(.155,-.048,0),'#fffbee');
+ for(const [a,b,r,col] of [[-.058,.046,.013,'#703b28'],[.043,.056,.014,gold],[-.06,-.055,.013,gold]]){
+  add(new T.CylinderGeometry(r,r,b-a,16).rotateZ(PI/2).translate((a+b)/2,0,0),col)
+ }
+ for(const x of [-.036,.023])oval(gold,x,0,0,.003,.003,.0138);
+ bake(knife,glaze);
+ return {knife,pieces,split,origin}
+}
+
+;// Tea poses supply the starting wrists, including Dad's free hand at his cup.
+function poseMoonCut(ms){
+ const {knife,split,origin}=life.tea.food,{sin,cos,PI}=Math;
+ const rest=new V3(2.041,.771,8.814);
+ knife.visible=true;
+ knife.position.copy(rest);
+ knife.rotation.set(-PI/2,PI/2,0,'YXZ');
+ if(ms<0||ms>=6400){
+  const cut=ms>=6400?1:0;
+  split(cut,cut);
+  return
+ }
+ function ease(a,b){
+  const u=lim((ms-a)/(b-a),0,1);
+  return u*u*(3-2*u)
+ }
+ const reach=ease(0,455)-ease(5945,6400);
+ const lift=ease(455,1075)-ease(5325,5945);
+ const roll=ease(660,1090)-ease(5320,5750);
+ const aim=ease(760,1390)-ease(5000,5630),turn=ease(2860,3550);
+ const press=ease(1390,2240)-ease(2420,2950)+ease(3550,4470)-ease(4670,5180);
+ const angle=.65-1.3*turn;
+ // Roll the flat blade upright only after it clears the table. Swing the
+ // edge above the pastry, bearing down twice in the two planes of the cuts.
+ knife.rotation.set(-PI/2*(1-roll),PI/2+(angle-PI/2)*aim,0,'YXZ');
+ const along=.162-.007*press;
+ knife.position.lerp(new V3(origin.x-along*cos(angle),0,origin.z+along*sin(angle)),aim);
+ knife.position.y=rest.y+.192*lift-(rest.y+.192-origin.y-.051)*press;
+ const opened=ease(3960,4530);
+ split(.24*ease(1770,2280)+.76*opened,opened);
+
+ const {root,limbs}=life.actors.dad,body=limbs[0].hand.parent,head=root.getObjectByName('head');
+ const left=limbs.find(l=>l.s===1).hand,cupHand=left.getWorldPosition(new V3());
+ const cupGrip=left.getWorldQuaternion(new T.Quaternion());
+ const lean=ease(0,1080)-ease(5360,6400);
+ body.rotation.x+=.159*lean+.036*press;
+ body.rotation.y+=(-.135+.245*turn)*lean;
+ head.rotation.x+=.258*lean;
+ head.rotation.y+=(-.078+.11*(1-turn))*lean;
+ body.updateWorldMatrix(true,false);
+ const inv=body.matrixWorld.clone().invert(),rot=body.getWorldQuaternion(new T.Quaternion()).invert();
+ const down=new V3(0,-1,0);
+ for(const {s,hand,start,lower,upper} of limbs){
+  const right=s<0;
+  if(right){
+   const grip=new T.Quaternion().setFromEuler(new T.Euler(.22,PI/2+.49*roll-.18*turn*aim,.38*roll,'YXZ'));
+   const wrist=new V3(0,.027-.017*roll,-.078).applyQuaternion(grip).add(knife.position);
+   wrist.y+=.037*sin(PI*reach);
+   hand.position.lerp(wrist.applyMatrix4(inv),reach);
+   hand.quaternion.slerp(grip.premultiply(rot),reach)
+  }else{
+   hand.position.copy(cupHand).applyMatrix4(inv);
+   hand.quaternion.copy(cupGrip).premultiply(rot)
+  }
+  // Preserve both segment lengths as the shoulders lean over the table.
+  const a=.291,b=.259,dir=hand.position.clone().sub(start),d=Math.min(dir.length(),a+b-.0001);
+  dir.normalize();hand.position.copy(start).addScaledVector(dir,d);
+  const pole=right?new V3(-.275-.48*reach,-.625+.13*reach,-1+.66*reach):new V3(.75,-1,-.38);
+  pole.addScaledVector(dir,-pole.dot(dir)).normalize();
+  const base=(a*a-b*b+d*d)/(2*d);
+  lower.position.copy(start).addScaledVector(dir,base).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-base*base)));
+  upper.quaternion.setFromUnitVectors(down,lower.position.clone().sub(start).normalize());
+  lower.quaternion.setFromUnitVectors(down,hand.position.clone().sub(lower.position).normalize())
+ }
+ draw()
 }
 
 ;// The brush and cup live in spine coordinates. The character can change
@@ -9010,6 +9385,24 @@ function paintStars(q,w,h,idx){
  }
  c.globalAlpha=1;
  const portrait=w/h<.88;
+ if(moonTeaActive()){
+  const x=w*.497,y=h*(portrait?.251:.174),r=m*(portrait?.139:.102);
+  halo(x,y,3.5*r,'#ffcd827d');halo(x,y,1.85*r,'#fff3c8a9');
+  const light=c.createRadialGradient(x-r*.29,y-r*.41,0,x,y,r);
+  light.addColorStop(0,'#fffef0');light.addColorStop(.76,'#fff1c3');light.addColorStop(1,'#ffda8f');
+  c.save();c.translate(x,y);c.scale(r,r);
+  c.fillStyle=light;c.beginPath();c.arc(0,0,1,0,2*PI);c.clip();
+  c.setTransform(1,0,0,1,0,0);c.fillRect(x-r,y-r,2*r,2*r);c.translate(x,y);c.scale(r,r);
+  c.fillStyle='#cb904738';
+  for(const [a,b,t] of [[-.52,-.32,.25],[-.26,-.55,.19],[-.25,-.25,.15],[.35,-.62,.12],[.52,-.24,.25],[.71,.01,.21],[.24,.42,.14],[.44,.57,.18],[-.62,.26,.18],[-.74,.39,.11],[-.15,.74,.08]]){
+   c.beginPath();c.arc(a,b,t,0,2*PI);c.fill()
+  }
+  for(let i=0;i<250;i++){
+   c.fillStyle=i%2?'#f7c88a25':'#ffffe82e';c.beginPath();
+   c.arc(2*rnd()-1,2*rnd()-1,.09*rnd()**2,0,2*PI);c.fill()
+  }
+  c.restore();q.sky.material.map.needsUpdate=true;return
+ }
  const moonX=w*(portrait?.163:.294),moonY=h*(portrait?.281:.087),moonR=m*.04;
  halo(moonX,moonY,m*.176,'#f9d69464');
  c.fillStyle='#fff1c5';c.beginPath();c.arc(moonX,moonY,moonR,.14*PI,1.4*PI);
@@ -9024,7 +9417,7 @@ function paintStars(q,w,h,idx){
 function renderStarMap(t){
  const q=life.skyArt||(life.skyArt=newSkyArt()),d=9,hh=2*d*Math.tan(cam.fov*rad*.5),ww=hh*cam.aspect;
  const h=Math.min(1536,Math.round(1960/cam.aspect)),w=Math.round(h*cam.aspect),idx=life.storyIndex||0;
- const key=w+'_'+h+'_'+idx;
+ const key=w+'_'+h+'_'+idx+(moonTeaActive()?'_full':'');
  if(q.key!==key){q.key=key;paintStars(q,w,h,idx)}
  q.group.visible=true;q.group.quaternion.copy(cam.quaternion);
  q.group.position.set(0,0,-d).applyQuaternion(cam.quaternion).add(cam.position);
@@ -9881,13 +10274,891 @@ function winterWindow(parent,geometry){
  return {group,flakes,city,motion}
 }
 
+;// A reusable set of New Year decorations. No meshes or textures are built
+// until the family selects this theme or hangs their first calligraphy.
+function changeDecor(value){
+ if(!!life.festival!==value){
+  if(value){life.dayBeforeFestival=night;night=true}
+  else night=!!life.dayBeforeFestival;
+  life.festival=value;
+ }
+ if(value)life.festivalTime=performance.now();
+ lights();interfaceState();
+ if(walking){
+  familyActions();
+  if(value)note('新春布置已挂好，点「场景」可以全家看烟花')
+ }
+ draw()
+}
+function hangFamilyFu(sheet){
+ const decor=life.festivalSet||(life.festivalSet=makeFestival());
+ const ink=decor.entry.material.map,ctx=ink.image.getContext('2d');
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,640,640);ctx.drawImage(sheet,0,0,640,640);
+ ink.needsUpdate=true;
+ life.fu.hung=performance.now();life.fu.detail=false;life.fuDoor=true;life.angle=0;fov=89;
+ changeDecor(true);
+ clearTimeout(hintTimer);interfaceState();
+ say('爸爸','你写的福字，正好贴在咱们家门上。')
+}
+// First show the exact sheet they painted. Then pull back for the family portrait.
+function poseDoorFamily(t){
+ const f=life.fu,sec=Math.max(0,(t-f.hung)/1000);
+ const ease=(a,b)=>{const u=lim((sec-a)/(b-a),0,1);return u*u*(3-2*u)};
+ const photo=life.snapshot||f.reduced;
+ const wide=life.snapshot?1:f.detail?0:photo?1:ease(1.52,2.53);
+ f.wide=wide;
+ const lift=photo?1:ease(2.22,3.11),bob=photo?0:Math.sin(12*sec)*(ease(2.54,2.91)-ease(4.13,4.7));
+ const {dad,mom,girl}=life.actors;
+ for(const a of [dad,mom,girl]){
+  const kid=a===girl,s=kid?0:a===dad?-1:1;
+  a.root.visible=wide>.34;
+  a.root.position.set(4.115+s*(.445+.442*(1-wide)),.006+(kid?.014*Math.abs(bob):0),kid?3.351:3.144);
+  a.root.rotation.set(0,-s*.233,0);
+  a.pose({time:sec,still:true,laugh:photo||sec>2.35+s*.096,cheer:kid?.53*lift:0});
+  const h=a.root.getObjectByName('head');
+  h.parent.rotation.set(.008+.019*bob,0,.076*s,'YXZ');
+  h.rotation.set((kid?-.209:.123)+.044*bob,-s*.019,s*.068-.032+.038*bob,'YXZ')
+ }
+ // All three hands meet in pairs just below the calligraphy.
+ if(wide>.71){
+  for(const s of [-1,1]){
+   const parent=s<0?dad:mom;
+   const y=.946+.022*lift+.014*bob;
+   const x=4.115+s*.274;
+   watchArm(parent,-s,new V3(x+s*.011,y+.054,3.409),new V3(-s*.493,-.617,-.71),[1.124,-s*.21,-s*.51]);
+   watchArm(girl,s,new V3(x-s*.038,y-.039,3.446),new V3(s*.57,-1,.26),[-.673,s*1.616,-s*.49])
+  }
+ }
+ if(!f.detail&&!f.reduced&&sec<4.86)draw()
+}
+function doorCamera(){
+ const w=life.fu.wide||0;
+ cam.position.set(4.115+.18*life.angle,1.43-.039*w,3.731+.697*w);
+ cam.lookAt(4.115,1.38-.154*w,2.84+.35*w);
+ const half=(1-w)*Math.max(1.52,.914/cam.aspect)+w*Math.max(.715,.623/cam.aspect);
+ cam.fov=lim(2*Math.atan(half)/rad*fov/89,32,134)
+}
+function meetAtWindow(){
+ life.windowBefore={night,storm:life.storm,snow:life.snow,stormStart:life.stormStart};
+ life.skyOnly=false;life.flakePoint=-10000;life.sparkLine=0;
+ night=true;life.storm=false;life.festivalTime=performance.now();
+ say('妈妈','快看，第一朵烟花开在咱们窗前了！')
+}
+function fireworkAction(id){
+ if(id==='skyView'){
+  life.skyOnly=!life.skyOnly;life.angle=0;clearSpeech();familyActions()
+ }else{
+  life.flakePoint=performance.now();
+  say(...[['女儿','爸爸快看，金色的星星落下来啦！'],['爸爸','再送你一朵粉红色的，接好喽。'],['妈妈','新年快乐！我们三个再许个愿吧。']][life.sparkLine++%3])
+ }
+ draw()
+}
+function fireworkCamera(){
+ if(life.skyOnly&&!life.snapshot){
+  cam.position.set(5.414,1.66,8.17);cam.lookAt(5.63+life.angle*23,4.35,20.4);
+  cam.fov=lim(Math.max(30,42/cam.aspect)*fov/89,21,88)
+ }else{
+  windowFamilyCamera();
+  if(!life.snapshot){
+   cam.lookAt(5.98+.1*lim(1-cam.aspect,0,1),1.69,7.68);
+   cam.fov=Math.min(115,cam.fov*1.09)
+  }
+ }
+}
+function makeFestival(){
+ const group=new T.Group();group.name='新春 · 万家灯火';scene.add(group);
+ const {sin,cos}=Math;
+ function paper(w,h,paint){
+  const sheet=document.createElement('canvas');sheet.width=w;sheet.height=h;
+  const ctx=sheet.getContext('2d');paint(ctx,w,h);
+  const image=new T.CanvasTexture(sheet);image.colorSpace=T.SRGBColorSpace;image.anisotropy=4;
+  return new T.MeshBasicMaterial({map:image,alphaTest:.35})
+ }
+ function print(mat,x,y,z,w,h,turn=0){
+  const plane=new T.Mesh(new T.PlaneGeometry(w,h),mat);
+  plane.position.set(x,y,z);plane.rotation.y=turn;group.add(plane);return plane
+ }
+ function couplet(text,side){
+  return paper(side?108:550,side?828:118,(ctx,w,h)=>{
+   const color=ctx.createLinearGradient(0,0,w,h);
+   color.addColorStop(0,'#9d1016');color.addColorStop(.47,'#d93920');color.addColorStop(1,'#a11316');
+   ctx.fillStyle=color;ctx.fillRect(0,0,w,h);
+   ctx.strokeStyle='#e7ac55';ctx.lineWidth=2;ctx.strokeRect(5,5,w-10,h-10);
+   ctx.fillStyle='#ffe597';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.font='bold '+(side?78:86)+'px KaiTi,STKaiti,SimSun,serif';
+   Array.from(text).forEach((ch,i)=>ctx.fillText(ch,side?w/2:(i+.5)*w/text.length,side?(i+.5)*h/text.length+4:h*.54))
+  })
+ }
+ function stamp(ctx,n){
+  ctx.translate(n/2,n/2);ctx.save();ctx.rotate(PI/4);
+  const s=n*.349;
+  const red=ctx.createRadialGradient(0,0,42,0,0,n*.5);
+  red.addColorStop(0,'#e13424');red.addColorStop(1,'#a30c15');ctx.fillStyle=red;
+  ctx.fillRect(-s,-s,s*2,s*2);
+  ctx.strokeStyle='#ffc44b';
+  for(const d of [6,14]){
+   ctx.lineWidth=d===6?3:1.5;ctx.strokeRect(-s+d,-s+d,2*(s-d),2*(s-d))
+  }
+  for(let k=0;k<4;k++){
+   ctx.rotate(PI/2);ctx.fillStyle='#ffdf76';ctx.translate(s-46,s-46);
+   for(let i=0;i<5;i++){ctx.rotate(2*PI/5);ctx.beginPath();ctx.ellipse(0,16,8,11,0,0,PI*2);ctx.fill()}
+   ctx.translate(46-s,46-s)
+  }
+  ctx.restore();
+  ctx.font='bold 286px KaiTi,STKaiti,SimSun,serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#772216';ctx.fillText('福',1,18);ctx.fillStyle='#ffe496';ctx.fillText('福',0,12)
+ }
+ const seal=paper(640,640,stamp);
+ const entry=print(paper(640,640,stamp),4.115,1.36,2.854,.63,.63);
+ print(couplet('春到人间家家暖',true),4.704,1.34,2.886,.143,1.36);
+ print(couplet('福临门第岁岁安',true),3.533,1.34,2.886,.143,1.36);
+ print(couplet('阖家团圆',false),4.115,2.405,2.877,.825,.18);
+ // Only decorate the stationary, outer panes. Keep the central opening clear.
+ for(const [x,y,z,size,rot] of [[4.55,1.78,7.955,.43,PI],[6.52,1.785,7.955,.43,PI],
+   [6.087,1.723,.06,.35,0],[10.01,1.74,9.391,.38,PI],[9.402,1.68,.06,.34,0],
+   [.119,1.74,7.955,.4,PI],[2.581,1.747,4.413,.344,0]]){
+  print(seal,x,y,z,size,size,rot)
+ }
+ // Build ribbed silk lanterns and thin brass fittings into one batch.
+ const {mesh,part,cube,small,oval}=feastBatch(T);
+ const rod=new T.CylinderGeometry(1,1,1,14),ring=new T.TorusGeometry(1,.033,5,28).rotateX(PI/2);
+ const gold='#ffb137',silk='#f13113';
+ function lantern(x,y,z,r,top){
+  const put=(shape,tint,a,b,c,w,h,d,turn=0,tilt=0)=>part(shape,tint,x+a*r,y+b*r,z+c*r,w*r,h*r,d*r,turn,tilt);
+  part(rod,'#a9361f',x,(top+y)/2,z,.005,top-y,.005);
+  put(oval,'#b10a0c',0,0,0,.98,.826,.98);
+  for(let i=0;i<14;i++){
+   const a=PI*i/7;
+   put(oval,i%2?'#f63a1c':'#e62314',.675*sin(a),0,.675*cos(a),.238,.802,.365,a)
+  }
+  for(const s of [-1,1]){
+   put(rod,'#b1160b',0,s*.795,0,.424,.162,.424);
+   put(rod,gold,0,s*.823,0,.43,.066,.43);
+   put(ring,gold,0,s*.65,0,.902,.87,.902);
+   put(ring,'#ffb842',0,s*.58,0,.95,.84,.95)
+  }
+  put(rod,'#ff9a24',0,-1.15,0,.019,.62,.019);
+  put(oval,silk,0,-1,0,.11,.118,.11);
+  put(oval,gold,0,-1.23,0,.146,.138,.146);
+  put(rod,'#bb1913',0,-1.64,0,.119,.607,.119);
+  for(let i=-2;i<=2;i++)put(rod,'#ff4117',i*.064,-1.641,0,.025,.564,.092,0,i*.055)
+ }
+ for(const x of [4.205,6.711])lantern(x,2.18,7.446,.201,2.8);
+ for(const x of [5.31,6.884])lantern(x,2.197,.175,.153,2.51);
+ for(const x of [8.654,10.552])lantern(x,2.179,9.035,.146,2.601);
+ for(const x of [-.122,2.244])lantern(x,2.206,7.507,.151,2.66);
+ for(const x of [3.663,4.561])lantern(x,2.379,3.213,.112,2.8);
+ for(const x of [4.264,6.805,1.168])lantern(x,2.415,9.16,.157,2.8);
+ // Kumquats, red packets and a sprig of plum blossoms in the living room.
+ const a=6.061,b=4.823;
+ part(rod,gold,a,.365,b,.109,.023,.109);
+ for(let j=0;j<4;j++){
+  const x=a+(j===3?0:.054*cos(2.095*j)),z=b+(j===3?0:.054*sin(2.095*j)),y=j===3?.487:.412;
+  part(oval,j%2?'#ff7813':'#ff9b18',x,y,z,.044,.04,.044);
+  part(small,'#588438',x+.008,y+.039,z,.029,.006,.01,1.12*j,.3)
+ }
+ for(let j=0;j<3;j++){
+  part(cube,j===1?'#a91b17':'#d42e13',5.216,.44+.006*j,5.119+.028*j,.167,.006,.083,.2*j);
+  part(rod,gold,5.173,.444+.006*j,5.119+.036*j,.019,.002,.019)
+ }
+ part(oval,'#c93526',4.49,.692,6.254,.066,.108,.066);
+ part(rod,'#cf3820',4.49,.775,6.254,.032,.09,.032);
+ part(rod,gold,4.49,.823,6.254,.038,.01,.038);
+ for(let j=0;j<6;j++){
+  const t=j*.97,len=.27+.13*cos(j*5),lean=.37+.32*sin(j*1.451);
+  const x=-sin(lean)*cos(t),z=sin(lean)*sin(t);
+  part(rod,'#75412c',4.49+x*len/2,.791+len*cos(lean)/2,6.254+z*len/2,.004,len,.004,t,lean);
+  for(let i=0;i<4;i++){
+   const h=len*(1-.139*i),u=4.49+x*h,v=.791+h*cos(lean),w=6.254+z*h;
+   for(let k=0;k<5;k++)part(small,(j+i)%3?'#ee4353':'#ff958b',u+.015*cos(k*1.257),v+.015*sin(k*1.257),w,.012,.013,.01);
+   part(small,gold,u,v,w-.01,.008,.007,.007)
+  }
+ }
+ const decor=mesh();decor.material.emissive.setRGB(.075,.018,.002);group.add(decor);
+ const works=festivalFireworks();group.add(works);
+ return {group,entry,works,quiet:matchMedia('(prefers-reduced-motion: reduce)')}
+}
+// World-space sparks stay behind walls, window bars and people. A short
+// history of each spark's ballistic path gives a trailing fall of stardust.
+// One draw call, no per-frame vertex uploads.
+function festivalFireworks(){
+ let seed=211;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const pos=[],velocity=[],timing=[],palette=[];
+ const colors=[[1,.62,.18],[1,.21,.17],[.28,.68,1],[1,.39,.71],[.33,1,.84],[1,.82,.45]];
+ function flower(x,y,z,r,phase,color,interactive=false){
+  const n=mobile?64:98,trail=mobile?6:9;
+  function add(dx,dy,dz,life,lag,tint){
+   pos.push(x,y,z);velocity.push(dx,dy,dz);
+   timing.push(phase,life,lag,interactive?1:0);palette.push(...tint)
+  }
+  for(let i=0;i<n;i++){
+   const angle=i*2.399963,sy=1-(i+.5)*2/n,radial=Math.sqrt(1-sy*sy);
+   const radius=r*(i%4?.84+.21*rand():.46+.13*rand()),duration=1.07+.78*rand();
+   for(let k=0;k<trail;k++)add(radius*radial*Math.sin(angle),radius*sy,radius*radial*Math.cos(angle),duration,k/trail,i%4?colors[color]:colors[5])
+  }
+  for(let i=0;i<22;i++)add(0,0,0,-1,i/22,colors[0]);
+  add(0,0,0,-2,0,colors[color])
+ }
+ for(const side of [1,-1]){
+  const z=4.8+side*15;
+  flower(4.8,4.18,z,1.84,1.15,0);
+  flower(6.99,3.57,z-.31,1.4,.71,1);
+  flower(3.23,3.45,z,1.27,.19,4);
+  flower(8.33,6.74,z,2.21,2.99,3);
+  flower(5.41,4.87,z-.91,2.09,2.54,2);
+  flower(3.83,3.87,z,1.42,1.92,1);
+  flower(.03,3.7,z,1.5,.69,3);
+  flower(-2.17,5.32,z,2.16,2.11,0);
+  flower(10.08,3.96,z,1.85,1.52,4);
+  flower(12.25,4.85,z,1.7,.09,0)
+ }
+ flower(5.95,4.53,18.91,2.07,0,0,true);
+ const geo=new T.BufferGeometry();
+ for(const [name,arr,n] of [['position',pos,3],['velocity',velocity,3],['timing',timing,4],['tint',palette,3]])
+  geo.setAttribute(name,new T.Float32BufferAttribute(arr,n));
+ const shader=new T.ShaderMaterial({
+  transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+  uniforms:{elapsed:{value:0},special:{value:100},accent:{value:new T.Color()},scale:{value:1}},
+  vertexShader:`
+   uniform float elapsed,special,scale;
+   uniform vec3 accent;
+   attribute vec3 velocity,tint;
+   attribute vec4 timing;
+   varying vec4 light;
+   void main(){
+    float t=timing.w>.5?special:mod(elapsed+timing.x,3.54);
+    float lag=timing.z;
+    float duration=timing.y;
+    vec3 p=position;
+    float size=.125,alpha=0.;
+    float a=t-.60;
+    vec3 col=timing.w>.5?accent:tint;
+    if(duration< -1.5){
+     alpha=.54*exp(-4.7*max(0.,a))*step(0.,a);size=1.85;
+    }else if(duration<0.){
+     float u=(t-.26*lag)/.60;
+     p.y-=4.48*pow(max(0.,1.-u),1.42);
+     p.x-=.28*(1.-u);
+     alpha=step(0.,u)*(1.-smoothstep(.93,1.,u))*(1.-lag);
+     size=.107*(1.-.52*lag);
+    }else{
+     a-=lag*.31;
+     float age=clamp(a/duration,0.,1.);
+     float along=1.-exp(-2.29*max(0.,a));
+     p+=velocity*along;
+     p.y-=.53*a*a;
+     p.x+=.126*a*a;
+     float blink=.83+.17*sin(32.*a+duration*209.);
+     alpha=step(0.,a)*(1.-smoothstep(.44,1.,age))*(1.-lag)*blink;
+     col=mix(col,vec3(1.,.73,.29),lag*.68+age*.21);
+     size=.127-.047*lag;
+    }
+    vec4 eye=modelViewMatrix*vec4(p,1.);
+    gl_Position=projectionMatrix*eye;
+    if(alpha<.006)gl_Position=vec4(2.,2.,2.,1.);
+    gl_PointSize=clamp(size*projectionMatrix[1][1]*scale/max(.1,-eye.z),2.,100.);
+    light=vec4(col,alpha);
+   }`,
+  fragmentShader:`
+   varying vec4 light;
+   void main(){
+    vec2 offset=2.*gl_PointCoord-1.;
+    float d=dot(offset,offset);
+    float core=1.-smoothstep(.018,.23,d);
+    float glow=1.-smoothstep(0.,1.,d);
+    gl_FragColor=vec4(light.rgb+vec3(.24*core),light.a*(.83*core+.47*glow*glow));
+   }`
+ });
+ const sky=new T.Points(geo,shader);sky.frustumCulled=false;sky.renderOrder=-62;
+ sky.name='窗外 · 烟花';return sky
+}
+function renderFestival(t){
+ if(!life.festival){
+  if(life.festivalSet)life.festivalSet.group.visible=false;
+  return
+ }
+ const q=life.festivalSet||(life.festivalSet=makeFestival());
+ const display=life.outing==='viewFireworks';
+ q.group.visible=model.visible;
+ q.works.visible=night&&inside&&model.visible&&life.outing!=='viewSnow'&&life.outing!=='watch'&&!life.fuDoor;
+ if(!q.works.visible)return;
+ const u=q.works.material.uniforms;
+ u.scale.value=viewHeight*appliedRatio*.67;
+ u.elapsed.value=q.quiet.matches?.4:Math.max(0,(t-life.festivalTime)*.001);
+ u.special.value=display&&life.sparkLine?(q.quiet.matches?1.22:(t-life.flakePoint)*.001):100;
+ if(display)u.accent.value.set([0x65dcff,0xffbc4b,0xff81c1][life.sparkLine%3]);
+ if(life.observing||q.quiet.matches||document.hidden)return;
+ if(display||life.shot==='window')draw();
+ else if(!q.timer)q.timer=setTimeout(()=>{q.timer=0;if(life.festival&&night&&!gallery&&!life.observing)draw()},44)
+}
+
+;// Fifteen intersections, free-style rules. A line of five or more wins.
+function gomokuGame(){
+ const n=15, board=new Uint8Array(n*n), moves=[], lines=Array.from(board,()=>[[],[],[],[]]);
+ const inside=(x,y)=>x>=0&&x<n&&y>=0&&y<n, directions=[[1,0],[0,1],[1,1],[1,-1]];
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)directions.forEach(([dx,dy],d)=>{
+  if(!inside(x+4*dx,y+4*dy))return;
+  const row=Array.from({length:5},(_,k)=>x+y*n+k*(dx+dy*n));
+  for(const p of row)lines[p][d].push(row)
+ });
+ let win=null;
+ function add(p){
+  if(win||!Number.isInteger(p)||p<0||p>=board.length||board[p])return false;
+  const color=1+moves.length%2;
+  board[p]=color;moves.push(p);
+  for(const dir of lines[p])for(const row of dir){
+   if(row.every(q=>board[q]===color)){win=row;return true}
+  }
+  return true
+ }
+ function undo(){
+  if(moves.length&&moves.length%2===0)board[moves.pop()]=0;
+  if(moves.length)board[moves.pop()]=0;
+  win=null
+ }
+ function reset(){board.fill(0);moves.length=0;win=null}
+ // Count open five-cell windows in each direction. Count distinct winning
+ // extensions, not overlapping windows that all depend on the same hole.
+ const weight=[0,4,42,620,9100];
+ function value(p,side){
+  let sum=0,threes=0,fours=0;
+  const dirs=lines[p];
+  for(let d=0;d<4;d++){
+   let best=0,ways=0,hole=-1;
+   const rows=dirs[d];
+   for(let i=0;i<rows.length;i++){
+    let stones=1,gap=-1;
+    const row=rows[i];
+    for(let j=0;j<5;j++){
+     const k=row[j],v=board[k];
+     if(!v){if(p!==k)gap=k}
+     else if(v===side)stones++;
+     else{stones=0;break}
+    }
+    if(stones===5)return 1e6;
+    if(stones===4){if(hole>=0&&hole!==gap)fours++;hole=gap}
+    if(stones>best){best=stones;ways=1}
+    else if(stones===best)ways++
+   }
+   if(best===3&&ways>1)threes++;
+   if(best===4)fours++;
+   sum+=weight[best]*(1+.55*(ways-1))
+  }
+  if(fours>=2)return 90000;
+  if(fours&&threes)return 31000;
+  return sum+(threes>1?13000:0)
+ }
+ const nearby=new Uint8Array(n*n);
+ function ranked(color,justFirst){
+  nearby.fill(0);
+  let top=null;
+  const options=[];
+  for(let p=0;p<board.length;p++)if(board[p]){
+   const x=p%n,y=(p/n)|0;
+   for(let j=Math.max(y-2,0);j<=Math.min(y+2,14);j++)
+    for(let i=Math.max(x-2,0);i<=Math.min(x+2,14);i++)nearby[j*n+i]=1
+  }
+  for(let p=0;p<board.length;p++)if(nearby[p]&&!board[p]){
+   const a=value(p,color),b=value(p,3-color);
+   const score=a>=1e6?1e6:b>=1e6?500000:a+0.93*b-Math.hypot(p%n-7,Math.floor(p/n)-7);
+   if(!justFirst||!top||score>top.score){
+    const move={p,a,b,score};
+    if(justFirst)top=move;else options.push(move)
+   }
+  }
+  return justFirst?top:options.sort((a,b)=>b.score-a.score)
+ }
+ function choose(level){
+  if(win||moves.length===board.length||moves.length%2!==1)return -1;
+  const list=ranked(2,false),first=list[0];
+  // All levels finish their own line or defend an immediate loss.
+  if(first.score>=500000)return first.p;
+  if(level===0){
+   const count=Math.min(list.length,Math.random()<.48?2:9);
+   return list[Math.floor(Math.random()*count)].p
+  }
+  if(level===1)return first.p;
+  // Beam-limited three-ply search. The third ply needs only its best move.
+  let best=-Infinity,cell=first.p;
+  for(const m of list.slice(0,11)){
+   board[m.p]=2;
+   const replies=ranked(1,false).slice(0,7);
+   let worst=Infinity;
+   for(const r of replies){
+    board[r.p]=1;
+    const next=ranked(2,true);
+    const replyValue=!next?0:next.a>=1e6?260000:next.a-.43*next.b;
+    worst=Math.min(worst,.48*m.score-.73*r.a+replyValue);
+    board[r.p]=0;
+    if(worst<=best)break
+   }
+   board[m.p]=0;
+   if(worst>best){best=worst;cell=m.p}
+  }
+  return cell
+ }
+ return {board,moves,add,undo,reset,choose,get win(){return win},get over(){return !!win||moves.length===board.length}}
+}
+
+let gomokuSession=null;
+function closeGomoku(){if(gomokuSession)gomokuSession()}
+function openGomoku(onClose){
+ closeGomoku();
+ const game=gomokuGame(),{moves,board}=game,oldFocus=document.activeElement;
+ const popup=document.createElement('div');
+ popup.id='homeFive';
+ popup.setAttribute('role','dialog');popup.setAttribute('aria-modal','true');popup.setAttribute('aria-label','亲子五子棋');
+ const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
+ function portrait(who){
+  const hair=who===0?'#302d3f':'#7f4034',girl=who===2;
+  const style=girl?'<circle cx="10" cy="11" r="8"/><circle cx="38" cy="11" r="8"/><path d="M10 15Q26 0 38 15" stroke="#eca474" stroke-width="4"/>'
+   :who===1?'<path d="M6 19C3 26 6 30 2 35Q3 44 24 42Q45 44 46 35C42 31 45 23 42 18Z"/><circle cx="24" cy="9" r="8"/>':'<path d="M11 16Q3 6 18 8Q21 1 34 5L32 8Q43 6 42 18Z"/>';
+  const fringe=girl?'M8 23Q10 7 24 8Q38 8 40 23Q31 21 27 13L25 19L21 15Q20 22 8 23':'M8 26Q4 7 24 7Q42 8 40 26Q32 21 29 13Q24 19 8 26';
+  return '<svg class="gf-face" viewBox="0 0 48 48" aria-hidden="true" style="stroke:none"><g fill="'+hair+'">'+style+'<ellipse cx="24" cy="22" rx="18" ry="17"/></g><path d="M8 47Q10 36 24 36T40 47Z" fill="'+['#859cae','#b65e42','#e9af3d'][who]+'"/><ellipse cx="24" cy="26" rx="15.4" ry="13.8" fill="#ffe1c5"/><path fill="'+hair+'" d="'+fringe+'"/><g fill="#eb977e"><ellipse cx="13" cy="31" rx="3" ry="1.7"/><ellipse cx="35" cy="31" rx="3" ry="1.7"/></g><g fill="#392323"><ellipse cx="17.5" cy="27" rx="2" ry="2.65"/><ellipse cx="30.5" cy="27" rx="2" ry="2.65"/></g><path d="M21 32Q24 35 27 32" stroke="#a05046"/></svg>'
+ }
+ popup.innerHTML=`<style>
+#homeFive{--ink:#432f26;--red:#a1442e;--paper:#fffbf1;--rim:#dac6ab;--pad:16px;--gap:12px;--size:min(630px,calc(100vw - 375px),calc(100vh - 72px));position:fixed;inset:0;z-index:510;display:flex;overflow:auto;overscroll-behavior:contain;color:var(--ink);background:rgba(23,18,22,.72);padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#homeFive .gf-panel{margin:auto;display:grid;gap:var(--gap) 25px;align-items:center;grid-template-columns:var(--size) 266px;grid-template-areas:"board heading" "board who" "board level" "board report" "board controls";padding:var(--pad);border:1px solid #fff7dc;border-radius:24px;background:linear-gradient(140deg,#fffdf7,#fcf1df);box-shadow:0 20px 64px #1309064a}
+#homeFive button{color:var(--ink);border:1px solid transparent;border-radius:14px;background:none;padding:7px;font-size:14px;min-height:40px;gap:6px}
+#homeFive button:disabled{opacity:.43;cursor:default}
+#homeFive button:focus-visible,#homeFive canvas:focus-visible{outline:2px solid #ae643c;outline-offset:2px}
+#homeFive .gf-bar{display:flex;justify-content:space-between;align-items:center;grid-area:heading}
+#homeFive .gf-title{display:flex;align-items:center;font:bold 24px "Songti SC",SimSun,serif;letter-spacing:.09em;gap:10px}
+#homeFive .gf-mark{position:relative;width:35px;height:31px}
+#homeFive .gf-mark:before,#homeFive .gf-mark:after{position:absolute;content:"";width:19px;height:19px;background:radial-gradient(circle at 32% 25%,#6c6968,#252325 64%);border-radius:50%;box-shadow:0 2px 3px #45200042;left:0;top:0}
+#homeFive .gf-mark:after{background:radial-gradient(circle at 32% 25%,#fff,#e4d6bb);border:1px solid #d4be9e;top:9px;left:12px}
+#homeFive .gf-bar button{color:#775e4a;font-size:13px}
+#homeFive .gf-choice,#homeFive .gf-actions{display:flex;gap:7px;grid-area:who}
+#homeFive .gf-choice button,#homeFive .gf-actions button{flex:1;border-color:var(--rim);background:#fffcf6}
+#homeFive .gf-choice button[aria-pressed=true]{background:#ffe7cd;border-color:#bd6946;color:#863821;font-weight:600}
+#homeFive .gf-face{width:34px;height:34px}
+#homeFive .gf-level{grid-area:level;border-radius:15px;background:#ecdeca;padding:3px;gap:2px}
+#homeFive .gf-level button{border:0;min-height:34px;background:none;font-size:13px;padding:5px 0}
+#homeFive .gf-level button[aria-pressed=true]{background:var(--paper);box-shadow:0 2px 5px #55381822}
+#homeFive .gf-board{grid-area:board;width:var(--size);height:var(--size);border-radius:3.3%;box-shadow:0 4px 0 #986034,0 9px 15px #5633112e;touch-action:none;cursor:crosshair}
+#homeFive .gf-board[aria-disabled=true]{cursor:default}
+#homeFive .gf-report{display:flex;align-items:center;gap:9px;grid-area:report;padding:9px 0}
+#homeFive .gf-report .gf-face{width:43px;height:43px;border-radius:50%;background:#f8dfb3}
+#homeFive .gf-report b{font-size:15px;color:var(--red);display:block}
+#homeFive .gf-report span{display:block;font-size:12px;color:#785e49;line-height:1.65}
+#homeFive .gf-report small{white-space:nowrap;margin-left:auto;color:#795d48;font-size:12px}
+#homeFive .gf-actions{grid-area:controls}
+#homeFive .gf-actions button:last-child{background:var(--red);color:white;border-color:transparent}
+@media(hover:hover){#homeFive button:enabled:hover{filter:brightness(.93)}}
+@media(max-width:740px) and (min-height:541px),(max-width:550px){
+ #homeFive{--size:min(490px,calc(100vw - 52px),max(245px,calc(100vh - 340px)))}
+ #homeFive .gf-panel{grid-template-columns:var(--size);grid-template-areas:"heading" "who" "level" "board" "report" "controls"}
+ #homeFive .gf-report{padding:6px 0 0}
+}
+@media(max-height:690px) and (max-width:740px){
+ #homeFive{--pad:11px;--gap:8px}
+ #homeFive .gf-choice button{padding:3px}
+ #homeFive .gf-bar button{min-height:32px}
+}
+@media(max-height:690px) and (max-width:550px),(max-height:690px) and (min-height:541px) and (max-width:740px){
+ #homeFive{--size:max(235px,min(calc(100vw - 42px),calc(100vh - 279px)))}
+}
+@media(max-height:540px) and (min-width:551px),(max-height:690px) and (min-width:741px){
+ #homeFive{--pad:10px;--gap:6px;--size:max(230px,min(calc(100vw - 342px),calc(100vh - 56px)))}
+ #homeFive .gf-panel{column-gap:14px;grid-template-columns:var(--size) 240px}
+ #homeFive .gf-report{padding:3px 0}
+ #homeFive .gf-choice button{padding:3px}
+}
+</style><div class="gf-panel">
+ <div class="gf-bar"><div class="gf-title"><i class="gf-mark"></i>五子棋</div><button data-act="exit">${icon('M18 6L6 18M6 6L18 18')}退出</button></div>
+ <div class="gf-choice" role="group" aria-label="对手"><button data-who="0">${portrait(0)}爸爸</button><button data-who="1">${portrait(1)}妈妈</button></div>
+ <div class="gf-choice gf-level" role="group" aria-label="人机难度">${['简单','中等','复杂'].map((s,i)=>'<button data-level="'+i+'">'+s+'</button>').join('')}</div>
+ <canvas class="gf-board" tabindex="0" width="1200" height="1200" aria-label="五子棋棋盘，点击交叉点，或用方向键移动、回车落子"></canvas>
+ <div class="gf-report" aria-live="polite">${portrait(2)}<div><b></b><span></span></div><small></small></div>
+ <div class="gf-actions"><button data-act="undo">${icon('M9 5L3 11L9 17M3 11H15Q21 11 21 19')}悔棋</button><button data-act="again">${icon('M4 10A8 8 0 1 1 5 16M4 4V10H10')}重新开局</button></div>
+ </div>`;
+ const find=s=>popup.querySelector(s),field=find('canvas'),ctx=field.getContext('2d');
+ const backup=document.createElement('canvas');backup.width=backup.height=1200;
+ const wood=backup.getContext('2d');
+ const point=p=>[75+(p%15)*75,75+Math.floor(p/15)*75];
+ function dot(c,x,y,r,fill){
+  c.fillStyle=fill;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill()
+ }
+ const grain=wood.createLinearGradient(100,0,880,1200);
+ grain.addColorStop(0,'#ffe4ae');grain.addColorStop(.55,'#f6cc8c');grain.addColorStop(1,'#e9b877');
+ wood.fillStyle=grain;wood.fillRect(0,0,1200,1200);
+ for(let j=0;j<122;j++){
+  let y=10*j;
+  wood.beginPath();wood.moveTo(0,y);
+  wood.bezierCurveTo(420,y+9*Math.sin(j),720,y-23*Math.cos(.3*j),1200,y+15*Math.cos(j/6));
+  wood.lineWidth=1+(j%7);wood.strokeStyle=j%2?'#8043180a':'#fffceb17';wood.stroke()
+ }
+ wood.strokeStyle='#a56932';wood.lineWidth=6;wood.strokeRect(3,3,1194,1194);
+ wood.strokeStyle='#fff6d990';wood.strokeRect(9,9,1182,1182);
+ wood.strokeStyle='#865632';wood.lineWidth=2.5;wood.beginPath();
+ for(let k=75;k<1200;k+=75){
+  wood.moveTo(k,75);wood.lineTo(k,1125);wood.moveTo(75,k);wood.lineTo(1125,k)
+ }
+ wood.stroke();wood.lineWidth=4;wood.strokeRect(75,75,1050,1050);
+ for(const p of [48,56,112,168,176])dot(wood,...point(p),8,'#684327');
+ const undo=find('[data-act="undo"]'),again=find('[data-act="again"]');
+ const undoLabel=undo.innerHTML,restartLabel=again.innerHTML;
+ let rival=0,level=0,timer=0,hover=-1,cursor=112,confirming=false,drag=null;
+ function draw(){
+  ctx.drawImage(backup,0,0);
+  for(const p of moves){
+   const [x,y]=point(p),black=board[p]===1;
+   const fill=ctx.createRadialGradient(x-13,y-16,1,x-7,y-8,41);
+   fill.addColorStop(0,black?'#63626c':'#fff');fill.addColorStop(.48,black?'#2b2c35':'#fffdf5');
+   fill.addColorStop(1,black?'#0e0e15':'#d9cebc');
+   dot(ctx,x+2,y+5,34,'#57310544');dot(ctx,x,y+1,34,black?'#14131b':'#af9679');dot(ctx,x,y-1,33,fill);
+   if(p===moves[moves.length-1]){
+    dot(ctx,x,y,10,black?'#ffdb99':'#fff');dot(ctx,x,y,7,'#c33623')
+   }
+  }
+  if(game.win){
+   ctx.strokeStyle='#e75132';ctx.lineWidth=9;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(...point(game.win[0]));ctx.lineTo(...point(game.win[4]));ctx.stroke()
+  }else if(hover>=0&&!game.over&&!waiting()&&!confirming){
+   const [x,y]=point(hover);
+   if(!board[hover])dot(ctx,x,y,32,'#221f2c80');
+   ctx.beginPath();ctx.arc(x,y,35,0,Math.PI*2);ctx.strokeStyle='#bc4124';ctx.lineWidth=4;ctx.stroke()
+  }
+ }
+ function waiting(){return moves.length%2===1&&!game.over}
+ function refresh(){
+  const name=rival?'妈妈':'爸爸',thinking=waiting();
+  for(const b of popup.querySelectorAll('[data-who]'))b.setAttribute('aria-pressed',String(+b.dataset.who===rival));
+  for(const b of popup.querySelectorAll('[data-level]'))b.setAttribute('aria-pressed',String(+b.dataset.level===level));
+  field.setAttribute('aria-disabled',String(thinking||game.over||confirming));
+  const report=find('.gf-report');
+  report.querySelector('svg').outerHTML=portrait(thinking?rival:2);
+  const who=game.win&&board[game.win[0]];
+  find('.gf-report b').textContent=confirming?'要重新开局吗？':game.over?who===1?'五子连珠，女儿赢啦！':who===2?name+'赢啦！':'满盘和棋':thinking?name+'在想下一步…':moves.length?'轮到女儿落子':'女儿执黑先下';
+  find('.gf-report span').textContent=confirming?'本局的棋子会清空':game.over?(who===1?name+'说，好厉害呀！':'再来一局吧！'):thinking?'白棋 · '+name:'点交叉点落黑棋，'+name+'执白';
+  find('.gf-report small').textContent=moves.length?moves.length+' 手':'';
+  undo.disabled=!moves.length;
+  undo.innerHTML=confirming?'继续下棋':undoLabel;
+  again.innerHTML=confirming?'确认重开':game.over?'再来一局':restartLabel;
+  draw()
+ }
+ function schedule(){
+  clearTimeout(timer);
+  if(!waiting()||confirming)return;
+  timer=setTimeout(()=>{
+   if(gomokuSession!==destroy||!waiting()||confirming)return;
+   game.add(game.choose(level));refresh()
+  },580)
+ }
+ function put(p){
+  if(waiting()||confirming||!game.add(p))return;
+  hover=-1;cursor=p;refresh();schedule()
+ }
+ function at(e){
+  const box=field.getBoundingClientRect(),x=Math.round((e.clientX-box.left)*16/box.width)-1,y=Math.round((e.clientY-box.top)*16/box.height)-1;
+  return x<0||x>=15||y<0||y>=15?-1:y*15+x
+ }
+ function preview(p){if(hover!==p){hover=p;draw()}}
+ field.onpointerdown=e=>{
+  if(e.button!==0||!e.isPrimary||waiting()||confirming||game.over){drag=null;return}
+  drag={id:e.pointerId,p:at(e)};field.setPointerCapture(e.pointerId);preview(drag.p)
+ };
+ field.onpointermove=e=>{
+  if(drag&&e.pointerId===drag.id)preview(at(e));
+  else if(e.pointerType==='mouse'&&!waiting()&&!game.over)preview(at(e))
+ };
+ field.onpointerup=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const p=at(e),origin=drag.p;drag=null;preview(-1);
+  if(origin>=0&&p>=0)put(p)
+ };
+ field.onpointercancel=()=>{drag=null;preview(-1)};
+ field.onpointerleave=()=>{if(!drag)preview(-1)};
+ function destroy(){
+  clearTimeout(timer);gomokuSession=null;document.removeEventListener('keydown',keys);popup.remove();
+  if(oldFocus&&oldFocus.isConnected)oldFocus.focus({preventScroll:true})
+ }
+ function leave(){destroy();if(onClose)onClose()}
+ popup.onclick=e=>{
+  const button=e.target.closest('button');
+  if(!button||button.disabled)return;
+  const d=button.dataset;
+  if(d.act==='exit'){leave();return}
+  drag=null;hover=-1;
+  if(d.act==='again'){
+   if(moves.length&&!game.over&&!confirming)confirming=true;
+   else{game.reset();cursor=112;confirming=false}
+  }else{
+   if(d.act==='undo'&&!confirming)game.undo();
+   if(d.who!==undefined)rival=+d.who;
+   if(d.level!==undefined)level=+d.level;
+   confirming=false
+  }
+  refresh();schedule()
+ };
+ function keys(e){
+  e.stopPropagation();
+  if(e.key==='Escape'){e.preventDefault();leave();return}
+  if(e.key==='Tab'){
+   const all=Array.from(popup.querySelectorAll('button:enabled,canvas'));
+   e.preventDefault();all[(all.indexOf(e.target)+(e.shiftKey?-1:1)+all.length)%all.length].focus();return
+  }
+  if(e.target!==field||waiting()||game.over||confirming)return;
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)put(cursor);return}
+  const dx=(e.key==='ArrowRight')-(e.key==='ArrowLeft'),dy=(e.key==='ArrowDown')-(e.key==='ArrowUp');
+  if(!dx&&!dy)return;
+  e.preventDefault();
+  if(cursor%15+dx>=0&&cursor%15+dx<15&&cursor+15*dy>=0&&cursor+15*dy<225)cursor+=dx+15*dy;
+  preview(cursor)
+ }
+ document.addEventListener('keydown',keys);
+ document.body.appendChild(popup);
+ gomokuSession=destroy;refresh();field.focus({preventScroll:true})
+}
+
+;// 儿童房 · 爸爸教写福。用同一套笔路驱动毛笔、墨迹和贴到门上的作品。
+// Each control point is [x, y, brush pressure] in a 100-unit diamond.
+const fuStrokes=[
+ ['点', [28,28,.18],[30,29.7,1.1],[32.3,32.3,2.3],[32,34.2,.12]],
+ ['横撇', [21.5,40,.12],[23.2,41,1.6],[33.5,38,1.1],[36,37.5,1.7],[37.3,39,1.85],[35.7,40.6,1.72],[29,49,1.5],[20.6,56,.97],[15.9,58.5,.07]],
+ ['竖', [30.6,48,.68],[31.4,50.2,1.72],[31.4,62,1.69],[31.2,70.6,2.16],[31.5,73.5,.19]],
+ ['点', [33,51,.1],[36.3,52.6,1.26],[38,54.4,1.75],[38.5,56.7,.18]],
+ ['横', [39.3,31,.17],[41.4,32,1.45],[52.4,30.5,1.14],[61.6,29.3,1.68],[65.3,30.3,.12]],
+ ['竖', [42.7,38,.12],[44.7,39.9,1.74],[46.4,47.4,1.78],[46.6,49.6,.22]],
+ ['横折', [44.1,39.9,.22],[55,38.1,1.19],[63.2,37,1.42],[65,38.4,1.99],[63.8,40.3,2.01],[61.7,47.1,1.68]],
+ ['横', [46.4,47.7,1.23],[56.6,46.8,1.16],[62,46.9,1.56],[64.2,47.6,.18]],
+ ['竖', [38.8,53,.2],[40.9,55.1,1.75],[42.2,67.7,1.66],[42.9,74,1.95],[43.2,76,.17]],
+ ['横折', [41.1,55,.45],[55,53.3,1.22],[70.2,51.7,1.67],[72.2,53.3,2.14],[71.1,56.7,2.09],[69.5,68.4,2.01],[68.1,72.8,2.17],[66.9,74,.13]],
+ ['横', [43.1,64.1,.21],[54.2,62.2,1.24],[63,61.5,1.55],[66.4,62.5,.13]],
+ ['竖', [54.1,54,.39],[55.6,56.4,1.94],[55.3,65.3,1.61],[55.1,71.5,1.51]],
+ ['横', [43,73.4,1.29],[52.2,72,1.17],[62.8,71.2,1.4],[68.1,71.7,1.79]]
+];
+function newFuKit(){
+ const group=new T.Group();group.name='写给我们家的福';scene.add(group);
+ const sheet=document.createElement('canvas');sheet.width=sheet.height=640;
+ const g=sheet.getContext('2d'),texture=new T.CanvasTexture(sheet);
+ texture.colorSpace=T.SRGBColorSpace;texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;
+ function freshPaper(){
+  g.setTransform(6.4,0,0,6.4,0,0);g.clearRect(0,0,100,100);
+  g.save();g.translate(50,50);g.rotate(PI/4);
+  const red=g.createLinearGradient(-34,-34,35,35);
+  red.addColorStop(0,'#ff5031');red.addColorStop(.5,'#ed3020');red.addColorStop(1,'#bd151d');
+  g.fillStyle=red;g.fillRect(-35,-35,70,70);
+  g.strokeStyle='#ffd681';g.lineWidth=.42;
+  for(const r of [34.38,33.61])g.strokeRect(-r,-r,r*2,r*2);
+  for(let j=0;j<4;j++){
+   g.rotate(PI/2);g.lineWidth=.35;
+   g.strokeRect(-32.6,-32.6,6,1.4);g.strokeRect(-32.6,-32.6,1.4,6);
+   g.strokeRect(-30,-30,2.2,2.2);
+   for(let i=0;i<5;i++){
+    const a=i*2*PI/5;
+    g.beginPath();g.arc(-24+Math.sin(a)*1.47,-24+Math.cos(a)*1.47,.9,0,2*PI);g.stroke()
+   }
+  }
+  for(let j=1;j<=260;j++){
+   g.fillStyle=j%4?'#ffda899a':'#ffedbd';
+   const x=32*Math.sin(j*11.913)*Math.cos(j*.07),y=32*Math.sin(j*5.43);
+   g.fillRect(x,y,.12+.22*(j%3),.13+.148*(j%4))
+  }
+  g.restore();texture.needsUpdate=true
+ }
+ const strokes=fuStrokes.map(([name,...points])=>{
+  const curve=new T.CatmullRomCurve3(points.map(([x,y,r])=>new V3(x+2,y-1,r)),false,'catmullrom',.33);
+  const path=curve.getSpacedPoints(84);
+  return {name,path,ms:Math.round(340+curve.getLength()*13)}
+ });
+ function write(path,from,to){
+  g.fillStyle='#211617';
+  for(let i=from;i<=to;i++){
+   const {x,y,z:r}=path[i];
+   g.beginPath();g.ellipse(x,y,r*1.12,r*.86,.76,0,2*PI);g.fill()
+  }
+  texture.needsUpdate=true
+ }
+ function seal(){
+  g.save();g.translate(48,80.3);g.rotate(.1);g.strokeStyle='#ffdd96';g.lineWidth=.44;
+  g.strokeRect(-3.16,-3.16,6.32,6.32);
+  g.beginPath();
+  for(let i=0;i<10;i++){
+   const a=i*PI/5,r=i%2?1:2.3;
+   g.lineTo(Math.sin(a)*r,-Math.cos(a)*r)
+  }
+  g.closePath();g.stroke();g.restore();texture.needsUpdate=true
+ }
+ const paper=new T.Mesh(new T.PlaneGeometry(.365,.365),new T.MeshBasicMaterial({map:texture,alphaTest:.5}));
+ paper.rotation.x=-PI/2;
+ paper.position.set(1.56,.749,4.842);
+ const props=dessertMesh(({oval,disk,stick})=>{
+  function block(c,x,y,z,w,h,d){stick(c,[x,y-h/2,z],[x,y+h/2,z],w,d)}
+  // Felt writing mat hides the existing open book. Layered wood riser underneath.
+  block('#895134',1.593,.702,4.812,.708,.06,.414);
+  block('#cfa76f',1.593,.734,4.812,.714,.007,.417);
+  block('#20434a',1.593,.743,4.812,.724,.01,.425);
+  for(const i of [-1,1])block('#d5b06f',1.593,.748,4.812+.202*i,.7,.001,.0014);
+  // Celadon ink dish, brush rest, stone seal with a small golden rabbit handle.
+  disk('#527572',1.81,.763,4.796,.058,.029,.051);
+  disk('#e7bd78',1.81,.779,4.796,.059,.004);
+  disk('#92c9c0',1.81,.782,4.796,.056,.004);
+  disk('#21171c',1.81,.784,4.796,.049,.002);
+  oval('#938187',1.79,.785,4.77,.012,.0004,.003,.03);
+  for(let i=-1;i<=1;i++)oval('#7eb5aa',1.81+i*.026,.751,4.92,.021,(i?.028:.041),.012);
+  block('#b83123',1.334,.77,4.733,.04,.044,.04);
+  block('#ecbe63',1.334,.79,4.733,.041,.004,.041);
+  oval('#f6cf85',1.334,.804,4.733,.012,.015,.011);
+  for(let i of [-1,1])oval('#f6cf85',1.334+.005*i,.823,4.733,.0036,.009,.003,-.23*i);
+  oval('#ffb88f',1.516,.421,5.265,.186,.034,.165);
+  // A low stool for Dad, drawn up alongside the child's chair.
+  for(const x of [-1,1])for(const z of [-1,1])stick('#ac734d',[.98+x*.146,.01,5.334+z*.145],[.98+x*.105,.365,5.334+z*.105],.041);
+  disk('#c28654',.98,.357,5.334,.199,.05);
+  oval('#a83630',.98,.392,5.334,.194,.038,.194)
+ });
+ const brush=dessertMesh(({disk,oval})=>{
+  disk('#1f1719',0,.013,0,.0091,.026,.0006);
+  disk('#e7d8b9',0,.03,0,.0076,.009,.0093);
+  disk('#2c1920',0,.044,0,.0086,.02);
+  disk('#b96b34',0,.132,0,.0065,.157,.0078);
+  disk('#241924',0,.22,0,.0068,.024);
+  for(const y of [.036,.05,.21,.229])disk('#ffce6c',0,y,0,.0088,.0028);
+  oval('#a1302d',0,.235,0,.0041,.006,.0041)
+ });
+ group.add(props,paper,brush);
+ return {group,paper,brush,strokes,sheet,freshPaper,write,seal}
+}
+function startFuLesson(){
+ const f=life.fu||(life.fu=newFuKit());
+ life.facing=PI;yaw=0;pitch=-.19;
+ f.group.visible=true;f.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ resetFuSheet()
+}
+function endFuLesson(){
+ const f=life.fu;f.group.visible=false;f.busy=f.auto=false
+}
+function resetFuSheet(){
+ const f=life.fu;
+ Object.assign(f,{count:0,near:false,auto:false,busy:false,posted:false,start:performance.now()});
+ f.freshPaper();
+ say('爸爸','小手握稳毛笔，咱们给家里写个福字。')
+}
+function fuHint(){
+ const f=life.fu;
+ if(!f)return '爸爸教写福字';
+ if(f.count===13)return f.posted?'福气到家啦':'写好啦，贴到家门口吧';
+ return '第 '+(f.count+1)+' / 13 笔　·　'+f.strokes[f.count].name+'　·　点纸写一笔'
+}
+function fuButtons(add){
+ const f=life.fu;
+ if(f.count===13){
+  if(!f.posted)add('fuPaste','贴福字','');
+  add('fuReset','再写一张','');add('photo','合照','')
+ }else{
+  if(!f.auto)add('fuStep',f.count?'下一笔':'写第一笔','');
+  add('fuAuto',f.auto?'暂停连写':f.count?'继续连写':'自动示范','');
+  if(f.count)add('fuReset','重写','')
+ }
+ add('fuView',f.near?'看父女俩':f.count===13?'看作品':'看笔尖','');
+ add('finish','起身','')
+}
+function fuTap(){
+ const f=life.fu;
+ if(f.count===13||f.auto)doAction('fuView');
+ else if(!f.busy)doAction('fuStep')
+}
+function fuBegin(t,carry=null){
+ const f=life.fu;
+ f.busy=true;f.strokeStart=t;f.drawn=-1;f.carry=carry;
+ const line={0:'第一笔是点，轻轻落笔，再慢慢提起来。',4:'左边是示字旁，右边先写一横。',8:'下面的田字，要给里面的十字留点地方。'};
+ if(line[f.count])say('爸爸',line[f.count])
+}
+function fuAction(id){
+ const f=life.fu;
+ if(id==='fuPaste'&&f.count===13&&!f.posted){
+  f.posted=true;hangFamilyFu(f.sheet);return
+ }
+ if(id==='fuReset')resetFuSheet();
+ if(id==='fuView')f.near=!f.near;
+ if(id==='fuStep'&&f.busy)return;
+ if((id==='fuStep'||id==='fuAuto')&&f.count<13){
+  f.auto=id==='fuAuto'&&!f.auto;
+  if(f.auto||id==='fuStep'){
+   f.near=true;if(!f.busy)fuBegin(performance.now())
+  }
+ }
+ familyActions();interfaceState();draw()
+}
+function poseFuLesson(t){
+ if(life.fuDoor)return poseDoorFamily(t);
+ life.actors.mom.root.visible=false;
+ const f=life.fu,{girl,dad}=life.actors,{sin,cos}=Math;
+ const snap=!!life.snapshot,u=(t-f.start)/1000;
+ const tip=new V3(1.71,.818,4.93);
+ const onPaper=p=>f.paper.position.clone().add(new V3((p.x-50)*.00365,.001,(p.y-50)*.00365));
+ if(f.busy){
+  const {path,ms}=f.strokes[f.count];
+  const age=Math.max(0,t-f.strokeStart),elapsed=age-145;
+  const last=path.length-1,ind=Math.floor(last*lim(elapsed/ms,0,1));
+  if(elapsed>=0&&ind>f.drawn){f.write(path,f.drawn+1,ind);f.drawn=ind}
+  const point=onPaper(path[ind]);
+  // Move between consecutive strokes on a single arc, lifting clear of the sheet.
+  let carry=null;
+  if(elapsed<0&&f.carry)tip.copy(f.carry);
+  if(elapsed>ms&&f.auto&&f.count<12){
+   tip.copy(point).lerp(onPaper(f.strokes[f.count+1].path[0]),.5);
+   tip.y+=.039;
+   carry=tip.clone()
+  }
+  const move=lim(1-Math.max(0,-elapsed,elapsed-ms)/145,0,1);
+  tip.lerp(point,move*move*(3-2*move));
+  tip.y+=((carry||elapsed<0&&f.carry) ? .006 : .026)*sin(PI*move);
+  if(elapsed>=ms+145){
+   f.count++;f.busy=false;
+   if(f.count===13){
+    f.auto=false;f.near=true;f.seal();
+    say('女儿','爸爸，写好啦！把我们的福字贴到门上吧。')
+   }else if(f.auto)fuBegin(t,carry);
+   familyActions();interfaceState()
+  }
+ }
+ const ink=f.busy&&!snap,complete=f.count===13;
+ const tilt=new V3(.3+.056*sin(u*5),1,-.29).normalize();
+ f.brush.position.copy(tip);f.brush.quaternion.setFromUnitVectors(new V3(0,1,0),tilt);
+ girl.root.visible=dad.root.visible=true;life.shadow.visible=false;
+ girl.root.position.set(1.531,.451,5.14);girl.root.rotation.set(0,PI,0);
+ girl.pose({time:u,sit:1,still:snap||f.reduced});
+ const head=a=>a.root.getObjectByName('head');
+ head(girl).parent.rotation.x=ink?.14:.148;
+ head(girl).rotation.set(snap?-.22:ink?.143:complete?-.18:.008,ink?-.1:complete?.72:.28,-.051);
+ for(const limb of girl.limbs)limb.knee.rotation.x+=limb.s*.117*sin(4.15*u);
+ const wrist=tip.clone().addScaledVector(tilt,.065).add(new V3(.026,.005,.052));
+ watchArm(girl,-1,wrist,new V3(-1,-.22,-.47),[-.07,.52,.47]);
+ watchArm(girl,1,new V3(1.411,.792,4.99),new V3(1,-.2,-.4),[.141,-.12,-.12]);
+ dad.root.position.set(.98,.421,5.334);dad.root.rotation.set(0,PI-.65,0);
+ dad.pose({time:u+.58,sit:1,still:snap||f.reduced});
+ head(dad).parent.rotation.x=snap?.045:.179;
+ head(dad).rotation.set(snap?-.15:ink?.342:.18,snap?.35:ink?-.16:-.47,.08);
+ watchArm(dad,-1,new V3(1.182,.823,4.886+.019*cos(u*2)),new V3(-1,-1,-.54),[.025,.43,.084]);
+ watchArm(dad,1,new V3(.904,.61,5.127),new V3(.87,-.46,-.42),[.21,-.36,.125]);
+ if(f.busy||u<3&&!f.reduced)draw()
+}
+function fuLessonCamera(){
+ const f=life.fu,a=life.angle||0;
+ if(f.near&&!life.snapshot){
+  cam.position.set(1.514+a*.324,1.334,4.748);
+  cam.up.set(0,0,-1);cam.lookAt(1.56,.75,4.873);cam.up.set(0,1,0);
+  cam.fov=lim(2*Math.atan(Math.max(.47,.413/cam.aspect))/rad*fov/89,22,116)
+ }else{
+  cam.position.set(1.305+a*.52,1.245,4.422);
+  cam.lookAt(1.339,.974,5.139);
+  cam.fov=lim(2*Math.atan(Math.max(.84,.898/cam.aspect))/rad*fov/89,32,128)
+ }
+}
+
 ;const weatherKinds=['晴天','雷雨','下雪'],weatherButtons=['blueDay','rainDay','snowDay'],weatherIcons=['clearIcon','stormIcon','snowIcon'];
 function weatherLabel(){
  const index=life.snow?2:life.storm?1:0,button=$('weather');
  button.hidden=!inside||gallery;$('weatherDock').hidden=button.hidden;
- button.title='选择天气';
- button.setAttribute('aria-label','当前'+weatherKinds[index]+'，选择天气');
- $('weatherText').textContent=weatherKinds[index];
+ button.title='场景与天气';
+ button.setAttribute('aria-label','场景与天气，当前'+(life.festival?'过年':'日常')+'、'+weatherKinds[index]);
+ $('weatherText').textContent=life.festival?'新春':'场景';
+ $('dailyHome').setAttribute('aria-pressed',String(!life.festival));
+ $('festiveHome').setAttribute('aria-pressed',String(!!life.festival));
+ $('showFireworks').hidden=!life.festival||!walking;
+ body.classList.toggle('festive',!!life.festival&&!gallery);
  weatherIcons.forEach((id,i)=>{
   $(id).toggleAttribute('hidden',i!==index);
   $(weatherButtons[i]).setAttribute('aria-pressed',String(i===index))
@@ -9896,6 +11167,9 @@ function weatherLabel(){
 function initWeatherMenu(){
  const panel=$('weatherChoices'),button=$('weather');
  function close(){panel.hidden=true;button.setAttribute('aria-expanded','false')}
+ $('dailyHome').onclick=()=>{close();changeDecor(false)};
+ $('festiveHome').onclick=()=>{close();changeDecor(true)};
+ $('showFireworks').onclick=()=>{close();if(walking&&life.festival)doAction('viewFireworks')};
  button.onclick=()=>{panel.hidden=!panel.hidden;button.setAttribute('aria-expanded',String(!panel.hidden))};
  weatherButtons.forEach((id,i)=>{
   const b=$(id);
@@ -11789,6 +13063,8 @@ const chefScene={enter:startChef,exit:endChef,pose:poseChef,camera:chefCamera};
 const prepScene={enter:startPrep,exit:endPrep,pose:posePrep,camera:prepCamera};
 const snackScene={enter:startSnack,exit:endSnack,pose:poseSnack,camera:snackCamera};
 const outingModules={
+ fuLesson:{enter:startFuLesson,exit:endFuLesson,pose:poseFuLesson,camera:()=>life.fuDoor?doorCamera():fuLessonCamera()},
+ viewFireworks:{enter:meetAtWindow,exit:leaveSnow,pose:poseWindowFamily,camera:fireworkCamera},
  boilDumplings:{enter:startDumplingPot,exit:endDumplingPot,pose:poseDumplingPot,camera:dumplingPotCamera},
  viewSnow:{enter:enterSnow,exit:leaveSnow,pose:poseWindowFamily,camera:windowFamilyCamera},
  fitting:{enter:enterFitting,exit:leaveFitting,pose:poseFitting,camera:fittingCamera},
@@ -11850,7 +13126,10 @@ function visitOuting(id){
   const seat=atChildDesk?[1.964,5.324]:[5.076,7.57];
   approach(...seat,()=>startScene(id));return
  }
- if(id==='diary'){
+ if(id==='viewFireworks'&&activeRoom!=='客厅'){
+  const q=Walk.spots[1];pos.set(q[1],camHeight,q[2]);setRoom(true);arrived(1)
+ }
+ if(id==='diary'||id==='fuLesson'){
   approach(1.964,5.324,()=>startScene(id));return
  }
  // A shortcut from the sofa takes the same visitor to the balcony.
@@ -11896,6 +13175,7 @@ function startOuting(id){
 function endOuting(){
  const module=outingModules[life.outing];
  if(module.exit)module.exit();
+ life.fuDoor=false;
  if(isChef()){life.hob=false;delete life.tracks.hob}
  if(life.skyArt)life.skyArt.group.visible=false;
  clearTimeout(life.actionTimer);stopNarration();
@@ -11906,11 +13186,11 @@ function endOuting(){
  life.outing='';body.classList.remove('outside');body.classList.remove('details')
 }
 function outingReturn(){
- if(life.outing==='viewSnow')return 'sofa';
+ if(life.outing==='viewSnow'||life.outing==='viewFireworks')return 'sofa';
  if(life.outing==='fitting')return 'closet';
  if(life.outing==='ladder')return 'desk';
  if(life.outing==='deskRead')return life.reader.small?'child':'desk';
- if(life.outing==='diary')return 'child';
+ if(life.outing==='diary'||life.outing==='fuLesson')return 'child';
  if(life.outing==='party')return 'dining';
  if(onTerrace())return 'balcony';
  if(isStudy()||bedGroup())return 'bedroom';
@@ -11920,6 +13200,8 @@ function outingReturn(){
  return isSnack()?'fridge':'kitchen'
 }
 function outingHint(){
+ if(life.outing==='fuLesson')return life.fuDoor?'新春纳福　·　福字贴好啦':fuHint();
+ if(life.outing==='viewFireworks')return '点窗外再放一束烟花　·　拖动换角度';
  const id=life.outing;
  if(id==='boilDumplings')return life.dumplingsReady?'饺子出锅啦，回餐桌趁热吃吧':'等饺子浮起来，就可以捞出来啦';
  if(id==='viewSnow')return '点窗外指给爸妈看　·　拖动换角度';
@@ -11932,6 +13214,7 @@ function outingHint(){
  if(id==='coffee')return '点咖啡杯画一只小兔子';
  if(id==='both')return '前灶炒菜　·　后灶煲汤';
  if(id==='watch')return '点爸爸听故事　·　点望远镜看星星';
+ if(moonTeaActive())return life.tea.slicing?'爸爸正在切月饼':life.tea.detail?'玉兔月饼　·　樱桃和西瓜':'一家人，月正圆';
  if(id==='tea')return '点茶桌喝一口　·　拖动换角度';
  if(id==='washface')return '捧水洗脸　·　用小毛巾擦干';
  if(id==='soak')return '点小鸭子玩水　·　点爸爸妈妈帮忙';
@@ -11943,6 +13226,13 @@ function outingHint(){
  return '点画面再做一次　·　拖动换角度'
 }
 function outingActions(add){
+ if(life.outing==='fuLesson'){
+  if(!life.fuDoor)return fuButtons(add);
+  add('photo','合照','');add('fuDetail',life.fu.detail?'看全家':'看福字','');add('fuBack','回书桌','');add('viewFireworks','全家看烟花','');add('finish','起身','');return
+ }
+ if(life.outing==='viewFireworks'){
+  add('spark','再放一束','');add('skyView',life.skyOnly?'看全家':'看烟花近景','');add('photo','合照','');add('finish','回客厅','');return
+ }
  const id=life.outing;
  if(id==='viewSnow'){
   add('pointView','指给爸妈看','');add('changeView',life.snow?'看晴天':'一起看雪','');
@@ -11971,14 +13261,16 @@ function outingActions(add){
   if(localReader())add('voice',life.readAloud?'关闭朗读':'朗读','');
   add('photo','合照','');exit='回阳台'
  }else if(id==='tea'){
-  add('sip','喝一口','');add('gaze',life.looking?'聊聊天':'一起看星星','');
+  if(moonTeaActive())return moonTeaButtons(add);
+  add('teaMoon','看月亮','');add('sip','喝一口','');add('gaze',life.looking?'聊聊天':'一起看星星','');
   add('wish','一键许愿','');add('writeWish','写下心愿','');add('wishLog','心愿簿','book');add('watch','爸爸讲星座','');add('photo','合照','');exit='起身'
  }else if(id==='deskRead'){
   add('page','翻一页','book');add('read','读绘本','');
   if(life.reader.small)add('diary','写日记','');
+  add('fuLesson','爸爸教写福字','');
   exit='起身'
  }else if(id==='diary'){
-  add('writeDiary','写日记','book');add('diaryLog','日记本','');add('deskRead','坐下看书','book');exit='起身'
+  add('writeDiary','写日记','book');add('diaryLog','日记本','');add('deskRead','坐下看书','book');add('fuLesson','爸爸教写福字','');exit='起身'
  }else if(isStudy()){
   add('page',id==='office'?'看看屏幕':'翻一页','');
   if(id==='office')add('library','全家看书','book');else add('office','一起办公','');
@@ -12007,6 +13299,14 @@ function outingActions(add){
  add('finish',exit,'')
 }
 function outingAction(id){
+ if(life.outing==='tea'&&['teaMoon','moonGaze','moonDetail','sliceMoon'].includes(id))return moonTeaAction(id);
+ if(moonTeaActive()&&life.tea.slicing)return;
+ if(life.outing==='fuLesson'){
+  if(id==='fuDetail'){life.fu.detail=!life.fu.detail;life.fu.hung=performance.now()-5200;life.angle=0;familyActions();draw();return}
+  if(id==='fuBack'){life.fuDoor=false;familyActions();interfaceState();draw();return}
+  return fuAction(id)
+ }
+ if(life.outing==='viewFireworks')return fireworkAction(id);
  if(life.outing==='deskRead')return turnDeskPage();
  if(life.outing==='viewSnow')return windowAction(id);
  if(life.outing==='fitting')return fittingAction(id);
@@ -12056,6 +13356,8 @@ function outingAction(id){
  familyActions();draw()
 }
 function outingHit(ray){
+ if(life.outing==='fuLesson'){if(!life.fuDoor)fuTap();return true}
+ if(life.outing==='viewFireworks'){doAction('spark');return true}
  if(life.outing==='boilDumplings'){if(life.dumplingsReady)doAction('toFeast');return true}
  if(life.outing==='viewSnow'){doAction('pointView');return true}
  if(life.outing==='fitting')return selectModel(ray);
@@ -12084,7 +13386,7 @@ function outingHit(ray){
   }else if(who)doAction(who==='dad'?'tell':'wish');
   else if(ray.ray.intersectsBox(new T.Box3(new V3(5.768,.145,8.3),new V3(6.872,2.13,9.311))))doAction(life.peeking?'sky':'peek');
   else doAction('tell')
- }else if(life.outing==='tea')doAction('sip');
+ }else if(life.outing==='tea')doAction(moonTeaActive()?'moonDetail':'sip');
  else if(isStudy())doAction('page');
  else if(life.outing==='coffee')doAction('latte');
  else if(life.outing==='sink')doAction('wash');
@@ -12252,8 +13554,8 @@ function recover(message,e){
  mode(true)
 }
 function draw(){
- if(raf||gallery||unavailable||!renderer||!cam)return;raf=requestAnimationFrame(t=>{
-  raf=0;if(gallery||unavailable)return;
+ if(raf||gallery||unavailable||!renderer||!cam||gomokuSession)return;raf=requestAnimationFrame(t=>{
+  raf=0;if(gallery||unavailable||gomokuSession)return;
   try{
  if(walking&&walkFrame)step(t);
   const w=viewWidth,h=viewHeight,aspect=w/h;if(!w||!h)return;
@@ -12268,7 +13570,11 @@ function draw(){
    const span=Math.max(current===1?17.1:19.9,(current===1?12.88:15.95)*aspect)/(zoom*2);
    cam.left=-span;cam.right=span;cam.top=span/aspect;cam.bottom=-span/aspect
   }
-  familyFrame();visibility();cam.updateProjectionMatrix();markPlan(w,h);renderer.render(scene,cam);
+  familyFrame();visibility();
+  // The desk lamp lies between the doorway portrait and the normal walk camera.
+  // Clip that foreground only while the family is posing at the front door.
+  if(cam===moveCamera)cam.near=life.fuDoor?.24+.504*life.fu.wide:.028;
+  cam.updateProjectionMatrix();markPlan(w,h);renderer.render(scene,cam);
   if(life.snapshot){familyPrint();if(life.outing==='fitting'||life.outing==='viewSnow')draw()}
   if(!ready&&!unavailable){
    if(renderer.getContext&&renderer.getContext().isContextLost())return recover('3D 显示已暂停，请重试。');
@@ -12387,7 +13693,7 @@ $('live').onclick=()=>mode(false);$('still').onclick=()=>mode(true);
 if(document.fullscreenEnabled)$('full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()};else $('full').hidden=true;
 window.addEventListener('resize',resize);
 window.addEventListener('keydown',e=>{
- if(life.writingWish||window.HomeJournal&&window.HomeJournal.blocked())return;
+ if(gomokuSession||life.writingWish||window.HomeJournal&&window.HomeJournal.blocked())return;
  if(onMoveKey(e)){e.preventDefault();return}
  if(gallery){if(e.key==='ArrowRight'||e.key==='ArrowLeft')switchTo((photo+(e.key==='ArrowRight'?1:-1)+photos.length)%photos.length);return}
  if(e.key==='='||e.key==='+')magnify(1.15);if(e.key==='-')magnify(.87);
