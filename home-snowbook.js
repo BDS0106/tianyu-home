@@ -3903,7 +3903,7 @@ function visibility(){
   const obscure=life.outing==='viewSnow'?layer==='telescope':onTerrace()?terraceMask.includes(layer):isStudy()?layer==='frames'||layer==='curtains7.97':life.outing==='soak'?layer==='bathCaddy':isPrep()&&layer==='frames';
   entry.object.visible=!obscure&&(!test||!hiddenBehindWall(box.min.x,box.min.z,box.max.x,box.max.z))
  }
- if(life.outing)return;
+ if(life.outing||life.morning&&life.rising&&!life.cuddling)return;
  const show=life.meal||life.bedtime||life.workshop||!test||!hiddenBehindWall(4.82,5.25,6.14,6.46);
  life.actors.dad.root.visible=life.actors.mom.root.visible=show
 }
@@ -4196,6 +4196,7 @@ function arrived(idx){
  life.facing=yaw+PI
 }
 const icons={
+ morning:'M2 18h20M4 21h16M6 15a6 6 0 0 1 12 0M12 2v3M3 6l2.5 2.5M21 6l-2.5 2.5M2 14h1M21 14h1',
  hug:'M20.8 5.8a5.51 5.51 0 0 0-7.8 0L12 6.9l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.4a5.5 5.5 0 0 0 0-7.8Z',
  dad:'M20 11a8 8 0 0 1-8 8H9l-5 2 1-5a8.1 8.1 0 1 1 15-5ZM9 11h.1m3 0h.1m3 0h.1',
  book:'M12 6C8 4 6 4 2 5v14c4-1 6-1 10 1 4-2 6-2 10-1V5c-4-1-6-1-10 1v14',
@@ -4219,19 +4220,27 @@ function familyActions(){
   if(w.stage===4)add('again','重拼','top');
   add('photo','合照','');add('finish','起身','stand')
  }else if(life.meal){
-  if(life.mealKind!=='dinner')specialMealButtons(add);
+  if(life.mealKind==='wrap')wrapButtons(add);
+  else if(life.mealKind!=='dinner')specialMealButtons(add);
   else if(life.menu){
    add('nextDish','下一道','');add('serve','爸爸给妈妈夹菜','hug');add('backTable','回餐桌','');add('finish','吃好了','stand')
   }else{
   add('serve','爸爸给妈妈夹菜','hug');add('menu','看看菜','');add('party','过生日','');add('eat','夹菜','hob');add('toast','碰杯','hug');add('photo','合照','');add('finish','吃好了','stand')
   }
  }else if(life.bedtime){
-  add('read','讲睡前故事','book');add('kiss','道晚安','hug');add('photo','合照','');add('finish','起床走走','stand')
+  if(life.morning){
+   add('kiss','再来个早安吻','morning');add('cuddle',life.cuddling?'再抱抱':'抱抱我','hug');
+   if(localReader())add('voice',life.readAloud?'关闭朗读':'朗读','');
+  }else{
+   add('read','讲睡前故事','book');add('kiss','道晚安','hug');add('morning','叫女儿起床')
+  }
+  add('photo','合照','');add('finish','起床走走','stand')
  }else{
  if(life.shot==='window')add('window','回到身边','');
  if(life.pose)add('stand',life.pose==='hug'?'下来走走':life.pose==='sit'?'起身走走':'起床');
  if(living){
   if(zone==='书桌区'||life.shot==='deskPhoto'){
+   add('deskRead','坐下看书','book');
    add('deskPhoto',life.shot==='deskPhoto'?'放回相框':'看相框','');
    add('ladder','爬书梯','')
   }
@@ -4243,7 +4252,8 @@ function familyActions(){
   add('dad','和爸爸说话');add('mom','和妈妈说话','dad')
   if(life.pose==='sit'||life.pose==='hug')add('photo','全家合照','')
  }else if(zone==='星空儿童房'){
-  add('diary','写日记','book');add('diaryLog','日记本','');
+  add('morning','叫女儿起床');
+  add('deskRead','坐下看书','book');add('diary','写日记','book');add('diaryLog','日记本','');
   add('rocket','一起拼火箭','');
   add('sleep','哄我睡觉','hug');
   if(!life.pose)add('kids','躺到小床上','bed');
@@ -4265,7 +4275,7 @@ function familyActions(){
   add('shower',life[rain]?'关淋浴':'开淋浴','');
   if(main)add('room','回主卧','bed')
  }
- else if(zone==='餐厅'){add('dinner','一起吃饭','hob');add('hotpot','吃火锅','hob');add('breakfast','吃早餐','');add('party','过生日','')}
+ else if(zone==='餐厅'){add('dinner','一起吃饭','hob');add('hotpot','吃火锅','hob');add('breakfast','吃早餐','');add('western','吃西餐','');add('wrap','过年包饺子','');add('party','过生日','')}
  else if(zone==='衣帽间'){
   add('fitting','全家换装','');add('panel',life.panel?'关衣柜':'开衣柜');add('top','旋转上层');add('bottom','旋转下层','top')
  }else if(zone==='厨房'){
@@ -4278,9 +4288,11 @@ function familyActions(){
  if(life.book)add('read','一起读绘本','book');
  }
  clearPanel(box);
+ box.classList.toggle('lunarMenu',life.mealKind==='wrap'||life.mealKind==='jiaozi'||life.outing==='boilDumplings');
  for(const [id,label,key] of a){
   let b=document.createElement('button');b.dataset.action=id;
   if(life.outing==='fitting')styleLook(b,id);
+  if(life.mealKind==='wrap')styleFillingButton(b,id);
   if(life.workshop&&life.rocket.action&&['launch','build','again'].includes(id))b.disabled=true;
   if(id.indexOf('guest_')===0)b.setAttribute('aria-pressed',String(id==='guest_'+life.birthday));
   if(icons[key])b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[key]+'"/></svg>';
@@ -4336,10 +4348,27 @@ function doAction(id){
   life.snapshot=true;draw();return
  }
  if(id==='party'&&life.meal)leaveScene();
+ if(life.outing==='deskRead'&&id==='read'){
+  life.observing=true;
+  openStory(()=>{life.observing=false;draw()});return
+ }
+ if(life.mealKind==='wrap'&&id!=='finish')return wrapAction(id);
+ if(life.outing==='boilDumplings'&&id==='toFeast'&&life.dumplingsReady)return familyCourse('jiaozi',6);
  if(outingModules[id])return visitOuting(id);
  if(life.outing&&id!=='finish'&&id!=='sky')return outingAction(id);
  if(id==='lid')return toggleLid();
- if(id==='dinner'||id==='breakfast'||id==='hotpot'||id==='sleep'||id==='rocket')return startScene(id);
+ if(id==='morning'){
+  if(life.bedtime)leaveScene();
+  return startScene(id)
+ }
+ if(life.morning){
+  if(id==='kiss')return wakeChild();
+  if(id==='cuddle')return morningHug(performance.now());
+  if(id==='voice'){
+   life.readAloud=!life.readAloud;morningLine(life.morningCue);familyActions();return
+  }
+ }
+ if(id==='dinner'||id==='western'||id==='wrap'||id==='breakfast'||id==='hotpot'||id==='sleep'||id==='rocket')return startScene(id);
  if(life.workshop&&id!=='finish')return rocketAction(id);
  if(life.meal&&id!=='finish')return tableAction(id);
  if(id==='kiss'){life.kissStart=performance.now();say('妈妈','晚安，我的小星星。爸爸妈妈各送你一个晚安吻。');draw();return}
@@ -4423,10 +4452,12 @@ function familyHit(ray){
   doAction(people.length?'photo':w.stage<4?'build':'launch');return true
  }
  if(life.meal&&life.menu){doAction('nextDish');return true}
+ if(life.mealKind==='wrap')return wrapTap(ray);
  if(life.meal||life.bedtime){
   const hits=ray.intersectObjects(Object.values(life.actors).map(a=>a.root),true);
   if(life.meal&&hits.length){
    let person=hits[0].object;while(person&&!person.userData.role)person=person.parent;
+   if(life.mealKind==='western'||life.mealKind==='jiaozi'){doAction('eat');return true}
    if(life.mealKind==='hotpot'){
     const role=person&&person.userData.role;
     doAction(role==='dad'?'shabu':'feedChild');return true
@@ -4434,6 +4465,7 @@ function familyHit(ray){
    if(life.mealKind==='breakfast'){doAction('soy');return true}
    if(person&&person.userData.role==='dad'){doAction('serve');return true}
   }
+  if(life.morning){if(hits.length)doAction('cuddle');return true}
   doAction(life.meal?(hits.length?'toast':'eat'):(hits.length?'kiss':'read'));return true
  }
  const zone=activeRoom;
@@ -4442,11 +4474,12 @@ function familyHit(ray){
   // From the sofa the parents can be directly in front of the photo.
   const touch=(from,to)=>ray.ray.intersectBox(new T.Box3(new V3(...from),new V3(...to)),new V3());
   const photo=touch([5.41,.78,6.60],[5.73,1.112,6.825]);
-  const point=photo||touch([6.915,.021,6.811],[7.224,2.488,7.309])||touch([7.023,1.81,6.161],[7.207,2.186,6.839]);
+  const chair=touch([5.316,.06,7.306],[5.791,.908,7.727]);
+  const point=photo||chair||touch([6.915,.021,6.811],[7.224,2.488,7.309])||touch([7.023,1.81,6.161],[7.207,2.186,6.839]);
   if(point){
    const first=ray.intersectObjects([life.actors.dad.root,life.actors.mom.root],true)[0];
    if(!first||first.distance>point.distanceTo(ray.ray.origin)){
-    doAction(photo?'deskPhoto':'ladder');return true
+    doAction(photo?'deskPhoto':chair?'deskRead':'ladder');return true
    }
   }
  }
@@ -4461,7 +4494,7 @@ function familyHit(ray){
  const boxes={
  '餐厅':[['dinner',5.31,.52,1.16,6.81,1.26,2]],
  '客厅':[['book',5.215,.431,4.716,5.52,.603,5.05],['sit',4.637,.25,5.585,6.66,1.03,6.445],['book',7.203,.3,4.071,7.565,2.462,7.581]],
- '星空儿童房':[['diary',1.034,.533,4.46,2.418,1.121,5.04],['diary',1.301,.341,5.076,1.726,.692,5.485],['kids',-.749,.15,4.49,.413,.959,6.502],['rocket',.855,.02,5.814,2.53,.223,7.234]],
+ '星空儿童房':[['diary',1.034,.533,4.46,2.418,1.121,5.04],['deskRead',1.293,.092,5.062,1.747,.791,5.50],['kids',-.749,.15,4.49,.413,.959,6.502],['rocket',.855,.02,5.814,2.53,.223,7.234]],
  '主卧':[['office',8.92,.7,8.62,10.62,1.08,9.2],['library',8.07,.1,6.83,8.94,1.12,7.70],['library',7.61,.2,6.43,8.05,2.25,8.28],['bed',9.29,.25,6.087,11.49,1.032,7.888]],
  '主卫':[['brush',9.025,.5,4.285,9.934,1.97,4.75],['lid',10.065,.02,4.30,10.53,.921,4.955],[life.water?'soak':'water',12.056,.04,4.29,14.144,.89,5.325],['shower',13.032,.1,6.48,14.21,2.31,7.38]],
  '公卫':[['brush',9.025,.5,2.985,9.934,1.97,3.45],['lid',10.065,.02,3,10.53,.921,3.655],['shower',13.032,.1,1.44,14.21,2.31,2.34]],
@@ -4665,14 +4698,11 @@ function familyFrame(){
 
 
 
-;// Local origin is at the top of the runner. All the porcelain and food share one draw call.
-function createFeast(T){
- const meal=new T.Group(),pi=Math.PI,tau=pi*2,cos=Math.cos,sin=Math.sin;
+;// Bake the stationary table and each movable bowl separately. One draw per batch.
+function feastBatch(T){
  const p=[],n=[],c=[],ix=[],paint=new Map(),mat=new T.Matrix4(),normal=new T.Matrix3();
  const v=new T.Vector3(),rot=new T.Quaternion(),e=new T.Euler(),offset=new T.Vector3(),scale=new T.Vector3();
- const porcelain='#fff6df',ink='#265e81',rim='#63adba',cream='#f4cb83';
  const oval=new T.SphereGeometry(1,10,7),small=new T.SphereGeometry(1,6,4),cube=new T.BoxGeometry();
- meal.name='一家人的晚餐';
  function tint(col){
   if(!paint.has(col))paint.set(col,new T.Color(col));return paint.get(col)
  }
@@ -4688,7 +4718,8 @@ function createFeast(T){
   for(let j of geo.index.array)ix.push(k+j)
  }
  // Each lathed strip has its own glazed band, from the underside inwards over the lip.
- function dish(x,z,w,d,y,h,deep,edge=ink){
+ function dish(x,z,w,d,y,h,deep,edge='#265e81'){
+  const porcelain='#fff6df',ink='#265e81',rim='#63adba',tau=2*Math.PI;
   const rows=deep?[[.44,0],[.44,.1],[.7,.29],[.94,.72],[.98,.84],[1,1],[.94,1],[.84,.69],[.71,.47],[.04,.47]]:
    [[.51,0],[.55,.15],[.86,.51],[1,.85],[.99,1],[.9,.91],[.88,.78],[.7,.45],[.01,.44]];
   const palette=deep?[ink,porcelain,porcelain,edge,porcelain,rim,porcelain,porcelain,porcelain]:
@@ -4697,7 +4728,7 @@ function createFeast(T){
   for(let j=1;j<rows.length;j++){
    const a=rows[j-1],b=rows[j],rgb=tint(palette[j-1]),k=p.length/3;
    for(let i=0;i<count;i++){
-    const t=tau*i/count,u=cos(t),l=sin(t);
+    const t=tau*i/count,u=Math.cos(t),l=Math.sin(t);
     v.set((b[1]-a[1])*h*u/w,a[0]-b[0],(b[1]-a[1])*h*l/d).normalize();
     for(const row of [a,b]){
      p.push(x+w*u*row[0],y+h*row[1],z+d*l*row[0]);
@@ -4708,17 +4739,76 @@ function createFeast(T){
    }
   }
  }
- function rice(x,z){
-  dish(x,z,.086,.086,-.0035,.017,false);
-  dish(x,z,.062,.062,.004,.062,true);
-  part(oval,'#fff9e2',x,.064,z,.06,.026,.06);
-  for(let j=0;j<27;j++){
-   const a=j*2.4,q=Math.sqrt(j/29);
-   part(small,j%3?'#fffbed':'#f7eaca',x+.054*q*cos(a),.064+.026*Math.sqrt(1-.81*q*q),z+.054*q*sin(a),.006,.0024,.0031,2*a)
-  }
-  for(let j=0;j<4;j++)part(small,'#466f45',x+.005*cos(j*1.6),.092,z+.005*sin(j*1.6),.004,.001,.002,j)
+ function mesh(){
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('normal',new T.Float32BufferAttribute(n,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(c,3));
+  g.setIndex(ix);g.computeBoundingSphere();
+  const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.64}));
+  m.receiveShadow=true;return m
  }
- rice(-.342,-.265);rice(.342,-.265);rice(.342,.265);
+ return {part,mesh,oval,small,cube,dish}
+}
+// The origin is the centre of the foot. Keep the rim level as the hand moves.
+function handBowl(role,kind){
+ const {part,mesh,oval,small}=feastBatch(T),{sin,cos}=Math;
+ const glaze=role==='dad'?'#2b678b':role==='mom'?'#c07938':'#e36269';
+ const accent=role==='dad'?'#74c5c5':role==='mom'?'#f4bc5b':'#ffa69b';
+ const china='#fff8e9';
+ // A short foot, round belly, two painted bands and a rolled lip.
+ let last=[0,.002];
+ function profile(c,...rows){
+  const points=[last,...rows].map(pt=>new T.Vector2(...pt));
+  part(new T.LatheGeometry(points,32),c,0,0,0,1,1,1);
+  last=rows[rows.length-1]
+ }
+ profile(china,[.026,.002],[.028,0],[.033,0]);
+ profile(glaze,[.033,.006],[.036,.008]);
+ profile(china,[.046,.014],[.054,.021],[.060,.029],[.064,.037]);
+ profile(accent,[.065,.040]);
+ profile(china,[.067,.046]);
+ profile(glaze,[.069,.055]);
+ profile(china,[.070,.063]);
+ profile(accent,[.071,.066],[.071,.068],[.070,.069]);
+ profile(china,[.067,.069],[.066,.068],[.065,.063],[.063,.053],[.057,.040],[.051,.030],[.032,.016],[0,.016]);
+ if(kind==='breakfast'){
+  part(oval,'#dea04b',0,.059,0,.064,.006,.064);
+  // Nest of fine noodles with scallions and a halved cherry tomato.
+  for(let j=0;j<5;j++){
+   const path=[];
+   for(let i=0;i<=18;i++){
+    const a=.36*i+j,r=.005+.01*j+.003*sin(4*a+j);
+    path.push(new T.Vector3(r*cos(a),.071-.0015*j+.003*sin(3*a+j),r*sin(a)))
+   }
+   part(new T.TubeGeometry(new T.CatmullRomCurve3(path),24,.0029,5,false),j%2?'#ffca64':'#ffe3a0',0,0,0,1,1,1)
+  }
+  part(oval,'#f13e25',-.026,.070,.018,.019,.013,.017);
+  part(small,'#ffc092',-.032,.082,.019,.005,.001,.002);
+  const onion=new T.TorusGeometry(.005,.0018,4,8).rotateX(Math.PI/2);
+  for(let i=0;i<6;i++)part(onion,i%2?'#4e9731':'#7ebb37',.027+.015*sin(i*2.4),.073,.03*cos(i*2.4),1,1,.76,i,.25)
+ }else if(kind==='jiaozi'){
+  part(oval,'#f5ca86',0,.042,0,.061,.006,.061);
+ }else{
+  const h=kind==='hotpot'?.009:.019;
+  part(oval,'#fffae6',0,.061,0,.065,h,.065);
+  for(let j=0;j<26;j++){
+   const a=j*2.4,q=Math.sqrt(j/27),y=.061+h*Math.sqrt(1-.81*q*q);
+   part(small,j%3?'#fffdf2':'#f6e7c6',.058*q*cos(a),y,.058*q*sin(a),.006,.003,.0031,2*a)
+  }
+  for(let j=0;j<4;j++)part(small,'#50803e',.008*cos(j*1.6),.063+h,.008*sin(j*1.6),.004,.001,.002,j)
+ }
+ const bowl=mesh();
+ bowl.name=role+'-'+kind+'-bowl';
+ return bowl
+}
+function createFeast(T){
+ const meal=new T.Group(),pi=Math.PI,tau=pi*2,cos=Math.cos,sin=Math.sin;
+ const {part,mesh,oval,small,cube,dish}=feastBatch(T);
+ meal.name='一家人的晚餐';
+ // The separate hand bowls return to these saucers between bites and toasts.
+ for(const [x,z,edge] of [[-.342,-.265,'#265e81'],[.342,-.265,'#c07938'],[.342,.265,'#e36269']])
+  dish(x,z,.086,.086,-.002,.018,false,edge);
  // Steamed sea bass on a long platter with ginger, chives, soy sauce and red pepper.
  const fx=-.127;
  dish(fx,0,.229,.113,0,.031,false);
@@ -4799,25 +4889,21 @@ function createFeast(T){
    part(small,'#ffb48b',u-.004,y+.05,l+.006,.005,.002,.003)
   }
  }
- const g=new T.BufferGeometry();
- g.setAttribute('position',new T.Float32BufferAttribute(p,3));
- g.setAttribute('normal',new T.Float32BufferAttribute(n,3));
- g.setAttribute('color',new T.Float32BufferAttribute(c,3));
- g.setIndex(ix);g.computeBoundingSphere();
- const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.64}));
- m.receiveShadow=true;meal.add(m);return meal
+ meal.add(mesh());return meal
 }
 
-;// Only allocate the tableware on the first visit to dinner. The props are
-// attached to the current wrists, even after a change into the autumn outfit.
+;// Each meal owns its tableware so no props stay on a wrist after leaving.
 const seats={dad:[5.718,.485,.946,.08],mom:[6.402,.485,.946,-.22],girl:[6.402,.596,2.173,-2.74]};
 function prepareMeal(kind){
- const breakfast=kind==='breakfast',pot=kind==='hotpot';
- const setting=pot?makeHotpotTable():breakfast?makeBreakfastTable():{group:createFeast(T),dishes:mealDishes};
+ const breakfast=kind==='breakfast',pot=kind==='hotpot',wrapped=kind==='jiaozi',fold=kind==='wrap',western=kind==='western';
+ const setting=western?makeWesternTable():wrapped||fold?makeDumplingTable(life.flavors,fold):pot?makeHotpotTable():breakfast?makeBreakfastTable():{group:createFeast(T),dishes:mealDishes};
  const table=setting.group;
  table.position.set(6.06,.784,1.58);scene.add(table);
  const extra=new T.Mesh(new T.CylinderGeometry(.19,.193,.11,32),new T.MeshLambertMaterial({color:'#de8768'}));
  extra.position.set(.342,-.244,.592);table.add(extra);
+ if(fold||wrapped)decorateNewYear(table);
+ if(fold)return prepareWrapping(table);
+ if(western)return westernPlaces(table,setting.dishes);
  const place={};
  const modelPart=(group,shape,col,x,y,z)=>{
   const m=new T.Mesh(shape,new T.MeshLambertMaterial({color:col}));m.position.set(x,y,z);group.add(m);return m
@@ -4828,7 +4914,8 @@ function prepareMeal(kind){
   modelPart(cup,new T.CylinderGeometry(.042,.033,.097,20),hue,0,0,0);
   modelPart(cup,new T.CylinderGeometry(.039,.039,.003,20),breakfast?'#fff1c9':pot?'#d6934b':'#ffb443',0,.049,0);
   modelPart(cup,new T.TorusGeometry(.041,.0026,6,20),'#fff3df',0,.049,0).rotation.x=PI/2;
-  cup.position.set(-.034,.004,.09);
+  cup.scale.setScalar(kid?.804:role==='mom'?.949:1);
+  const bowl=handBowl(role,kind);
   // The fine tips meet at y=0, with only a short tail behind the grip.
   for(const side of [-1,1]){
    const rod=modelPart(sticks,new T.CylinderGeometry(.0054,.0033,.248,9),'#603327',side*.009,.124,0);
@@ -4836,17 +4923,19 @@ function prepareMeal(kind){
    const band=modelPart(sticks,new T.CylinderGeometry(.0059,.0059,.009,9),'#f0b864',side*.013,.225,0);
    band.rotation.z=rod.rotation.z
   }
-  const bite=modelPart(sticks,new T.SphereGeometry(.021,10,7),breakfast?'#e84136':kid?'#ffc64f':'#ffecc7',0,0,0);
-  bite.scale.set(1,.8,.75);
+  if(wrapped)fillDumplingBowl(bowl,role);
+  const bite=wrapped?jiaozi(life.flavors[role],true):modelPart(sticks,new T.SphereGeometry(.021,10,7),breakfast?'#e84136':kid?'#ffc64f':'#ffecc7',0,0,0);
+  if(wrapped){bite.position.y=-.013;sticks.add(bite)}
+  else bite.scale.set(1,.8,.75);
   sticks.scale.setScalar(kid?.735:role==='mom'?.947:1);
-  table.add(sticks);
-  place[role]={cup,sticks,bite}
+  table.add(sticks,cup,bowl);
+  place[role]={cup,bowl,sticks,bite,swap:0}
  }
- return {table,place,dishes:setting.dishes,animate:setting.animate,share:pot?potUtensils(table):breakfast?null:servingSet(table)}
+ return {table,place,dishes:setting.dishes,animate:setting.animate,share:pot?potUtensils(table):kind==='dinner'?servingSet(table):null}
 }
 function startScene(id){
  clearSofaKiss();
- life.meal=['hotpot','breakfast','dinner'].includes(id);life.mealKind=life.meal?id:null;life.bedtime=id==='sleep';life.workshop=id==='rocket';
+ life.meal=['hotpot','breakfast','dinner','western','wrap','jiaozi'].includes(id);life.mealKind=life.meal?id:null;life.morning=id==='morning';life.bedtime=id==='sleep'||life.morning;life.workshop=id==='rocket';
  life.savedView=[life.follow,fov];life.follow=true;fov=89;life.pose='';life.shot=null;
  life.book=false;delete life.tracks.book;life.wave={};life.transition=null;life.reachStart=null;
  body.classList.add('gathering');
@@ -4860,13 +4949,22 @@ function startScene(id){
   say('女儿',w.stage===4?'星星号准备好了，一起倒数吧！':'爸爸妈妈，我们在地毯上拼一枚火箭吧！')
  }else if(life.meal){
   if(!life.meals)life.meals={};
-  life.supper=life.meals[id]||(life.meals[id]=prepareMeal(id));
+  if(id==='wrap'||id==='jiaozi'){
+   if(!life.flavors)life.flavors={dad:'鲅鱼',mom:'虾仁',girl:'玉米猪肉'};
+   life.flavorFor='';life.foldStage=0;life.serving=null;
+   refreshDumplingTable(id)
+  }else life.supper=life.meals[id]||(life.meals[id]=prepareMeal(id));
   life.mealClock=night;
   if(id==='breakfast')night=false;
   life.supper.table.visible=true;
-  for(const [role,{cup}] of Object.entries(life.supper.place))life.actors[role].limbs[1].hand.add(cup);
   life.menu=false;life.menuIndex=0;life.servings=0;life.diningAngle=-.557;life.diningHeight=id==='dinner'?1.61:1.778;
-  if(id==='hotpot'){
+  if(id==='wrap'){
+   say('妈妈','过年啦！点名字选好馅儿，咱们一起包饺子。')
+  }else if(id==='jiaozi'){
+   toastOrBite('eat');say('爸爸','热腾腾的饺子来啦！新年快乐！')
+  }else if(id==='western'){
+   life.serving=null;say('妈妈','牛排和意面做好啦，今天我们在家吃西餐。')
+  }else if(id==='hotpot'){
    life.supper.share.delivered={};life.serving=null;
    say('妈妈','锅开啦！这边是番茄汤，那边是菌菇汤。')
   }else{
@@ -4875,22 +4973,29 @@ function startScene(id){
    say('妈妈',id==='breakfast'?'早呀，豆浆刚好温了，来吃早餐吧！':'开饭啦！今天有油焖大虾和可乐鸡翅。')
   }
  }else{
-  life.kissStart=-10000;life.sleepStart=performance.now();life.stars=true;night=true;
+  if(life.morning)life.beforeMorning=[night,life.stars];
+  life.kissStart=-10000;life.sleepStart=performance.now();life.stars=night=!life.morning;
   if(!life.quilt){life.quilt=makeQuilt();scene.add(life.quilt)}
   life.quilt.visible=true;
-  say('爸爸','从前，有一颗小星星在找回家的路……')
+  if(life.morning)wakeChild();
+  else say('爸爸','从前，有一颗小星星在找回家的路……')
  }
  lights();interfaceState();familyActions();draw()
 }
 function leaveScene(){
  clearSofaKiss();
  if(!life.meal&&!life.bedtime&&!life.workshop&&!life.outing)return;
+ clearTimeout(life.courseTimer);life.courseTimer=null;
  if(life.outing)endOuting();
  if(life.meal){
   if(life.mealKind==='breakfast')night=life.mealClock;
+  life.flavorFor='';life.foldStage=0;
   life.mealKind=null;clearTimeout(life.boilTimer);life.boilTimer=0;
   life.menu=false;life.supper.table.visible=false;
-  for(const {cup} of Object.values(life.supper.place))cup.removeFromParent()
+ }
+ if(life.morning){
+  stopNarration();[night,life.stars]=life.beforeMorning;
+  life.morning=life.cuddling=false;life.beforeMorning=null
  }
  if(life.quilt)life.quilt.visible=false;
  if(life.rocket){life.rocket.group.visible=false;life.rocket.action=null}
@@ -4903,7 +5008,9 @@ function leaveScene(){
 }
 function toastOrBite(id){
  life.serving={id,since:performance.now()};
- if(id==='soy')say('女儿','咕噜咕噜，我喝出小胡子了！');
+ if(life.mealKind==='western')westernLine(id);
+ else if(life.mealKind==='jiaozi')dumplingLine(id);
+ else if(id==='soy')say('女儿','咕噜咕噜，我喝出小胡子了！');
  else if(id==='toast')say('女儿','干杯！明天也要一起吃饭哦。');
  else{
   const lines=life.mealKind==='hotpot'?[['女儿','我的小碗也要来一颗鱼丸！'],['妈妈','慢慢吃，汤还热呢。']]:life.mealKind==='breakfast'?[['爸爸','三明治切成两座小山了。'],['女儿','我的卷饼里有彩虹！'],['妈妈','一口油条，一口豆浆。'],['女儿','这根面条有好长好长！']]:[['爸爸','第一口，尝尝鲜。'],['女儿','我还想再吃一块可乐鸡翅！'],['妈妈','尝一口玉米汤，甜甜的。'],['爸爸','小航天员，再来一朵西兰花？']];
@@ -4938,55 +5045,123 @@ function holdChopsticks(role,tip,back){
  sticks.quaternion.setFromUnitVectors(new V3(0,1,0),toward.normalize())
 }
 function passFood(role,point,take,release,back){
- const {sticks,cup}=life.supper.place[role],reach=take-release;
+ const {sticks}=life.supper.place[role],reach=take-release;
  const rest=sticks.position.clone(),tip=rest.clone().lerp(point,take).lerp(rest,release);
  tip.y+=.069*(Math.sin(PI*take)+Math.sin(PI*release));
  const axis=new V3(0,1,0).applyQuaternion(sticks.quaternion);
  holdChopsticks(role,tip,axis.lerp(back.normalize(),reach));
- cup.visible=reach<.015
+ const bowl=life.supper.place[role].bowl;
+ // Keep the free side clear of the serving arm and the other diner's bowl.
+ bowl.position.lerp(role==='dad'?new V3(-.08,.089,-.426):new V3(.48,.094,-.383),reach)
+}
+// The same bowl travels from the left palm to its saucer. The cup stays on
+// the table until the hand has moved over to it, and returns before the bowl rises.
+const placeSettings={
+ dad: {hold:[-.253,.135,-.359],cup:[-.225,.355],toast:[.141,.244,.062],lean:[.45,.14,-.11,.05,.088]},
+ mom: {hold:[.364,.117,-.343],cup:[.498,.312],toast:[.224,.244,.062],lean:[.46,-.04,.06,-.026,.081]},
+ girl:{hold:[.224,.092,.385],cup:[.144,.355],toast:[.183,.239,.126],lean:[.382,.105,0,0,.125]}
+};
+function setTableware(role,action,ms,i,eat){
+ const actor=life.actors[role],kid=role==='girl',setting=life.supper.place[role];
+ const {cup,bowl}=setting,{hold,cup:park,toast,lean}=placeSettings[role];
+ const soy=action==='soy',drink=soy||action==='toast';
+ const t=drink?ms-(soy?i*95:0):0;
+ const beat=(a,b,c,d)=>mealRamp(t,a,b)-mealRamp(t,c,d);
+ const down=beat(0,450,2280,2720),swap=beat(450,780,1950,2280),up=beat(780,1220,1510,1950);
+ setting.swap=swap;setting.cheer=soy?0:up;
+ const sign=kid?1:-1;
+ bowl.position.set(...hold);
+ bowl.position.y+=eat*(kid?.012:.024);
+ bowl.position.lerp(new V3(role==='dad'?-.342:.342,.006,sign*.265),down);
+ cup.position.set(park[0],.049*cup.scale.x-.003,sign*park[1]);
+ cup.rotation.set(0,0,0);
+ if(kid&&down&&(soy||!up))reachAtTable(actor,.09*down,0,0,0);
+ if(!up)return;
+ if(soy){
+  const head=actor.root.getObjectByName('head');
+  head.rotation.x-=.126*up;head.rotation.y*=1-up;
+  const lip=life.supper.table.worldToLocal(head.localToWorld(new V3(0,.039,.104)));
+  cup.rotation.set(-.54*up,actor.root.rotation.y,0,'YXZ');
+  const rim=new V3(0,.049,-.041).multiplyScalar(cup.scale.x).applyEuler(cup.rotation);
+  cup.position.lerp(lip.sub(rim),up)
+ }else{
+  const [pitch,yaw,roll,x,z]=lean;
+  reachAtTable(actor,pitch*up+(kid?.09*(1-up):0),yaw*up,roll*up,0,x*up,z*up);
+  cup.position.lerp(new V3(...toast),up)
+ }
+ cup.position.y+=.069*Math.sin(PI*up)
+}
+function supportLeft(role){
+ const actor=life.actors[role],{hand}=actor.limbs[1],spine=hand.parent;
+ const {bowl,cup,swap}=life.supper.place[role],angle=actor.root.rotation.y;
+ const offset=(x,y,z)=>new V3(x,y,z).applyAxisAngle(new V3(0,1,0),angle);
+ const support=bowl.position.clone().add(offset((role==='girl'?.051:.063),.018+.021*lim(1-bowl.position.y/.085,0,1),-.018));
+ const grasp=cup.position.clone().add(offset(.059*cup.scale.x,0,-.014));
+ const palm=support.lerp(grasp,swap);
+ palm.y+=.088*Math.sin(PI*swap);
+ // Keep the palm on the china even when the right shoulder turns to serve.
+ const angles=[-.158-spine.rotation.x,(role==='girl'?-.52:-.82)-spine.rotation.y,-.22-spine.rotation.z];
+ const grip=new V3(0,0,.071).applyEuler(new T.Euler(...angles,'YXZ'));
+ spine.localToWorld(grip).sub(spine.localToWorld(new V3()));
+ const wrist=life.supper.table.localToWorld(palm).sub(grip);
+ watchArm(actor,1,wrist,new V3(.78,-.9,-.47),angles)
 }
 function takeBite(role,u){
- const actor=life.actors[role],{bite}=life.supper.place[role];
+ const actor=life.actors[role],{bite,bowl}=life.supper.place[role];
  const kid=role==='girl',x=role==='dad'?-.342:.342,breakfast=life.mealKind==='breakfast';
- const rest=new V3(x+(kid?.013:-.036),kid?.128:.153,kid?.284:-.28);
+ const rest=new V3(x+(kid?.013:-.036),kid?.161:.184,kid?.284:-.28);
+ const cheer=life.supper.place[role].cheer;
  const tip=rest.clone(),back=new V3(-.67,.445,-.69);
+ if(cheer){
+  tip.z+=(kid?-.145:.155)*cheer;
+  if(role==='mom')tip.x+=.047*cheer;
+  tip.y+=.047*cheer;
+  back.lerp(kid?new V3(-.82,.145,-.73):new V3(-.976,.18,-.31),cheer)
+ }
  if(u>0&&u<1){
   const pick=mealRamp(u,0,.19),raise=mealRamp(u,.21,.53),lower=mealRamp(u,.63,1);
   const lips=actor.root.getObjectByName('head').localToWorld(new V3(0,.039,.106));
-  const food=new V3(x-(breakfast?.02:.004),breakfast?.044:.084,kid?.265:-.265);
+  const food=bowl.position.clone().add(new V3(breakfast?-.026:-.012,life.mealKind==='hotpot'?.074:.083,breakfast?.018:0));
   tip.lerp(food,pick).lerp(life.supper.table.worldToLocal(lips),raise).lerp(rest,lower);
   tip.z+=(kid?-.042:.072)*(Math.sin(PI*raise)+Math.sin(PI*lower));
-  back.lerp(new V3(-.99,-.055,.285),raise-lower)
+  back.lerp(new V3(-.93,.42,-.365),pick-lower).lerp(new V3(-.99,-.055,.285),raise-lower)
  }
  bite.visible=u>=.19&&u<.545;
+ if(life.mealKind==='jiaozi')bowl.userData.piece.visible=!(u>=.19&&u<.87);
  holdChopsticks(role,tip,back.applyAxisAngle(new V3(0,1,0),seats[role][3]))
 }
 function poseDinner(t){
  life.shadow.visible=false;
+ if(life.mealKind==='wrap')return poseWrapping(t);
+ if(life.mealKind==='western')return poseWestern(t);
  const action=life.serving,ms=action?t-action.since:0,cheers=action&&action.id==='toast';
  let i=0;
  for(const [role,seat] of Object.entries(seats)){
   const {root,pose}=life.actors[role],{sticks}=life.supper.place[role];
   root.visible=true;root.position.set(...seat);root.rotation.y=seat[3];
-  sticks.visible=life.supper.place[role].cup.visible=true;
+  sticks.visible=true;
   const u=!action||!['eat','toast'].includes(action.id)?0:lim((ms-(cheers?0:i*225))/(cheers?2270:1810),0,1);
   const a=Math.min(1,Math.sin(u*PI)*1.08),rise=a*a*(3-2*a);
-  const eat=cheers?0:rise,toast=cheers?rise:0;
-  pose({sit:1,meal:true,time:ms*.001+i*.43,eat,toast,still:!action||ms>2200});
+  const eat=cheers?0:rise;
+  pose({sit:1,meal:true,time:ms*.001+i*.43,eat,still:!action||ms>2200});
+  setTableware(role,action&&action.id,ms,i,eat);
   takeBite(role,cheers?0:u);
   i++
  }
+ let sharing=false;
  if(life.mealKind==='hotpot'){
   life.supper.animate(t);
   if(!life.boilTimer&&!life.observing)life.boilTimer=setTimeout(()=>{life.boilTimer=0;if(life.mealKind==='hotpot')draw()},43);
-  if(serveHotpot(ms))return
- }else if(life.mealKind==='breakfast'){
-  if(action&&action.id==='soy')sipSoy(ms)
- }else poseSharing(t);
- if(action&&ms<(action.id==='serve'?5200:2400))draw();else if(action){life.serving=null;draw()}
+  sharing=serveHotpot(ms)
+ }else if(life.mealKind==='dinner')poseSharing(t);
+ for(const role of Object.keys(seats))supportLeft(role);
+ if(sharing)return;
+ if(action&&ms<(action.id==='serve'?5200:action.id==='soy'||cheers?2980:2400))draw();else if(action){life.serving=null;draw()}
 }
 function dinnerCamera(){
  if(life.menu)return mealCloseup();
+ if(life.mealKind==='wrap'&&wrapCamera())return;
+ if(life.mealKind==='western'&&westernCamera())return;
  if(life.mealKind==='hotpot'&&potCamera())return;
  const a=life.diningAngle;
  cam.position.set(6.048+Math.sin(a)*1.91,life.diningHeight,1.596+Math.cos(a)*1.91);
@@ -4997,7 +5172,7 @@ function dinnerCamera(){
  cam.fov=lim(2*Math.atan(Math.tan(30*rad)/lim(cam.aspect,.515,1.81-.424*k))/rad*(fov/89),24,112)
 }
 
-;// Local y=0 is the table runner. The three bowls match the dinner seats.
+;// Local y=0 is the table runner. Three low saucers leave clearance for the moving bowls.
 function makeHotpotTable(){
  const group=new T.Group(),pi=Math.PI,tau=2*pi,{sin,cos}=Math;
  group.name='一家人的鸳鸯火锅';
@@ -5055,14 +5230,7 @@ function makeHotpotTable(){
   lathe(x,z,w,d,[[.54,-.002],[.58,.003,blue],[1,.024,white],[1,.028,blue],[.945,.028,rim],[.92,.026,white],[.89,.024,gold],[.7,.012,white],[.001,.012,white]])
  }
  for(const [x,z,edge] of [[-.342,-.265,blue],[.342,-.265,'#c77d38'],[.342,.265,'#da6970']]){
-  if(z<0){
-  lathe(x,z,.071,.071,[[.48,-.003],[.47,.006,edge],[.66,.015,white],[.94,.044,white],[1,.061,edge],[1,.069,white],[.96,.071,gold],[.934,.069,edge],[.85,.044,white],[.5,.014,white],[.001,.014,white]]);
-  oval(white,x,.049,z,.061,.016,.061);
-  for(let i=0;i<16;i++){
-   const d=Math.sqrt(i/16);
-   oval(i%3?'#fff4cc':'#fffbed',x+.05*d*cos(i*2.4),.064-.005*d*d,z+.051*d*sin(i*2.4),.006,.0025,.003,i)
-  }
-  }
+  lathe(x,z,.083,.083,[[.51,-.002],[.56,.002,white],[.98,.014,white],[1,.018,edge],[.93,.018,white],[.90,.016,gold],[.68,.006,white],[0,.006,white]],24);
   const u=x<0?-.193:.193,spicy=x<0;
   lathe(u,z,.054,.054,[[.57,-.003],[.99,.021,white],[1,.026,blue],[.936,.026,white],[.913,.02,rim],[.05,.018,white]],22);
   add(cylinder,spicy?'#922e19':'#cb823f',u,.019,z,.049,.004,.049);
@@ -5282,7 +5450,7 @@ function makeBreakfastTable(){
  }
  // Cream porcelain with a celadon rim and a narrow amber stripe.
  function platter(x,z,w,d,tint=blue){
-  frame(x,Math.abs(z)>.18?-.003:0,z);
+  frame(x,Math.abs(z)>.18?-.004:0,z);
   lathe(white,[[0,0],[.49,0],[.68,.002],[.94,.012],[1,.019],[.99,.022],[.94,.021],[.81,.014],[.64,.01],[0,.01]],0,0,0,w,1,d);
   part(ring,tint,0,.02,0,w*.972,d*.972,.066,pi/2);
   lathe(gold,[[.836,.0158],[.855,.0168]],0,0,0,w,1,d)
@@ -5400,16 +5568,9 @@ function makeBreakfastTable(){
   if(j%3)part(ring,'#478833',x,.099,z,.006,.005,.031,pi/2,.32*j);
   else part(cube,'#fe6b19',x,.096,z,.013,.009,.009,0,a)
  }
- // Colour-coded fruit saucers at each seat.
- for(const [x,z,glaze] of [[-.342,-.265,blue],[.342,-.265,gold],[.342,.265,'#ed8175']]){
+ // Leave the individual saucers clear for the noodle bowls.
+ for(const [x,z,glaze] of [[-.342,-.265,blue],[.342,-.265,gold],[.342,.265,'#ed8175']])
   platter(x,z,.084,.081,glaze);
-  frame(x,-.003,z);
-  for(let j=0;j<2;j++){
-   oval('#ec3932',-.02,.032,-.02+j*.038,.017,.021,.017);
-   oval('#5d9d3b',-.02,.052,-.02+j*.038,.017,.003,.008,0,j)
-  }
-  for(let j=0;j<4;j++)oval('#444b7a',.021+.011*sin(j*4),.023,.028*cos(j*4),.011)
- }
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  geometry.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
@@ -5425,39 +5586,21 @@ function specialMealButtons(add){
  if(life.menu){
   add('nextDish','下一道','');add('backTable','回餐桌','');add('finish','吃好了','stand');return
  }
- if(life.mealKind==='hotpot'){
+ if(life.mealKind==='western'){
+  add('cutSteak','切牛排','');add('twirl','卷意面','');add('menu','看看西餐','')
+ }else if(life.mealKind==='jiaozi'){
+  add('menu','看看饺子','');add('rewrap','再包一轮','')
+ }else if(life.mealKind==='hotpot'){
   add('shabu','爸爸给妈妈涮肉','hug');add('feedChild','爸妈给女儿夹菜','')
- }else add('soy','喝豆浆','');
- add('menu',life.mealKind==='breakfast'?'看看早餐':'看看锅和配菜','');
+  add('menu','看看锅和配菜','')
+ }else{add('soy','喝豆浆','');add('menu','看看早餐','')}
  add('eat','尝一口','');add('toast','碰杯','hug');add('photo','合照','');add('finish','吃好了','stand')
 }
 function mealRamp(t,a,b){
  const v=lim((t-a)/(b-a),0,1);
  return v*v*(3-2*v)
 }
-function sipSoy(ms){
- let offset=0;
- for(const [role,actor] of Object.entries(life.actors)){
-  const t=ms-offset;offset+=140;
-  const u=mealRamp(t,0,710)-mealRamp(t,1190,1950);
-  const {cup}=life.supper.place[role],hand=actor.limbs[1].hand;
-  const head=actor.root.getObjectByName('head');
-  head.rotation.x-=.206*u;head.rotation.y*=1-u;
-  const lip=head.localToWorld(new V3(0,.039,.099));
-  // Bring the near rim to the mouth and tip the cup with the wrist.
-  const target=hand.parent.worldToLocal(lip).sub(new V3(-.034,.053,.049).applyEuler(new T.Euler(-.44,-.21,0,'YXZ')));
-  const wrist=hand.parent.localToWorld(hand.position.clone().lerp(target,u));
-  watchArm(actor,1,wrist,new V3(.76,-.94,-.4),[-.44*u,-.43+.22*u,0]);
-  cup.visible=true
- }
-}
 function potUtensils(table){
- const bowl=dessertMesh(({disk,oval})=>{
-  disk('#fff9e7',0,.032,0,.069,.054,.036);
-  disk('#ce675e',0,.054,0,.071,.012);
-  disk('#ffe6b0',0,.061,0,.071,.005);
-  oval('#fff9e7',0,.058,0,.066,.012,.066)
- });
  const raw=dessertMesh(({oval,stick})=>{
   for(let j=0;j<6;j++){
    const x=(j-2.5)*.012;
@@ -5478,8 +5621,8 @@ function potUtensils(table){
   oval('#ffdb9c',0,0,0,.024);
   for(let i=0;i<3;i++)oval('#dd9146',-.009+i*.009,.022,0,.002,.002,.006)
  });
- table.add(bowl,raw,beef,bok,ball);
- return {bowl,raw,beef,bok,ball,delivered:{}}
+ table.add(raw,beef,bok,ball);
+ return {raw,beef,bok,ball,delivered:{}}
 }
 function beginSharing(id){
  const p=life.supper.share;
@@ -5500,12 +5643,13 @@ function potCamera(){
  return true
 }
 function serveHotpot(ms){
- const a=life.serving,p=life.supper.share,{bowl,raw,beef,bok,ball,delivered}=p;
+ const a=life.serving,p=life.supper.share,{raw,beef,bok,ball,delivered}=p;
+ const {girl:{bowl},mom:{bowl:mother}}=life.supper.place;
  const active=a&&(a.id==='shabu'||a.id==='feedChild'),meat=active&&a.id==='shabu';
  const W=(x,y,z)=>new V3(x,y,z);
- bowl.position.set(.342,0,.265);raw.visible=false;
+ raw.visible=false;
  const restFood=()=>{
-  beef.visible=!!delivered.beef;beef.position.set(.342,.083,-.265);beef.rotation.set(0,.44,0);
+  beef.visible=!!delivered.beef;beef.position.copy(mother.position).add(W(0,.083,0));beef.rotation.set(0,.44,0);
   bok.visible=!!delivered.bok;bok.position.copy(bowl.position).add(W(-.023,.078,.004));
   ball.visible=!!delivered.ball;ball.position.copy(bowl.position).add(W(.023,.09,-.005))
  };
@@ -5531,7 +5675,8 @@ function serveHotpot(ms){
  if(meat){
   const pickup=W(-.31,.074,-.084),cook=phase(1160,2370),swirl=phase(2310,3770);
   const dip=W(-.026+.044*Math.sin(4*PI*swirl),.149+.018*Math.sin(6*PI*swirl),-.102+.011*Math.sin(5*PI*swirl));
-  point=pickup.clone().lerp(dip,cook).lerp(W(.342,.083,-.265),carry);
+  mother.position.lerp(W(.263,.108,-.273),lean);
+  point=pickup.clone().lerp(dip,cook).lerp(mother.position.clone().add(W(0,.083,0)),carry);
   point.y+=.156*Math.sin(PI*cook)+.161*Math.sin(PI*carry);
   raw.visible=ms<3150;raw.position.copy(point);
   raw.rotation.z=1.03*Math.sin(PI*cook);
@@ -5543,15 +5688,10 @@ function serveHotpot(ms){
   note(2,4800,'妈妈','刚刚好，谢谢你。下一筷给宝贝！')
  }else{
   const offer=reach(260,1340)-reach(7210,8400);
-  const little=life.supper.place.girl;
-  little.sticks.visible=little.cup.visible=false;
   bowl.position.lerp(W(.181,.169,.216),offer);
-  bowl.position.y+=.035*Math.sin(PI*offer);
-  reachAtTable(girl,.137+.076*offer,0,0,(momTurn?-.16:.24)*lean,0,.012+.057*offer);
-  for(const s of [-1,1]){
-   const wrist=bowl.position.clone().add(W(-s*.084+.018,.042,.063));
-   watchArm(girl,s,bowl.parent.localToWorld(wrist),W(s*.77,-.76,-.28),[.06,-s*.45,.14*s])
-  }
+  bowl.position.y+=.023*Math.sin(PI*offer);
+  reachAtTable(girl,.218*offer,0,0,(momTurn?-.16:.24)*lean,0,.086*offer);
+  takeBite('girl',0);
   if(momTurn)delivered.bok=true;
   restFood();
   const food=momTurn?ball:bok;
@@ -5578,6 +5718,957 @@ function serveHotpot(ms){
   passFood('dad',point,take,release,W(-.53-.124*carry,.56-.33*carry,-.75))
  }
  draw();return true
+}
+
+;// The feast batch bakes all porcelain, food and garnishes into one mobile draw.
+function makeWesternTable(){
+ const group=new T.Group(),{part,mesh,oval,small,cube}=feastBatch(T);
+ group.name='一家人的西餐';
+ const dishes=[
+  ['迷迭香牛排',-.342,-.254,.315,'爸爸','黄油慢慢化开，迷迭香的味道就出来了。'],
+  ['番茄肉酱意面',.342,-.254,.315,'妈妈','把面条绕在叉子上，转两圈，刚好一口。'],
+  ['星星双拼',.342,.254,.315,'女儿','我也有小牛排！面条上还落了一颗星星。'],
+  ['田园蔬菜沙拉',-.139,0,.319,'妈妈','小番茄、黄瓜和脆生菜，拌一点柠檬汁。'],
+  ['蒜香法棍',.196,0,.352,'爸爸','面包烤得脆脆的，蘸一点黑胡椒汁试试。'],
+  ['草莓小蛋糕',-.482,.024,.364,'女儿','三颗草莓，爸爸妈妈和我一人一颗！']
+ ];
+ const {sin,cos,sqrt,PI}=Math,tau=2*PI,gold='#e2af62',jade='#286263',cream='#fffae9';
+ const round=new T.CylinderGeometry(1,1,1,20),slice=new T.CylinderGeometry(1,1,1,12);
+ const ring=new T.TorusGeometry(1,.032,5,40).rotateX(PI/2);
+ const dotRing=new T.TorusGeometry(.005,.0022,5,10).rotateX(PI/2);
+ // Each recipe is drawn in local coordinates about its plate or portion.
+ let X=0,Z=0,A=0;
+ function at(x,z,a=0){X=x;Z=z;A=a}
+ function add(g,c,x,y,z,w=1,h=1,d=1,a=0,tilt=0){
+  part(g,c,X+x*cos(A)+z*sin(A),y,Z+z*cos(A)-x*sin(A),w,h,d,A+a,tilt)
+ }
+ function seed(c,x,y,z,w,h=w,d=w,a=0,t=0){add(small,c,x,y,z,w,h,d,a,t)}
+ function ribbon(c,points,r,n=16){
+  const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
+  add(new T.TubeGeometry(curve,n,r,5,false),c,0,0,0)
+ }
+ function trim(c,y,w,d,t=.0014){add(ring,c,0,y,0,w,t/.032,d)}
+ function shell(c,rows,w,d){
+  add(new T.LatheGeometry(rows.map(row=>new T.Vector2(...row)),36),c,0,0,0,w,1,d)
+ }
+ function plate(x,z,w=.131,d=w,color=jade){
+  at(x,z);
+  const base=Math.abs(z)>.14?-.003:0;
+  shell(cream,[[0,base],[.54,base],[.63,.003],[.915,.015],[1,.025],[.997,.028],[.949,.028],[.798,.015],[.68,.008],[0,.008]],w,d);
+  trim(color,.027,w*.964,d*.964,.0022);
+  trim(gold,.021,w*.869,d*.869,.0011)
+ }
+ function tomato(x,y,z,r=.014){
+  add(oval,'#eb3e20',x,y,z,r,.96*r,r);
+  seed('#ffb27a',x-.28*r,y+.74*r,z+.39*r,r*.25,r*.148,r*.153,-.9);
+  for(let j=0;j<3;j++)seed('#659535',x,y+.924*r,z,.55*r,.13*r,.14*r,j*PI/3)
+ }
+ function leaves(x,y,z,k=1){
+  for(let j=0;j<3;j++){
+   const a=j*2.1;
+   seed(j===0?'#55a940':'#378338',x+.011*k*cos(a),y,z+.011*k*sin(a),.016*k,.004*k,.008*k,-a,.23);
+   seed('#94c34a',x+.012*k*cos(a),y+.003*k,z+.012*k*sin(a),.012*k,.001*k,.0011*k,-a,.22)
+  }
+ }
+ // Rounded strip steak with a slightly kidney-shaped edge, a darker crust
+ // and diagonal grill marks cut to the same profile as the top surface.
+ function steak(x,z,k,yaw){
+  at(x,z,yaw);
+  const w=.082*k,d=.059*k,h=k===1?.051:.043,top=.01+h;
+  const edge=(a,b)=>[w*(a+.124*b*b-.085*b+.044*sin(4*b)),d*(b*(1+.14*a)+.064*sin(4*a))];
+  const body=new T.LatheGeometry([[0,0],[.91,0],[1,.23],[.99,.77],[.943,.95],[.876,1],[0,1]].map(a=>new T.Vector2(...a)),38);
+  const pos=body.attributes.position;
+  for(let i=0;i<pos.count;i++){
+   const [u,v]=edge(pos.getX(i),pos.getZ(i));
+   pos.setXYZ(i,u,pos.getY(i)*h,v)
+  }
+  body.computeVertexNormals();
+  add(oval,'#813921',0,.01,0,1.12*w,.003,1.139*d);
+  add(body,'#a34b24',0,.01,0);
+  for(const dir of [-1,1])for(let i=-3;i<=3;i++){
+   const p=.232*i,ext=sqrt(.89*.89-p*p),points=[];
+   for(let j=0;j<=6;j++){
+    const q=ext*(j/3-1),[u,v]=edge(.707*(p+q),dir*.707*(q-p));
+    points.push([u,top+.00015,v])
+   }
+   ribbon(i%2?'#602c1c':'#733018',points,.00245*k,7)
+  }
+  const fat=[];
+  for(let i=0;i<=14;i++){
+   const a=.5+.151*i,[u,v]=edge(.968*cos(a),.968*sin(a));
+   fat.push([u,top-.005+.00083*sin(5*i),v])
+  }
+  ribbon('#dc893e',fat,.0039*k,19);
+  for(let i=0;i<17;i++){
+   const a=i*2.4,r=sqrt((i+1)/18)*.86,[u,v]=edge(r*cos(a),r*sin(a));
+   seed(i%3?'#df9450':'#422822',u,top+.001,v,.0023*k,.0012,.0017*k,a)
+  }
+  // Butter and a rosemary sprig, tucked away from the fork's centre.
+  add(cube,'#efbf51',.034*k,top+.004,-.012*k,.024*k,.006,.02*k,.44);
+  add(cube,'#ffe498',.034*k,top+.007,-.012*k,.024*k,.002,.02*k,.44);
+  ribbon('#547032',[[-.061*k,top+.003,-.004*k],[-.036*k,top+.004,-.024*k],[-.005*k,top+.005,-.038*k]],.0013,8);
+  for(let i=0;i<8;i++)for(const s of [-1,1]){
+   const u=i/8;
+   seed(i%2?'#528034':'#8ba331',k*(-.061+.053*u+.006+.003*s),top+.005+.002*u,k*(-.004-.04*u-.004+.005*s),.009*k,.0017,.002*k,.604+.518*s,.23)
+  }
+ }
+ function spaghetti(x,z,k){
+  at(x,z);
+  const y=k===1?.075:.059;
+  add(oval,'#cc6126',0,.011,0,.097*k,.004,.087*k);
+  add(oval,'#f5ad46',0,.009+(y-.015)*.5,0,.082*k,(y-.015)*.5,.076*k);
+  // Uneven loops weave through one another around the sauce.
+  for(let j=0;j<9;j++){
+   const r=.023+.007*j,points=[];
+   for(let i=0;i<=24;i++){
+    const a=i*.282+j*1.173,q=(r+.005*sin(a*4+j)+.003*cos(a*3))*k;
+    points.push([q*cos(a),.016+(y-.022)*sqrt(1-(r/.094)**2)+.0043*sin(a*3+j),q*.924*sin(a)])
+   }
+   ribbon(j%3?'#ffd374':'#f39426',points,.004*k,32)
+  }
+  add(oval,'#c53a17',0,y-.015,0,.057*k,.015,.048*k);
+  for(let j=0;j<31;j++){
+   const a=j*2.4,r=sqrt(j/32),u=.056*r*cos(a),v=.048*r*sin(a),h=y-.012*r*r;
+   seed(['#d64013','#9c361b','#ec5721','#b33814'][j%4],k*u,h-.003,k*v,.009*k,.008,.008*k,j);
+   if(j%3===0)add(cube,'#fff2b3',k*(u+.004),h+.005,k*v,.014*k,.002,.003*k,j*.41,.24)
+  }
+  if(k===1)leaves(.018,y+.006,.011);
+  else{
+   const star=new T.Shape();
+   for(let i=0;i<10;i++){
+    const a=i*PI/5,r=i%2?.011:.022;
+    star.lineTo(r*sin(a),r*cos(a))
+   }
+   star.closePath();
+   add(new T.ShapeGeometry(star).rotateX(-PI/2),'#ffdf4d',0,y+.009,0,1,1,1,.28)
+  }
+ }
+ plate(-.342,-.254);
+ steak(-.342,-.254,1,-.18);
+ at(-.342,-.254);
+ for(let i=0;i<3;i++){
+  const z=-.065-.009*i;
+  ribbon(i===1?'#95b836':'#66852b',[[-.062,.028,z+.009],[-.009,.026,z],[.041,.025,z-.003]],.0043,6);
+  seed('#568427',.043,.026,z-.003,.012,.005,.005,.086)
+ }
+ tomato(.053,.031,.066);tomato(.025,.030,.077,.012);
+ plate(.342,-.254,.131,.131,'#b06733');
+ spaghetti(.342,-.254,1);
+ plate(.342,.254,.131,.131,'#db745e');
+ steak(.301,.251,.579,.24);spaghetti(.397,.265,.475);
+ at(.342,.254);tomato(.015,.029,-.064,.012);tomato(-.012,.028,.068,.011);
+ // Wavy leaves curl over the rim of the shared salad bowl.
+ at(-.139,0);
+ shell(jade,[[0,0],[.48,0],[.49,.01],[.74,.023],[.91,.046],[1,.073],[1,.08],[.955,.08],[.83,.048],[0,.035]],.122,.118);
+ trim(gold,.078,.12,.116,.0018);
+ trim('#77b4a7',.056,.114,.111,.0015);
+ add(oval,'#678e2e',0,.058,0,.106,.026,.101);
+ for(let j=0;j<15;j++){
+  const leaf=new T.PlaneGeometry(1,1,6,4),p=leaf.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const u=p.getX(i)*2,v=p.getY(i)+.5;
+   p.setXYZ(i,-u*(.019+.023*v),.056+.048*v+.008*u*u+.006*v*sin(8*u+j),.024+.079*v+.006*cos(6*u+j))
+  }
+  leaf.computeVertexNormals();
+  const a=j*2.4;
+  add(leaf,['#73ae2a','#448933','#aed336','#579623'][j%4],0,0,0,1,.94+.05*sin(j*1.9),.93+.098*cos(j),a)
+ }
+ for(let i=0;i<7;i++){
+  const a=i*.9,x=.066*cos(a),z=.066*sin(a);
+  if(i%2===0)tomato(x,.106,z,.018);
+  else{
+   add(slice,'#458331',x,.1,z,.025,.012,.025,a,.25);
+   add(slice,'#d0e991',x,.107,z,.021,.004,.021,a,.25);
+   for(let s=0;s<4;s++)seed('#fff7c9',x+.009*cos(1.57*s),.111,z+.009*sin(1.57*s),.005,.002,.002,s*1.57)
+  }
+  add(cube,'#fff1cb',.037*cos(a+.4),.105,.037*sin(a+.4),.016,.016,.016,a,.31);
+  add(dotRing,'#412330',.048*cos(a-.34),.111,.047*sin(a-.34),1.3,1,1.3,a,.2)
+ }
+ tomato(0,.113,0,.019);leaves(-.019,.121,.008,.85);
+ // Three diagonally cut baguette slices, with toasted crust and garlic.
+ plate(.196,0,.169,.104);
+ for(let i=-1;i<=1;i++){
+  at(.196+.08*i,.006*i,.37);
+  add(round,'#a8591d',0,.028,0,.046,.04,.064);
+  add(round,'#de8324',0,.05,0,.046,.01,.064);
+  add(round,'#ffda7c',0,.055,0,.041,.005,.059);
+  for(let j=0;j<23;j++){
+   const a=2.4*j,r=sqrt((j+1)/24),x=.036*r*cos(a),z=.051*r*sin(a);
+   seed(['#608b2d','#efac46','#fff5bd','#78a23b','#c4822b'][j%5],x,.058,z,.0055,.0017,.003,j*2.45+i)
+  }
+ }
+ // Pepper sauce, including the tiny handle and a brass-coloured rim.
+ plate(.514,0,.102,.087);
+ at(.514,0);
+ shell(cream,[[0,.008],[.62,.008],[.99,.04],[1,.067],[.946,.067],[.82,.035],[0,.019]],.068,.063);
+ trim(gold,.066,.067,.062);
+ add(round,'#63331c',0,.053,0,.063,.006,.057);
+ ribbon(cream,[[.061,.058,0],[.086,.06,0],[.094,.042,0],[.079,.03,0],[.054,.034,0]],.005);
+ for(let i=0;i<17;i++)seed(i%2?'#3a2217':'#925329',.043*sin(i*2.38),.056,.05*cos(i*1.05),.0026,.0014,.0025);
+ // One mini strawberry cream cake for each person.
+ plate(-.482,.024,.169,.092);
+ for(let i=-1;i<=1;i++){
+  at(-.482+.091*i,.012+.022*(i===0),-.22*i);
+  for(const [c,r,y,h] of [['#dc832e',.04,.022,.027],['#fff4ce',.041,.041,.012],['#d74448',.04,.05,.006],['#f3b957',.04,.061,.016],[cream,.041,.073,.012]])
+   add(round,c,0,y,0,r,h,r);
+  for(let j=0;j<9;j++)seed(cream,.032*sin(.698*j),.08,.032*cos(.698*j),.009,.008,.009);
+  add(oval,'#d52e3e',0,.095,0,.022,.023,.022);
+  for(let j=0;j<12;j++){
+   const a=j*2.4,r=j<6?.019:.0219;
+   seed('#ffd890',r*cos(a),j<6?.106:.094,r*sin(a),.0016,.002,.0016)
+  }
+  leaves(0,.116,0,.74);
+  seed('#393869',-.024,.087,.009,.009)
+ }
+ group.add(mesh());
+ return {group,dishes}
+}
+
+;// A fork turns in the diner's right hand. The flat edge of the knife
+// passes beside it, then returns to the plate before the fork lifts.
+const bistroSeats={
+ dad:{plate:[-.342,.064,-.254],park:[-.18,-.327]},
+ mom:{plate:[.342,.08,-.254],park:[.535,-.31]},
+ girl:{plate:[.301,.055,.251],park:[.154,.324]}
+};
+function westernPlaces(table,dishes){
+ const place={};
+ function silver(fork){
+  const {part,mesh,oval,cube}=feastBatch(T);
+  const silver='#dae4e9',brass='#d59f59',jade='#174d50';
+  part(oval,jade,0,.156,0,.0105,.060,.006);
+  part(cube,silver,0,.094,0,.01,.087,.006);
+  part(cube,brass,0,.117,0,.017,.008,.011);
+  if(fork){
+   part(oval,silver,0,.05,0,.016,.018,.004);
+   for(let j=0;j<4;j++)part(cube,silver,(j-1.5)*.008,.022,0,.004,.044,.004)
+  }else{
+   part(cube,silver,-.006,.058,0,.027,.089,.005);
+   part(oval,silver,-.006,.016,0,.0135,.016,.0025);
+   part(cube,'#fffdf4',-.018,.054,0,.003,.083,.0052)
+  }
+  return mesh()
+ }
+ for(const role of Object.keys(seats)){
+  const kid=role==='girl',size=kid?.823:1;
+  const fork=silver(true),knife=silver(false);
+  const cup=dessertMesh(({disk,oval})=>{
+   disk('#a8c6bd',0,.003,0,.035,.006);disk('#a9cac1',0,.035,0,.006,.065);
+   disk('#f8ebca',0,.086,0,.039,.082,.028);disk('#e09b48',0,.128,0,.04,.005);
+   disk('#fcad42',0,.131,0,.036,.002);
+   oval('#ffbd41',-.026,.135,0,.021,.015,.003)
+  });
+  const steak=dessertMesh(({oval})=>{
+   oval('#884426',0,.005,0,.022,.016,.019);
+   oval('#d37a57',0,.009,.006,.019,.012,.015)
+  });
+  const pasta=dessertMesh(({oval})=>{
+   for(let j=0;j<9;j++){
+    const a=j*Math.PI*.765;
+    oval(j%2?'#ffbe51':'#e7942d',.011*Math.sin(a),.004*j,.009*Math.cos(a),.014,.005,.009)
+   }
+   oval('#d95d32',-.011,.009,0,.01,.009,.009)
+  });
+  knife.scale.setScalar(size);fork.scale.setScalar(size);cup.scale.setScalar(size);
+  fork.add(steak,pasta);table.add(knife,fork,cup);
+  place[role]={knife,fork,steak,pasta,cup}
+ }
+ return {table,place,dishes}
+}
+function westernLine(id){
+ if(id==='toast')say('女儿','用橙汁干杯，庆祝今天又是开心的一天！');
+ else if(id==='cutSteak')say('爸爸','按住牛排，轻轻切下来一小块。');
+ else if(id==='twirl')say('妈妈','叉子转一转，面条就卷成小鸟巢啦。');
+ else say('女儿','一口小牛排，一口意面，两样我都喜欢！')
+}
+function bistroReach(actor,side,point,weight=1){
+ const hand=actor.limbs[side<0?0:1].hand;
+ const target=life.supper.table.localToWorld(point.clone());
+ const aim=hand.getWorldPosition(new V3()).lerp(target,weight);
+ const wrist=[-.1,-side*.48,side*.16];
+ watchArm(actor,side,aim,new V3(side*.82,-.71,-.41),wrist);
+ return life.supper.table.worldToLocal(hand.localToWorld(new V3(0,0,.056)))
+}
+function poseWestern(t){
+ const action=life.serving,id=action&&action.id,toast=id==='toast',table=life.supper.table;
+ const ms=action?Math.max(0,t-action.since):0;
+ let i=0;
+ for(const [role,seat] of Object.entries(seats)){
+  const actor=life.actors[role],{fork,knife,steak,pasta,cup}=life.supper.place[role];
+  const kid=role==='girl',mom=role==='mom',sgn=kid?-1:1;
+  const noodles=mom||kid&&id==='twirl';
+  const participating=id==='eat'||(id==='twirl'&&noodles)||(id==='cutSteak'&&!noodles);
+  const s=participating?ms-i*133:0;
+  const step=(a,b)=>mealRamp(s,a,b),pick=step(0,755),lift=step(2090,2950),put=step(3220,4010);
+  const bend=pick-put,cheer=toast?mealRamp(ms,425,1160)-mealRamp(ms,1640,2300):0;
+  const swap=toast?mealRamp(ms,0,425)-mealRamp(ms,2300,2740):0;
+  const liftPhase=lift-put,cut=step(746,930)-step(1675,2050);
+  const {plate,park}=bistroSeats[role],food=kid&&noodles?new V3(.397,.068,.265):new V3(...plate);
+  actor.root.visible=true;actor.root.position.set(...seat);actor.root.rotation.y=seat[3];
+  actor.pose({sit:1,meal:true,time:ms*.001+i*.4,still:!action});
+  const [pitch,yaw,roll,dx,dz]=placeSettings[role].lean;
+  reachAtTable(actor,.047+.109*bend+pitch*cheer,yaw*cheer,roll*cheer,0,dx*cheer,dz*cheer);
+  const origin=new V3(i?.342:-.342,.116,-sgn*.263);
+  const tip=origin.clone().add(new V3(-sgn*.081,0,0)).lerp(food,bend);
+  const lip=table.worldToLocal(actor.root.getObjectByName('head').localToWorld(new V3(0,.039,.117)));
+  lip.z+=sgn*.008;
+  tip.lerp(lip,liftPhase);tip.y+=.049*Math.sin(liftPhase*PI);
+  const twist=noodles?4*PI*step(745,1930):0;
+  const knifeTip=origin.clone().add(new V3(sgn*.077,-.027,0));
+  if(!noodles){
+   knifeTip.lerp(food.clone().add(new V3(sgn*.029,-.006,0)),step(0,913)-step(1690,2040));
+   knifeTip.z+=.027*Math.sin(.019*s)*cut
+  }
+  const hold=(tool,p,side,spin)=>{
+   const direction=new V3(side*sgn*(.074+.026*liftPhase),.074-.107*(side<0?liftPhase:0),-sgn*.078);
+   const wrist=p.clone().addScaledVector(direction,tool.scale.x).add(new V3(side*sgn*.035,-.006,-sgn*.061));
+   const grip=bistroReach(actor,side,wrist);
+   tool.position.copy(p);tool.quaternion.setFromUnitVectors(new V3(0,1,0),grip.sub(p).normalize());
+   if(spin)tool.rotateY(spin)
+  };
+  hold(fork,tip,-1,twist);
+  const tasting=participating&&s>=(noodles?1260:1850)&&s<2970;
+  steak.visible=tasting&&!noodles;pasta.visible=tasting&&noodles;
+  cup.position.set(park[0],.001,park[1]);
+  if(!toast){hold(knife,knifeTip,1,0)}
+  else{
+   const rest=new V3(origin.x+sgn*.097,.029,-sgn*.174);
+   const transition=mealRamp(ms,0,295)-mealRamp(ms,2445,2740);
+   knife.position.copy(knifeTip).lerp(rest,transition);
+   const axis=new V3(sgn*.48,.61,-sgn*.625).normalize().lerp(new V3(0,0,-sgn),transition);
+   knife.quaternion.setFromUnitVectors(new V3(0,1,0),axis.normalize());
+   const aim=new V3(...placeSettings[role].toast);aim.y-=.077*cup.scale.x;
+   cup.position.lerp(aim,cheer);cup.position.y+=.069*Math.sin(PI*cheer);
+   const grab=cup.position.clone().add(new V3(.067*sgn,.079*cup.scale.x,-.055*sgn));
+   bistroReach(actor,1,knife.position.clone().addScaledVector(axis,.153).lerp(grab,swap))
+  }
+  i++
+ }
+ if(action&&ms<(toast?2780:4340))draw();else if(action){life.serving=null;draw()}
+}
+function westernCamera(){
+ const a=life.serving;
+ if(!a||a.id!=='cutSteak'&&a.id!=='twirl')return false;
+ const s=performance.now()-a.since,steak=a.id==='cutSteak';
+ if(s<460||s>2190)return false;
+ const x=6.06+(steak?-.342:.342);
+ cam.position.set(x-.129,1.298,1.762);cam.lookAt(x,.889,1.315);
+ cam.fov=lim(2*Math.atan(Math.max(.365,.342/cam.aspect))/rad*fov/89,22,112);return true
+}
+
+;// The wrapper swells around the filling, then folds back into a fluted seam.
+// Coordinates are in metres, with the flat bottom at y=0 and the seam along X.
+const jiaoziPalette={
+ 鲅鱼:['#fff3dc','#e0ccac','#79a640','#f8ead2'],
+ 虾仁:['#ffd6c1','#f08c79','#ffe6d4','#ffad8e'],
+ 玉米猪肉:['#ffe59a','#dc8d70','#ffe057','#ffbf25'],
+ 香菇青菜:['#c9e599','#70ab36','#945332','#c7dd5f'],
+ 白菜猪肉:['#fff3bd','#e09c83','#deeb99','#f7eee2'],
+ 韭菜鸡蛋:['#deeda5','#478b30','#ffd351','#fbe08d']
+};
+function jiaozi(flavor,cooked=false){
+ return foldedDough([[flavor,0,0,0,0]],cooked)
+}
+function foldedDough(rows,cooked){
+ const P=[],C=[],I=[],{sin,cos,PI}=Math,white=new T.Color('#fffbee');
+ // Cross sections travel from the flat sole up the pleated front face,
+ // over the pinched lip and back down the smooth side.
+ const section=[
+  [0,-.006,0],[0,.006,0],[.003,.012,0],[.009,.015,0],
+  [.015,.014,.08],[.021,.011,.27],[.026,.006,.71],
+  [.03,.003,1],[.035,.0026,1],[.036,0,.88],[.035,-.002,.65],
+  [.029,-.003,.28],[.025,-.008,.06],[.018,-.013,0],
+  [.009,-.014,0],[.003,-.012,0]
+ ];
+ const n=section.length,detail=36;
+ for(const [flavor,x,y,z,a] of rows){
+  const base=P.length/3,c=cos(a),s=sin(a);
+  const dough=new T.Color(jiaoziPalette[flavor][0]).lerp(white,cooked?.11:.32);
+  const rgb=new T.Color();
+  for(let i=0;i<=detail;i++){
+   const u=2*i/detail-1,arc=Math.sqrt(Math.max(0,1-u*u)),bend=.013*u*u-.004;
+   for(let j=0;j<n;j++){
+    const [h,d,crease]=section[j],wave=u*PI*7+h*62;
+    const f=cos(wave),dx=.035*u+.0016*arc*crease*sin(wave);
+    const dy=h*arc+.009*u*u+.00094*arc*crease*f;
+    const dz=bend+arc*(d+.0028*crease*f);
+    P.push(x+dx*c+dz*s,y+dy,z-dx*s+dz*c);
+    rgb.copy(dough).lerp(white,.42*crease+.11*(1-arc))
+     .multiplyScalar((.87+.13*h/.036)*(1-.105*(1-f)*crease));
+    C.push(rgb.r,rgb.g,rgb.b);
+    if(i){
+     const p=base+(i-1)*n+j,q=base+(i-1)*n+(j+1)%n;
+     I.push(p,p+n,q,q,p+n,q+n)
+    }
+   }
+  }
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(P,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(C,3));
+ g.setIndex(I);g.computeVertexNormals();g.computeBoundingSphere();
+ const m=new T.Mesh(g,new T.MeshPhongMaterial({vertexColors:true,shininess:cooked?34:11,specular:cooked?0x43362b:0x15110b}));
+ m.name=cooked?'水饺':'手包饺子';m.receiveShadow=true;return m
+}
+function makeDumplingTable(flavors,wrapping){
+ const group=new T.Group(),dishes=[],rows=[],{sin,cos,PI}=Math;
+ group.name=wrapping?'除夕一起包饺子':'团圆饺子宴';
+ const {part,mesh,oval,small,cube,dish}=feastBatch(T);
+ const red='#bc2730',wine='#821826',gold='#f9c564',white='#fff5df',wood='#d99553';
+ const disk=new T.CylinderGeometry(1,1,1,24),loop=new T.TorusGeometry(1,.032,6,32);
+ loop.rotateX(PI/2);
+ const glaze=['#246885','#b92d36','#408b75'],roles=['dad','mom','girl'],names=['爸爸','妈妈','女儿'];
+ function dot(c,x,y,z,w,h=w,d=w,a=0){part(w<.009?small:oval,c,x,y,z,w,h,d,a)}
+ function ring(c,x,y,z,w,d=w,t=.07){part(loop,c,x,y,z,w,t,d)}
+ function disc(c,x,y,z,r,h){part(disk,c,x,y,z,r,h,r)}
+ function twig(c,points,r){
+  const spline=new T.CatmullRomCurve3(points.map(pt=>new T.Vector3(...pt)));
+  part(new T.TubeGeometry(spline,9,r,5,false),c,0,0,0,1,1,1)
+ }
+ // A cinnabar brocade runner with gold piping and a repeating diamond border.
+ part(cube,wine,0,.0009,0,1.463,.0017,.249);
+ for(const s of [-1,1]){
+  for(const d of [.102,.12])part(cube,gold,0,.002,d*s,1.463,.0008,.002);
+  for(let i=-18;i<=18;i++){
+   const x=i*.039;
+   part(cube,'#da7441',x,.0024,.111*s,.01,.001,.01,PI/4);
+   dot(gold,x+.019,.0025,.111*s,.002,.0008,.002)
+  }
+ }
+ // Glazed bud vase and spray of winter plum, kept on the unoccupied corner.
+ const vx=-.609,vz=.238;
+ const vase=[[0,0],[.034,0],[.041,.012],[.045,.039],[.042,.069],[.02,.095],[.018,.122],[.023,.125],[.023,.13],[.013,.13],[.013,.093],[0,.09]];
+ part(new T.LatheGeometry(vase.map(p=>new T.Vector2(...p)),24),red,vx,-.003,vz,1,1,1);
+ ring(gold,vx,.126,vz,.022,.022,.058);ring(gold,vx,.014,vz,.043,.043,.118);
+ for(const [dx,h,dz] of [[-.091,.205,.019],[.056,.253,.013],[.013,.286,-.038]]){
+  twig('#622c24',[[vx,.102,vz],[vx+dx*.18,.156,vz],[vx+dx*.69,h*.92,vz+dz*.6],[vx+dx,h,vz+dz]],.0026);
+  for(let j=0;j<3;j++){
+   const x=vx+dx*(1-j*.21),y=h-j*.024,z=vz+dz*(1-j*.2);
+   if(j===1){dot('#f36172',x,y,z,.009);continue}
+   for(let i=0;i<5;i++)dot(j?'#ffb8a5':'#f84d59',x+.01*cos(i*1.257),y+.01*sin(i*1.257),z,.008,.009,.006);
+   dot(gold,x,y,z+.004,.006)
+  }
+ }
+ dish(-.35,.241,.128,.094,-.004,.032,false,red);
+ for(const [x,y,z] of [[-.4,.053,.235],[-.314,.053,.22],[-.345,.052,.28],[-.354,.107,.245]]){
+  dot('#ff831d',x,y,z,.042,.037,.042);dot('#ffa025',x-.009,y+.031,z,.02,.007,.019);
+  dot('#497622',x,y+.038,z,.007,.005,.007);
+  part(oval,'#689b2c',x+.021,y+.043,z,.024,.005,.011,.43,.25)
+ }
+ if(wrapping){
+  // Raised bamboo tray with three neat rows of uncooked dumplings.
+  disc('#ae6c34',0,.009,0,.153,.013);disc('#e7b676',0,.017,0,.148,.004);
+  for(const r of [.143,.15])ring('#a96837',0,.021,0,r,r,.14);
+  for(let j=-5;j<=5;j++)part(cube,'#d19d64',0,.0193,j*.025,2*Math.sqrt(.141**2-(j*.025)**2),.0005,.0019);
+  // The nine pieces arrive on the tray as the family folds them.
+  // Three pin positions align with the working boards. Two stacks of
+  // fresh wrappers and flour sit along the middle instead of on the work area.
+  for(const x of [-.342,.342]){
+   dish(x,.001,.082,.069,.002,.021,false,red);
+   for(let j=0;j<9;j++)disc(j%2?'#f5dca7':white,x+.0018*cos(j),.014+j*.004,.003+.002*sin(j),.053,.004)
+  }
+  dish(.59,0,.087,.081,.002,.055,true,red);
+  dot(white,.59,.05,0,.079,.031,.072);
+  for(let j=0;j<28;j++){
+   const a=j*2.4,r=.036*Math.sqrt(j/28);
+   dot('#fffdf5',.59+r*cos(a),.08-.21*r,r*sin(a),.006,.003,.007)
+  }
+ }
+ for(const [i,role] of roles.entries()){
+  const title=names[i]+'的'+flavors[role]+(wrapping?'馅':'水饺');
+  const glazeColor=glaze[i],side=i===0?-1:1,front=i===2?1:-1;
+  if(wrapping){
+   const x=side*.342,z=front*.254,u=side*.59;
+   dishes.push([title,u,z,.266,names[i],'我选了'+flavors[role]+'馅，给大家一人包一个！']);
+   // The central 9.5 cm radius is deliberately clear for the animation.
+   part(cube,wood,x,.008,z,.284,.022,.197);
+   part(cube,wood,x,.008,z,.26,.022,.221);
+   for(const a of [-1,1])for(const b of [-1,1])
+    disc(wood,x+.13*a,.008,z+.0985*b,.012,.022);
+   for(const a of [-1,1]){
+    part(cube,'#a96032',x+a*.128,.0192,z,.003,.0006,.213);
+    part(cube,'#edb476',x+a*.122,.0191,z,.002,.0006,.211);
+    for(let j=0;j<8;j++)dot('#fce6c1',x+a*(.108+.008*sin(j*5)),.0195,z+.061*cos(j*3),.003,.0006,.004)
+   }
+   // A rolling pin with small lacquered handles.
+   const pinZ=front*.103;
+   part(disk,'#a95c31',x,.022,pinZ,.011,.226,.011,0,PI/2);
+   part(disk,'#ecac69',x,.022,pinZ,.019,.16,.019,0,PI/2);
+   for(const s of [-1,1]){
+    part(disk,red,x+.103*s,.022,pinZ,.012,.031,.012,0,PI/2);
+    part(disk,gold,x+.091*s,.022,pinZ,.0123,.004,.0123,0,PI/2)
+   }
+   dish(u,z,.069,.069,-.004,.064,true,glazeColor);
+   const colors=jiaoziPalette[flavors[role]];
+   dot(colors[1],u,.05,z,.062,.015,.061);
+   for(let j=0;j<47;j++){
+    const a=j*2.4,r=.056*Math.sqrt(j/47);
+    dot(colors[j%7<4?1:j%7===6?3:2],u+r*cos(a),.065-.009*(j/47),z+r*sin(a),.007,.005,.009,a)
+   }
+  }else{
+   const x=(i-1)*.358;
+   dishes.push([title,x,0,.401,names[i],'尝尝我包的'+flavors[role]+'饺子，祝我们年年团圆！']);
+   dish(side*.342,front*.265,.086,.086,-.0035,.019,false,glazeColor);
+   dish(x,0,.158,.126,.002,.027,false,glazeColor);
+   ring(glazeColor,x,.029,0,.151,.121,.078);
+   ring(gold,x,.024,0,.135,.108,.055);
+   for(let j=0;j<8;j++){
+    const a=PI*j/4;
+    rows.push([flavors[role],x+.096*sin(a),.014,.075*cos(a),a]);
+    dot(gold,x+.151*sin(a),.031,.121*cos(a),.004,.001,.004)
+   }
+   rows.push([flavors[role],x,.014,0,-.12+i*.25]);
+   // A chive sprig and one tiny radish blossom in the colour of the filling.
+   for(const s of [-1,1]){
+    const u=x+.039*s,v=.033*s;
+    part(oval,'#5f9b42',u+.006*s,.017,v-.009*s,.012,.0025,.005,.95);
+    part(oval,'#90b741',u-.011*s,.017,v-.002*s,.011,.0025,.005,-.29);
+    const petal=jiaoziPalette[flavors[role]][3];
+    for(let j=0;j<5;j++)dot(petal,u+.006*cos(j*1.257),.018,v+.006*sin(j*1.257),.005,.002,.005);
+    dot('#ffae22',u,.02,v,.004,.002,.004)
+   }
+   const dipX=i===0?-.182:i===1?.18:.51,dipZ=front*.236;
+   dish(dipX,dipZ,.051,.051,-.004,.03,true,glazeColor);
+   disc(i===2?'#d4964b':'#67281b',dipX,.018,dipZ,.044,.005);
+   for(let j=0;j<11;j++){
+    const a=j*2.4,r=.01+.023*j/11;
+    dot(j%3?'#79ad43':'#ffde92',dipX+r*sin(a),.021,dipZ+r*cos(a),.006,.0018,.004,a)
+   }
+  }
+ }
+ group.add(mesh());if(!wrapping)group.add(foldedDough(rows,true));
+ return {group,dishes}
+}
+
+;// New Year's Eve: one selection per seat. Keep a single set of meshes for
+// each stage, even when the family changes its mind about all three fillings.
+const fillingNames=Object.keys(jiaoziPalette);
+const familyNames={dad:'爸爸',mom:'妈妈',girl:'女儿'};
+function refreshDumplingTable(id){
+ const key=Object.values(life.flavors).join('|'),prev=life.meals[id];
+ if(!prev||prev.key!==key){
+  if(prev){
+   scene.remove(prev.table);
+   const disposed=new Set();
+   prev.table.traverse(o=>{
+    for(const item of [o.geometry,o.material])if(item&&!disposed.has(item)){item.dispose();disposed.add(item)}
+   })
+  }
+  const next=prepareMeal(id);next.key=key;life.meals[id]=next
+ }
+ life.supper=life.meals[id];life.supper.table.visible=true
+}
+function familyCourse(id,index){
+ leaveScene();
+ const spot=Walk.spots[index];
+ pos.set(spot[1],camHeight,spot[2]);setRoom(true);arrived(index);
+ startScene(id)
+}
+function queueCourse(action){
+ if(life.courseTimer)return;
+ life.courseTimer=setTimeout(()=>{
+  life.courseTimer=null;
+  if(!walking||life.observing||document.hidden)return;
+  if(action==='toFeast'?life.outing==='boilDumplings'&&life.dumplingsReady:life.mealKind==='wrap'&&life.foldStage===2)
+   doAction(action)
+ },3450)
+}
+function wrapTip(){
+ if(life.flavorFor)return '给'+familyNames[life.flavorFor]+'选一种饺子馅';
+ return ['点名字选馅　·　选好后一起包','捏紧小月牙，把福气包进去','饺子包好啦，跟爸爸去厨房'][life.foldStage]
+}
+function wrapButtons(add){
+ if(life.foldStage===0){
+  if(life.flavorFor){
+   fillingNames.forEach((name,i)=>add('filling'+i,name,''));
+   add('cancelFilling','返回','')
+  }else{
+   for(const role of Object.keys(seats))add('pick_'+role,familyNames[role]+' · '+life.flavors[role],'');
+   add('fold','一起包饺子','hug')
+  }
+ }else if(life.foldStage===1){
+  add('foldView',life.foldDetail?'看全家':'看手上动作','');add('photo','合照','')
+ }else{
+  add('cookBatch','爸爸去煮饺子','hob');add('resetWrap','重新选馅','')
+ }
+ if(!life.flavorFor)add('finish','离开餐桌','')
+}
+function styleFillingButton(button,id){
+ let value;
+ if(id.startsWith('pick_'))value=life.flavors[id.slice(5)];
+ if(id.startsWith('filling')){
+  value=fillingNames[+id.slice(7)];
+  button.setAttribute('aria-pressed',String(life.flavors[life.flavorFor]===value))
+ }
+ if(value){
+  const dot=document.createElement('i');dot.style.background=jiaoziPalette[value][3];
+  dot.setAttribute('aria-hidden','true');button.append(dot)
+ }
+}
+function wrapAction(id){
+ if(id==='cookBatch'&&life.foldStage===2)return familyCourse('boilDumplings',7);
+ if(id==='resetWrap'){clearTimeout(life.courseTimer);life.courseTimer=null;life.foldStage=0;life.serving=null}
+ if(id==='foldView'){life.foldDetail=!life.foldDetail}
+ if(!life.foldStage){
+  if(id.startsWith('pick_')){
+   life.flavorFor=id.slice(5);
+   say(familyNames[life.flavorFor],'我想包哪种馅儿呢？')
+  }else if(id.startsWith('filling')&&life.flavorFor){
+   const role=life.flavorFor,flavor=fillingNames[+id.slice(7)];
+   life.flavors[role]=flavor;life.flavorFor='';refreshDumplingTable('wrap');
+   say(familyNames[role],'我来包'+flavor+'馅的！')
+  }else if(id==='cancelFilling')life.flavorFor='';
+  else if(id==='fold'){
+   life.flavorFor='';life.foldStage=1;life.foldDetail=false;
+   life.serving={id:'fold',since:performance.now(),cue:0};
+   say('妈妈','先放一小勺馅，对折，再把边捏紧。')
+  }
+ }
+ familyActions();interfaceState();draw()
+}
+function wrapTap(ray){
+ if(life.flavorFor)return true;
+ if(life.foldStage){doAction(life.foldStage===2?'cookBatch':'foldView');return true}
+ const point=ray.ray.intersectPlane(new T.Plane(new V3(0,1,0),-.825),new V3());
+ const people=ray.intersectObjects(Object.values(life.actors).map(a=>a.root),true);
+ let obj=people.length&&people[0].object;
+ while(obj&&!obj.userData.role)obj=obj.parent;
+ if(obj)doAction('pick_'+obj.userData.role);
+ else if(point&&Math.abs(point.x-6.06)>.19)doAction('pick_'+(point.x<6.06?'dad':point.z<1.58?'mom':'girl'));
+ else doAction('fold');
+ return true
+}
+function dumplingLine(id){
+ if(id==='toast')return say('女儿','新年快乐！明年我们还要一起包饺子！');
+ const role=['girl','mom','dad'][life.servings++%3];
+ say(familyNames[role],['我包的','热乎乎的','这只'][['girl','mom','dad'].indexOf(role)]+life.flavors[role]+'饺子，'+({girl:'一口咬到了满满的馅！',mom:'蘸点醋刚刚好。',dad:'是今天最好看的小元宝。'})[role])
+}
+function fillDumplingBowl(bowl,role){
+ const flavor=life.flavors[role],piece=jiaozi(flavor,true),second=piece.clone();
+ piece.position.set(-.012,.062,0);piece.rotation.y=.61;
+ second.position.set(.012,.038,-.015);second.rotation.y=-.38;
+ bowl.userData.piece=piece;bowl.add(piece,second)
+}
+function decorateNewYear(table){
+ const {part,mesh,oval,cube}=feastBatch(T);
+ const pole=new T.CylinderGeometry(1,1,1,12);
+ for(const x of [-.45,1.012]){
+  const z=-1.177;
+  part(pole,'#c13719',x,1.55,z,.003,.743,.003);
+  part(oval,'#dd321d',x,1.085,z,.118,.114,.118);
+  for(let i=0;i<12;i++){
+   const a=i*Math.PI/6;
+   part(oval,i%2?'#ec4123':'#c82918',x+.079*Math.sin(a),1.085,z+.079*Math.cos(a),.048,.107,.049)
+  }
+  for(const y of [.979,1.191])part(pole,'#f3b447',x,y,z,.063,.022,.063);
+  part(pole,'#bb231d',x,.917,z,.009,.108,.009);
+  part(oval,'#ffb540',x,.889,z,.022,.022,.022);
+  for(let i=-3;i<=3;i++)part(cube,'#e63d1e',x+.006*i,.822,z,.005,.103,.005)
+ }
+ table.add(mesh())
+}
+function prepareWrapping(table){
+ const place={};
+ for(const [role,i] of Object.keys(seats).map((r,i)=>[r,i])){
+  const flavor=life.flavors[role],colors=jiaoziPalette[flavor];
+  const x=i? .342:-.342,z=i===2?.254:-.254;
+  const geo=new T.CircleGeometry(.048,48);
+  const skin=new T.Mesh(geo,new T.MeshPhongMaterial({color:'#fff1cf',side:T.DoubleSide}));
+  skin.rotation.x=-PI/2;
+  const filling=dessertMesh(({oval})=>{
+   oval(colors[1],0,.008,0,.021,.012,.014);
+   for(let j=0;j<8;j++)oval(colors[1+j%3],.016*Math.sin(j*2.3),.016,.011*Math.cos(j*2.3),.005)
+  });
+  const piece=jiaozi(flavor),batch=[piece,piece.clone(),piece.clone()];
+  table.add(skin,filling,...batch);
+  place[role]={x,z,skin,filling,batch,base:geo.attributes.position.array.slice()}
+ }
+ return {table,place}
+}
+function poseWrapping(t){
+ const table=life.supper.table,active=life.foldStage===1;
+ const ms=life.foldStage===2?12000:active?Math.max(0,t-life.serving.since):0;
+ const phase=Math.min(2,Math.floor(ms/3330));
+ let i=0;
+ for(const [role,seat] of Object.entries(seats)){
+  const actor=life.actors[role],{x,z,skin,filling,batch,base}=life.supper.place[role];
+  const local=ms-i*173,round=lim(Math.floor(local/3330),0,2),s=Math.max(0,local-3330*round);
+  const step=(a,b)=>mealRamp(s,a,b);
+  const scoop=step(10,735),fold=step(801,1460),press=step(1440,1830),lift=step(1870,2710),back=step(2610,3210);
+  const facing=i===2?-1:1,hand=i===0?-1:1,lean=step(0,720)-step(2600,3250);
+  const carried=new V3(x,.0196,z).lerp(new V3((round-1)*.08,.0196,(i-1)*.059),lift);
+  carried.y+=.126*Math.sin(PI*lift);
+  skin.position.set(x,.0205,z);
+  skin.visible=press<.94;
+  if(skin.visible){
+   const attr=skin.geometry.attributes.position;
+   for(let n=0;n<attr.count;n++){
+    const a=base[n*3],b=base[n*3+1];
+    attr.setXYZ(n,a*(1-.233*fold),b*(1-.946*fold),Math.abs(b)*.761*fold)
+   }
+   attr.needsUpdate=true;skin.geometry.computeVertexNormals()
+  }
+  filling.visible=press<.6;
+  filling.position.set(x+(hand*.59-x)*(1-scoop),.021+.047*(1-scoop)+.082*Math.sin(PI*scoop),z);
+  for(let j=0;j<3;j++){
+   const p=batch[j];p.visible=j<round||j===round&&press>.015;
+   p.scale.setScalar(j<round?1:Math.max(.01,press));
+   if(j<round)p.position.set((j-1)*.08,.0196,(i-1)*.059);else p.position.copy(carried);
+   p.rotation.y=(j-1)*.09
+  }
+  actor.root.visible=true;actor.root.position.set(...seat);
+  actor.root.rotation.y=seat[3]*(1-.83*lean)+(i===2?-PI:0)*.83*lean;
+  actor.pose({sit:1,meal:true,still:!active,time:ms*.001+i});
+  const girl=role==='girl';
+  reachAtTable(actor,(girl?.171:.18)+.108*lean+.318*Math.sin(lift*1.9)*(1-back),-facing*x*.414*lift*(1-back),0,0,0,.044*lean);
+  const head=actor.root.getObjectByName('head');
+  head.rotation.x+=.217+.076*fold;head.rotation.y-=facing*x*.43*lift*(1-back);
+  for(const side of [-1,1]){
+   const pick=side*facing===hand;
+   const h=new V3(x+side*facing*.086,.102,z-facing*.051);
+   const goal=new V3(x+side*facing*(.097-.022*fold),.046+.006*Math.sin(press*PI*3),z-facing*.059);
+   if(pick)goal.lerp(filling.position.clone().add(new V3(0,.047,-facing*.014)),1-scoop);
+   goal.x-=side*facing*.006*Math.sin(press*PI);
+   goal.lerp(carried.clone().add(new V3(side*facing*.074,.039,-facing*.055)),step(1810,1940));
+   goal.lerp(h,back);goal.y+=.123*Math.sin(PI*back);
+   if(!active)goal.copy(h);
+   watchArm(actor,side,table.localToWorld(goal),new V3(side*.85,-.62,-.42),[.142,-side*.58,.08*side])
+  }
+  i++
+ }
+ if(!active)return;
+ if(phase>life.serving.cue){
+  life.serving.cue=phase;
+  if(phase===1)say('女儿','我的'+life.flavors.girl+'饺子，像不像弯弯的月亮？');
+  else say('爸爸','像！这盘小月亮，爸爸来煮。')
+ }
+ if(ms>10350){
+  life.foldStage=2;life.foldDetail=false;life.serving=null;
+  say('爸爸','小元宝都排好啦，跟爸爸去厨房吧！');
+  familyActions();interfaceState();queueCourse('cookBatch')
+ }
+ draw()
+}
+function wrapCamera(){
+ if(!life.foldDetail||life.foldStage!==1||life.snapshot)return false;
+ const x=6.402,z=1.834;
+ cam.position.set(x-.274,1.239,z-.253);cam.lookAt(x,.846,z);
+ cam.fov=lim(2*Math.atan(Math.max(.41,.345/cam.aspect))/rad*fov/89,25,110);return true
+}
+
+;// The three fillings travel from the plate to the water, and the first
+// two dumplings lifted by the skimmer end up on the same porcelain plate.
+function makeDumplingPot(){
+ const root=new T.Group(),materials=new Map(),up=new V3(0,1,0);
+ const navy='#366276',ivory='#fff9e8',steel='#b2bec5',gold='#d6a25f',black='#273444';
+ const group=(name,parent=root)=>{const g=new T.Group();g.name=name;parent.add(g);return g};
+ const pan=group('双耳汤锅'),plate=group('青边瓷盘'),tool=group('金属漏勺');
+ pan.position.set(...chefRing);
+ function part(g,geometry,c,x=0,y=0,z=0){
+  if(!materials.has(c))materials.set(c,new T.MeshPhongMaterial({
+   color:c,shininess:c===steel?82:29,specular:c===steel?0xb8c6ca:0x323030,side:T.DoubleSide
+  }));
+  const o=new T.Mesh(geometry,materials.get(c));o.position.set(x,y,z);g.add(o);return o
+ }
+ function lathe(g,c,points){
+  return part(g,new T.LatheGeometry(points.map(x=>new T.Vector2(...x)),56),c)
+ }
+ function ring(g,c,y,r,d){
+  const o=part(g,new T.TorusGeometry(r,d,7,48),c,0,y,0);o.rotation.x=PI/2;return o
+ }
+ function wire(g,c,path,r){
+  const curve=new T.CatmullRomCurve3(path.map(p=>new V3(...p)));
+  return part(g,new T.TubeGeometry(curve,16,r,7,false),c)
+ }
+ function rod(g,c,a,b,r){
+  const p=new V3(...a),q=new V3(...b),o=part(g,new T.CylinderGeometry(r,r,p.distanceTo(q),15),c);
+  o.position.lerpVectors(p,q,.5);o.quaternion.setFromUnitVectors(up,q.sub(p).normalize())
+ }
+ lathe(pan,navy,[[0,0],[.102,0],[.128,.008],[.144,.034],[.146,.13],[.14,.143]]);
+ lathe(pan,ivory,[[.14,.143],[.138,.04],[.115,.013],[0,.013]]);
+ ring(pan,steel,.141,.143,.0046);ring(pan,gold,.125,.146,.0017);
+ for(const s of [-1,1]){
+  wire(pan,steel,[[s*.139,.098,-.043],[s*.184,.106,-.042],[s*.193,.104,0],[s*.184,.106,.042],[s*.139,.098,.043]],.0072);
+  rod(pan,black,[s*.193,.104,-.03],[s*.193,.104,.03],.0113)
+ }
+ lathe(plate,ivory,[[.001,.003],[.098,0],[.133,.012],[.146,.02],[.146,.024],[.134,.024],[.102,.01],[.001,.01]]);
+ ring(plate,navy,.023,.146,.0024);ring(plate,navy,.0194,.123,.0015);ring(plate,gold,.024,.135,.001);
+ // A steel basket, coiled from the centre outward with radial supports.
+ for(let i=1;i<=7;i++){
+  const r=i*.0094;ring(tool,steel,.018*(i/7)**2,r,i===7 ? .0027:.00123)
+ }
+ for(let j=0;j<4;j++){
+  const x=.066*Math.sin(j*PI/4),z=.066*Math.cos(j*PI/4);
+  wire(tool,steel,[[x,.018,z],[x*.5,.004,z*.5],[0,0,0],[-x*.5,.004,-z*.5],[-x,.018,-z]],.0016)
+ }
+ wire(tool,steel,[[-.044,.015,.049],[-.105,.071,.084],[-.151,.106,.109]],.0077);
+ rod(tool,'#864427',[-.15,.106,.109],[-.304,.221,.204],.016);
+ rod(tool,gold,[-.15,.106,.109],[-.167,.119,.12],.017);
+ rod(tool,black,[-.299,.217,.201],[-.308,.224,.206],.017);
+ const water=part(pan,new T.CircleGeometry(.1396,56),'#a4d1cf',0,.111,0);
+ water.rotation.x=-PI/2;
+ Object.assign(water.material,{transparent:true,opacity:.48,depthWrite:false,shininess:73});
+ const steam=[];
+ for(let i=0;i<6;i++){
+  const o=wire(pan,ivory,[[0,0,0],[.008,.043,0],[-.006,.067,0],[.012,.118,0]],.0059);
+  o.material=new T.MeshBasicMaterial({color:'#fff9ee',transparent:true,depthWrite:false});
+  steam.push(o)
+ }
+ const bubbles=new T.InstancedMesh(new T.SphereGeometry(1,8,6),new T.MeshPhongMaterial({
+  color:'#d6f6ed',transparent:true,opacity:.75,depthWrite:false,specular:0xffffff,shininess:78
+ }),64);
+ bubbles.frustumCulled=false;bubbles.instanceMatrix.setUsage(T.DynamicDrawUsage);pan.add(bubbles);
+ const splash=ring(pan,'#edf9f6',.113,.021,.0018);
+ splash.material.transparent=true;splash.material.depthWrite=false;
+ const pieces=Array.from({length:6},()=>group('水饺'));
+ root.name='热腾腾的水饺';scene.add(root);
+ return {root,pan,plate,tool,water,steam,bubbles,splash,pieces,cache:new Map(),bubble:new T.Object3D()}
+}
+function startDumplingPot(){
+ if(!life.dumplingPot)life.dumplingPot=makeDumplingPot();
+ startChef();
+ // Use the same apron and the same ring as the other recipes.
+ life.chef.root.visible=false;
+ const p=life.dumplingPot;
+ p.root.visible=true;p.started=performance.now();p.close=0;p.line=0;
+ life.dumplingsReady=false;
+ const fillings=life.flavors||{dad:'鲅鱼',mom:'虾仁',girl:'玉米猪肉'};
+ const types=[fillings.girl,fillings.mom,fillings.dad];
+ p.pieces.forEach((o,i)=>{
+  const flavor=types[i%3]||'鲅鱼';
+  if(o.userData.flavor===flavor&&o.children.length===2)return;
+  o.clear();o.userData.flavor=flavor;
+  for(const cooked of [false,true]){
+   const key=flavor+'-'+cooked;
+   if(!p.cache.has(key))p.cache.set(key,jiaozi(flavor,cooked));
+   o.add(p.cache.get(key).clone(true))
+  }
+ });
+ say('爸爸','水开啦！你们包的饺子，我来煮。')
+}
+function endDumplingPot(){
+ if(life.dumplingPot)life.dumplingPot.root.visible=false;
+ endChef()
+}
+function poseDumplingPot(t){
+ const p=life.dumplingPot;if(!p)return;
+ const {plate,pan,water,tool,bubbles,bubble,splash}=p,{dad,mom,girl}=life.actors;
+ const {sin,cos,max,min}=Math;
+ const time=lim((t-p.started)*.001,0,12.06);
+ const ease=t=>{const u=lim(t,0,1);return u*u*(3-2*u)};
+ const step=(a,b)=>ease((time-a)/(b-a));
+ const V=(x=0,y=0,z=0)=>new V3(x,y,z);
+ const walk=step(0,1.33),pour=step(1.24,2.34)-step(4.62,5.465),aside=step(4.63,5.715);
+ const reach=step(4.91,5.70),dip=step(5.747,6.844);
+ const swirl=step(6.74,7.26)-step(8.66,9.2),boil=.37+.63*step(3,5.81)-.45*step(9.1,11.926);
+ const lift=step(9.2,9.992),transfer=step(9.972,10.774),tip=step(10.564,10.992)-step(11.16,11.657);
+ const returnTool=step(11.09,11.94),show=step(11.2,12);
+ p.close=step(1.203,2.245)-step(11.01,12.031);
+ life.shadow.visible=false;
+ mom.root.visible=dad.root.visible=girl.root.visible=true;
+ mom.root.position.set(...FAMILY_HOME.mom);mom.root.rotation.y=FAMILY_HOME.mom[3];
+ mom.pose({sit:1,still:true,time});
+ girl.root.position.set(9.901,.006,2.036);girl.root.rotation.y=1.956;
+ girl.pose({time,still:time>=12,cheer:.59*sin(PI*step(10.712,11.944))});
+ girl.root.getObjectByName('head').rotation.x=-.289-.058*show;
+ dad.root.position.set(10.273+.356*walk,.006,1.396-.11*walk);
+ dad.root.rotation.y=1.788+.063*walk-.124*reach;
+ dad.pose({time:time+.331,walk:.611*sin(PI*walk),stride:walk*PI*2,still:time>=12});
+ dad.root.getObjectByName('spine').rotation.set(.055+.126*pour+.089*reach-.132*show,.04-.112*reach,.013*cos(2.71*time),'YXZ');
+ dad.root.getObjectByName('head').quaternion.setFromEuler(new T.Euler(.314-.07*pour-.582*show,.266+.126*cos(1.21*time)+.676*show,-.021-.039*show,'YXZ'));
+ plate.position.set(10.636+.339*walk,1.124+.008*sin(2.46*time),1.356-.141*walk);
+ plate.position.lerp(V(11.057,1.214,1.123),pour).lerp(V(10.939,1.092+.068*show,.923),aside);
+ plate.rotation.z=-.492*pour+.016*show;
+ const phase=(time-6.75)*4.96;
+ const bowl=V(11.061,.96,1.779);
+ bowl.lerp(V(11.205,.994,1.123),dip);
+ bowl.y+=.193*sin(PI*dip);
+ bowl.x+=.055*swirl*cos(phase);bowl.z+=.055*swirl*sin(phase);
+ bowl.y+=.177*lift;
+ bowl.lerp(V(10.966,1.191,.942),transfer);
+ bowl.lerp(V(11.18,1.09,1.234),returnTool);
+ bowl.y+=.045*sin(PI*returnTool);
+ tool.position.copy(bowl);tool.rotation.x=.57*tip;
+ const right=plate.localToWorld(V(-.081,-.033,.095)).lerp(tool.localToWorld(V(-.299,.206,.184)),reach);
+ const left=plate.localToWorld(V(-.082,-.034,-.093+.118*aside));
+ watchArm(dad,-1,right,V(-.652,-1,-.421),[.064+.347*reach,.19,-.45]);
+ watchArm(dad,1,left,V(.622,-1,-.365),[-.107,-.191,.336]);
+ // Each dumpling first slides along the plate, then falls freely to the
+ // water. A spreading ring at the point of entry follows each splash.
+ splash.visible=false;
+ const waterSurface=.104+.011*step(2.47,4.648);
+ water.position.y=waterSurface+.001*boil*sin(time*18);
+ for(let i=0;i<6;i++){
+  const o=p.pieces[i],sign=i%2?1:-1,row=Math.floor(i/2);
+  const slide=step(2.147+.348*i,2.539+.348*i);
+  const flight=time-(2.539+.348*i),hit=flight-.15;
+  const cooked=time>6.52+.196*i;
+  o.children[0].visible=!cooked;o.children[1].visible=cooked;
+  const local=V(.071-.071*row,.012,.041*sign);
+  local.lerp(V(.125,.023,.032*sign),slide);
+  const from=plate.localToWorld(local);
+  o.position.copy(from);o.rotation.set(0,.083*sign,plate.rotation.z,'YXZ');
+  if(flight<0)continue;
+  const fall=min(.15,flight);
+  o.position.x+=.29*fall;o.position.y-=.105*fall+4.905*fall*fall;
+  o.rotation.z-=fall*2.148;
+  if(hit<0)continue;
+  const landed=ease(hit/.463);
+  const turn=i*PI/3+time*.312+step(6.72,8.931)*PI*1.54;
+  const r=.082+.0054*sin(time*3.13+i*2.54);
+  const surface=waterSurface-.067+.052*step(4.729+i*.224,6.705+i*.196)+.007*sin(6.11*time+i);
+  const bob=pan.position.clone().add(V(r*sin(turn),surface,r*cos(turn)));
+  o.position.lerp(bob,landed);
+  o.position.y-=.026*sin(PI*landed);
+  o.rotation.set(.147*landed*cos(time*3.46+i),landed*turn,-.983*(1-landed)+.223*sin(time*3.131+i)*landed,'YXZ');
+  if(hit<.316){
+   splash.visible=true;splash.position.set(.019,waterSurface+.002,.032*sign);
+   splash.scale.setScalar(.35+hit*6.1);splash.material.opacity=.86*(1-hit/.316)
+  }
+  if(i<2){
+   const catchUp=step(8.551,9.228),drop=step(10.671+.092*i,11.017+.092*i);
+   const carried=tool.localToWorld(V(.009*sign,.008,.026*sign));
+   o.position.lerp(carried,catchUp);
+   o.position.lerp(plate.localToWorld(V(.014*sign,.012,.042*sign)),drop);
+   o.rotation.y=o.rotation.y*(1-catchUp)+.171*sign*catchUp;
+   o.rotation.z*=1-catchUp;o.rotation.x=o.rotation.x*(1-catchUp)+tool.rotation.x*catchUp*(1-drop)
+  }
+ }
+ for(let i=0;i<64;i++){
+  const v=(time*(1.37+.146*(i%7))+i*.618034)%1,turn=i*2.39996+time*.198;
+  const r=i<32 ? .127:.04+.084*((i*.617)%1);
+  const radius=(.002+.005*boil)*sin(PI*v)*(.641+.381*(i%3));
+  bubble.position.set(r*sin(turn),waterSurface-.015+.031*v,r*cos(turn));
+  bubble.scale.setScalar(radius);bubble.updateMatrix();bubbles.setMatrixAt(i,bubble.matrix)
+ }
+ bubbles.instanceMatrix.needsUpdate=true;
+ for(let i=0;i<p.steam.length;i++){
+  const o=p.steam[i],v=(time*.863+i*.617)%1;
+  o.position.set(.082*cos(2.399*i)+.012*cos(6*v+i),.143+.192*v,.066*sin(2.399*i));
+  o.rotation.y=2.51*i+cos(3.926*time+i);
+  o.scale.set(.55+v,.56+.66*v,.93);
+  o.material.opacity=.248*boil*sin(PI*v)**2
+ }
+ if(time>=10.995)life.hob=false;
+ if(time>=11.92){
+  if(!life.dumplingsReady){
+   life.dumplingsReady=true;
+   say('爸爸','饺子出锅啦！小星星，叫妈妈来吃饭吧。');
+   familyActions()
+  }
+ }else if(time>=7.76&&p.line<2){
+  p.line=2;say('女儿','快看！小月亮都浮起来啦。')
+ }else if(time>=3.321&&p.line<1){
+  p.line=1;say('爸爸','沿着锅边轻轻推一推，饺子就不会粘在一起啦。')
+ }
+ if(time<12.06)draw()
+}
+function dumplingPotCamera(){
+ const u=life.dumplingPot.close,a=lim(life.angle||0,-.24,.24);
+ cam.position.set(10.842-.058*u+.372*a,1.718-.074*u-.126*a,.123+.369*u);
+ cam.lookAt(10.721+.346*u+.087*a,1.344-.198*u,1.214-.09*u);
+ const fit=Math.max(.654-.247*u,(.617-.208*u)/Math.max(.315,cam.aspect));
+ cam.fov=lim(2*Math.atan(fit)/rad*(fov/89),22,122)
 }
 
 ;// This layer runs after the ordinary sofa pose. Only joints reset by pose()
@@ -5862,7 +6953,7 @@ function bedtimeParent(actor,dad,clock,childHead,time,sway,nod){
  const near=dad?pulse(2.86,3.51,4.83,5.36):pulse(.695,1.121,5.07,5.65);
  const bow=dad?pulse(3.27,3.96,4.23,4.9):pulse(.97,1.691,1.952,2.67);
  const away=dad?0:pulse(2.276,2.96,4.85,5.39);
- const step=4*near*(1-near),read=dad?1-pulse(1.74,2.29,5.84,6.17):0;
+ const step=4*near*(1-near),read=dad&&!life.morning?1-pulse(1.74,2.29,5.84,6.17):0;
  const root=actor.root,head=root.getObjectByName('head'),body=head.parent,hip=body.parent;
  const s=hip.parent.scale.y,phase=near*PI*2;
  const x=dad ? .191:.206,z=dad?6.174:5.625;
@@ -5898,7 +6989,98 @@ function bedtimeParent(actor,dad,clock,childHead,time,sway,nod){
  bedsideArms(actor,bow,dad,body.rotation.x);
  return target
 }
+const morningLines=[
+ ['mom','小星星，早安。慢慢睁开眼睛吧。'],
+ ['dad','宝贝，该起床啦。爸爸也亲一下。'],
+ ['girl','嗯……爸爸妈妈，早上好！'],
+ ['mom','来，抱一抱我们的小星星。'],
+ ['girl','再抱一会儿，就一小会儿。']
+];
+function morningLine(index){
+ life.morningCue=index;
+ sayFamilyLine(...morningLines[index])
+}
+function wakeChild(){
+ life.cuddling=false;
+ life.sleepStart=performance.now();life.kissStart=life.sleepStart+1050;
+ morningLine(0);familyActions();draw()
+}
+function morningHug(t){
+ if(life.loveNote)life.loveNote.visible=false;
+ life.hugTime=t;
+ morningLine(life.cuddling?4:3);
+ life.cuddling=true;familyActions();draw()
+}
+// Cut to the foot of the bed for the little girl's stretch. Her feet stay
+// on the mattress as she sits up and the blanket folds down onto her lap.
+function morningRise(girl,time){
+ const ramp=(a,b)=>{const u=lim((time-a)/(b-a),0,1);return u*u*(3-2*u)};
+ const sit=ramp(6.15,7.63),stretch=ramp(7.38,8.28)-ramp(8.49,9.36);
+ const sleepy=1-ramp(5.52,6.05)+.85*(ramp(7.86,8.21)-ramp(8.55,8.89));
+ girl.pose({lie:1-sit,sit,cheer:stretch,sleep:sleepy,time,still:true});
+ for(const {leg,knee,shoe,socks,slippers} of girl.limbs){
+  leg.rotation.x=-PI/2*sit-.036;
+  knee.rotation.x=.06;shoe.rotation.x=.247;
+  socks.visible=true;slippers.visible=false
+ }
+ const head=girl.root.getObjectByName('head');
+ head.rotation.y=.13+.26*ramp(5.36,6.2)-.27*stretch;
+ head.rotation.x+=.15*Math.sin(sit*PI);
+ drapeCover(life.quilt,girl.root,1-.412*ramp(5.85,7.46),.004+.005*Math.sin(time*2.4),false);
+ if(time>=6.15&&life.morningCue<2)morningLine(2);
+ else if(time>=3.26&&life.morningCue<1)morningLine(1)
+}
+// A cut to the edge of the mattress avoids sliding anyone through the bed.
+// Both parents gather the child in, their near arms behind her shoulders.
+function poseMorningHug(t){
+ const time=lim((t-life.hugTime)*.001,0,4.3);
+ const ramp=(a,b)=>{const v=lim((time-a)/(b-a),0,1);return v*v*(3-2*v)};
+ const hold=ramp(.04,1.46)-.073*ramp(3.14,4.28),snug=Math.sin(time*3.2)*hold;
+ const {mom,dad,girl}=life.actors,center=5.862;
+ life.pillowView=false;life.kissView=0;life.shadow.visible=false;
+ for(const a of [mom,girl,dad])a.root.visible=true;
+ girl.root.position.set(.252,.55,center);girl.root.rotation.y=PI/2;
+ girl.pose({sit:1,time,still:true,sleep:ramp(.79,1.45)-ramp(2.75,3.27)});
+ const head=girl.root.getObjectByName('head');
+ head.rotation.x=-.166+.13*hold;head.rotation.z=-.102*hold+.04*snug;
+ head.rotation.y=.31-.42*hold;
+ for(const {slippers,socks} of girl.limbs){slippers.visible=false;socks.visible=true}
+ function reach(actor,s,x,y,z,angle,pole){
+  const {hand,upper,lower}=actor.limbs[s<0?0:1];
+  const wrist=hand.getWorldPosition(new V3()).lerp(new V3(x,y,z),hold);
+  const elbow=lower.position.clone().sub(upper.position).normalize().lerp(pole,hold);
+  const rest=hand.quaternion.clone();
+  watchArm(actor,s,wrist,elbow,angle);hand.quaternion.slerp(rest,1-hold)
+ }
+ for(const a of [dad,mom]){
+  const d=a===dad?1:-1;
+  a.root.position.set(.132,.54,center+d*(.431-.042*hold));a.root.rotation.y=PI/2+d*.121;
+  a.pose({sit:1,time,still:true,sleep:ramp(1.07,1.73)-ramp(2.52,3.11)});
+  const h=a.root.getObjectByName('head');
+  h.parent.rotation.z=-d*(.018+.169*hold);
+  h.parent.rotation.x=.091+.146*hold;
+  h.parent.rotation.y=d*(.07+.175*hold);
+  h.rotation.set(.265-.143*hold,d*(.523-.33*hold),-d*(.091+.112*hold)+.027*snug,'YXZ');
+  reach(a,d,.156,.859+d*.033,center-d*.077,[.12,d*1.04,-.21*d],new V3(d*.73,-.92,-.53));
+  reach(a,-d,.457,.793,center+d*.125,[.22,d*.63,-.24*d],new V3(-d*.92,-.84,.39));
+  reach(girl,-d,.293,.941+.019*snug,center+d*.307,[-.69,-d*.87,.27*d],new V3(-d*.38,-.76,.49))
+ }
+ drapeCover(life.quilt,girl.root,.46,.002,false);
+ life.quilt.rotation.y=0;life.quilt.position.x=-.376;life.quilt.position.z=6.03;
+ bedtimeHeart(t,time-1.28,new V3(.511,1.24,center));
+ if(life.loveNote.visible){
+  life.loveNote.rotation.set(-.093,PI/2,0,'YXZ');
+  life.loveNote.scale.x/=life.quilt.scale.z
+ }
+ if(time<4.3)draw()
+}
 function poseBedtime(t){
+ const elapsed=(t-life.sleepStart)*.001;
+ if(life.morning){
+  if(!life.cuddling&&elapsed>=9.64)morningHug(t);
+  if(life.cuddling)return poseMorningHug(t);
+  draw()
+ }
  const {girl,mom,dad}=life.actors;
  const time=lim((t-life.sleepStart)*.001,0,6);
  const sway=Math.sin(time*PI/3),nod=Math.sin(time*PI/2)**2;
@@ -5909,16 +7091,38 @@ function poseBedtime(t){
  life.pillowView=clock>.78&&clock<5.08;
  girl.root.visible=true;life.shadow.visible=false;
  girl.root.position.set(-.109,.544,5.385);girl.root.rotation.y=0;
- girl.pose({lie:1,still:true,sleep:sleepy,time});
+ life.rising=life.morning&&clock>=5.08;
  const childHead=girl.root.getObjectByName('head');
- childHead.rotation.y=.26-.13*sleepy;
- drapeCover(life.quilt,girl.root,.616+.384*ease,.005+.004*sway,false);
+ if(life.morning)morningRise(girl,elapsed);
+ else{
+  girl.pose({lie:1,still:true,sleep:sleepy,time});
+  childHead.rotation.y=.26-.13*sleepy;
+  drapeCover(life.quilt,girl.root,.616+.384*ease,.005+.004*sway,false)
+ }
+ if(life.rising){
+  // Hold a clear close-up on the girl and the stuffed rabbit until the cut.
+  mom.root.visible=dad.root.visible=false;
+  if(life.loveNote)life.loveNote.visible=false;
+  return
+ }
  const forehead=bedtimeParent(mom,false,clock,childHead,time,sway,nod);
  const cheek=bedtimeParent(dad,true,clock,childHead,time,sway,nod);
  if(active||life.loveNote)bedtimeHeart(t,clock-(clock<3?1.65:3.94),clock<3?forehead:cheek);
  if(time<6||(active&&clock<6.4))draw()
 }
 function bedtimeCamera(){
+ if(life.cuddling){
+  cam.position.set(1.939,1.371,5.862);
+  cam.lookAt(.18,1.017,5.862);
+  cam.fov=lim(2*Math.atan(Math.max(.457,.443/Math.max(.325,cam.aspect)))/rad*(fov/89),24,114);
+  return
+ }
+ if(life.morning&&life.rising){
+  cam.position.set(-.246,1.449,6.552);
+  cam.lookAt(-.107,.981,5.364);
+  cam.fov=lim(2*Math.atan(Math.max(.501,.423/Math.max(.325,cam.aspect)))/rad*(fov/89),24,114);
+  return
+ }
  // Cut to the pillow side so the bending parent never hides the child's face.
  if(life.pillowView){
   cam.position.set(-.874,1.307,6.212);
@@ -7743,6 +8947,9 @@ function stopNarration(){
 function tellStars(){
  const [role,line]=starTales[life.storyIndex||0].lines[life.storyStep];
  life.speaker=role;life.starStart=performance.now();
+ sayFamilyLine(role,line)
+}
+function sayFamilyLine(role,line){
  say(({dad:'爸爸',girl:'女儿',mom:'妈妈'})[role],line);
  stopNarration();
  const voice=life.readAloud&&localReader();
@@ -8096,18 +9303,8 @@ function studyIllustration(page,rose){
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=2;
  return new T.MeshBasicMaterial({map:tex})
 }
-function startStudy(){
- const library=life.outing==='library';
- if(!life.study){
-  const group=new T.Group(),office=new T.Group(),books=new T.Group(),places=[];
-  group.name='窗前的小小编辑部';scene.add(group);group.add(office,books);
-  const mats={},cube=new T.BoxGeometry(),star=new T.Shape();
-  for(let i=0;i<10;i++){
-   const a=i*PI/5,r=i%2 ? .48 : 1;
-   star.lineTo(r*Math.sin(a),r*Math.cos(a))
-  }
-  star.closePath();
-  const sparkle=new T.ShapeGeometry(star);
+function newStarAtlas(slides,cover){
+  const mats={},cube=new T.BoxGeometry();
   function mesh(parent,geometry,material,x,y,z){
    const o=new T.Mesh(geometry,material);parent.add(o);o.position.set(x,y,z);return o
   }
@@ -8124,6 +9321,49 @@ function startStudy(){
    g.rotateX(-PI/2);if(back)g.rotateZ(PI);
    return mesh(o,g,initial,0,0,0)
   }
+  const book=new T.Group();
+   block(book,0,-.022,0,.389,.012,.243,cover);
+   block(book,0,-.013,0,.013,.029,.241,'#ce9c55');
+   for(const s of [-1,1])block(book,s*.094,-.008,0,.183,.023,.226,'#fff5db');
+   block(book,-.114,-.007,-.128,.016,.002,.034,'#e9794c');
+   const left=paper(book,slides[0],true),right=paper(book,slides[0],false);
+   const recto=paper(book,slides[0],false),verso=paper(book,slides[0],true,true);
+   left.position.set(-.094,.004,0);right.position.set(.094,.004,0);
+  return {book,slides,left,right,recto,verso}
+}
+function turnStarPage({slides,left,right,recto,verso},page,flip){
+ const {sin,cos}=Math;
+ const prev=slides[(page+2)%3];
+ left.material=flip<1?prev:slides[page];right.material=flip>0?slides[page]:prev;
+ recto.material=prev;verso.material=slides[page];
+ recto.visible=verso.visible=flip>0&&flip<1;
+ if(recto.visible){
+  for(const o of [recto,verso]){
+   const attr=o.geometry.attributes.position;
+   for(let i=0;i<attr.count;i++){
+    const k=o===recto?(i%17)/16:1-(i%17)/16;
+    const a=PI*flip-.42*k*sin(PI*flip),r=.007+.174*k;
+    attr.setXY(i,r*cos(a),.005+r*sin(a))
+   }
+   attr.needsUpdate=true;o.frustumCulled=false
+  }
+ }
+}
+function startStudy(){
+ const library=life.outing==='library';
+ if(!life.study){
+  const group=new T.Group(),office=new T.Group(),books=new T.Group(),places=[];
+  group.name='窗前的小小编辑部';scene.add(group);group.add(office,books);
+  const star=new T.Shape();
+  for(let i=0;i<10;i++){
+   const a=i*PI/5,r=i%2 ? .48 : 1;
+   star.lineTo(r*Math.sin(a),r*Math.cos(a))
+  }
+  star.closePath();
+  const sparkle=new T.ShapeGeometry(star);
+  function mesh(parent,geometry,material,x,y,z){
+   const o=new T.Mesh(geometry,material);parent.add(o);o.position.set(x,y,z);return o
+  }
   for(let j=0;j<2;j++){
    const x=j?9.745:9.141;
    const slides=[0,1,2].map(i=>studyIllustration(i,!j));
@@ -8134,15 +9374,9 @@ function startStudy(){
     const light=mesh(laptop,sparkle,new T.MeshBasicMaterial({color:'#fff4b8',side:T.DoubleSide}),-.17+i*.079,.221-.014*(i%2),-.018);
     glints.push(light)
    }
-   const book=new T.Group();books.add(book);book.position.set(x,.804,8.778);book.rotation.x=-.125;
-   block(book,0,-.022,0,.389,.012,.243,j?'#245265':'#ab5e55');
-   block(book,0,-.013,0,.013,.029,.241,'#ce9c55');
-   for(const s of [-1,1])block(book,s*.094,-.008,0,.183,.023,.226,'#fff5db');
-   block(book,-.114,-.007,-.128,.016,.002,.034,'#e9794c');
-   const left=paper(book,slides[0],true),right=paper(book,slides[0],false);
-   const recto=paper(book,slides[0],false),verso=paper(book,slides[0],true,true);
-   left.position.set(-.094,.004,0);right.position.set(.094,.004,0);
-   places.push({x,slides,screen,glints,left,right,recto,verso})
+   const atlas=newStarAtlas(slides,j?'#245265':'#ab5e55');
+   books.add(atlas.book);atlas.book.position.set(x,.804,8.778);atlas.book.rotation.x=-.125;
+   places.push({x,screen,glints,...atlas})
   }
   life.study={group,books,office,places}
  }
@@ -8188,28 +9422,14 @@ function poseStudy(t){
  kid.root.getObjectByName('head').rotation.set(snap?-.235:reading ? .17 : -.201+.039*sin(u*2),snap?-.05:reading ? .025*sin(3*u) : .49+.22*sin(u*1.7),snap?-.105:.097*sin(2*u));
  for(const limb of kid.limbs)limb.knee.rotation.x+=limb.s*.214*sin(4.46*u);
  for(let j=0;j<2;j++){
-  const {x,slides,screen,glints,left,right,recto,verso}=q.places[j];
+  const {x,slides,screen,glints}=q.places[j];
   const actor=j?life.actors.dad:life.actors.mom,angle=j ? .037 : -.047;
   const flip=reading&&pending&&!snap?ease((s-.09-.195*j)/1.09):1;
   if(!reading){
    screen.material=slides[page];
    glints.forEach((o,i)=>o.scale.setScalar(.013*(.72+.28*sin(5*u+i*2.25))*(pending?ease((s-i*.48)/.55):.32)))
   }else{
-   const prev=slides[(page+2)%3];
-   left.material=flip<1?prev:slides[page];right.material=flip>0?slides[page]:prev;
-   recto.material=prev;verso.material=slides[page];
-   recto.visible=verso.visible=flip>0&&flip<1;
-   if(recto.visible){
-    for(const o of [recto,verso]){
-     const attr=o.geometry.attributes.position;
-     for(let i=0;i<attr.count;i++){
-      const k=o===recto?(i%17)/16:1-(i%17)/16;
-      const a=PI*flip-.42*k*sin(PI*flip),r=.007+.174*k;
-      attr.setXY(i,r*cos(a),.005+r*sin(a))
-     }
-     attr.needsUpdate=true;o.frustumCulled=false
-    }
-   }
+   turnStarPage(q.places[j],page,flip)
   }
   actor.root.visible=true;actor.root.position.set(x,.48,8.314);actor.root.rotation.set(0,angle,0);
   actor.pose({sit:1,time:u+.42*j,still:snap});
@@ -8250,6 +9470,96 @@ function studyCamera(){
  cam.position.set(9.155+2.27*Math.sin(az),life.snapshot?1.374:1.729,8.418+2.27*Math.cos(az));
  cam.lookAt(9.155,1.051,8.418);
  cam.fov=lim(2*Math.atan(Math.max(.337,.484/cam.aspect))/rad*(fov/89),25,115)
+}
+
+// The same little atlas can be carried from the family desk to the child's desk.
+const deskPages=[
+ '月亮上一个个圆圆的小坑，好像小兔子的脚印。',
+ '土星戴着一圈亮晶晶的戒指！',
+ '一、二、三……七颗星星，连起来是一把勺子。'
+];
+function startDeskRead(){
+ if(!life.reader){
+  const atlas=newStarAtlas([0,1,2].map(i=>studyIllustration(i,false)),'#365e91');
+  const cushion=dessertMesh(({oval})=>{
+   oval('#e4a784',0,0,0,.183,.033,.164);
+   oval('#f0b192',0,.008,0,.18,.031,.161)
+  });
+  cushion.position.set(1.516,.409,5.265);
+  const group=new T.Group();group.name='窗边读星空图册';
+  group.add(atlas.book,cushion);scene.add(group);
+  life.reader={atlas,group,cushion}
+ }
+ const r=life.reader;
+ r.small=activeRoom==='星空儿童房';r.still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ r.from=life.facing;r.yaw=r.small?PI:PI+.10;
+ r.seat=r.small?new V3(1.531,.448,5.196):new V3(5.55,.501,7.461);
+ r.spread=r.small?new V3(1.531,.808,4.91):new V3(5.52,.862,7.185);
+ r.group.visible=true;r.cushion.visible=r.small;r.closeup=false;
+ r.atlas.book.scale.setScalar(.879);
+ life.facing=r.yaw;yaw=r.yaw-PI;pitch=-.183;
+ say('女儿',deskPages[0])
+}
+function endDeskRead(){
+ life.reader.group.visible=false;life.reader.closeup=false
+}
+function turnDeskPage(){
+ const now=performance.now(),r=life.reader;
+ if(!r.still&&now-life.pageStart<1110)return;
+ life.pageStart=r.still?now:Math.max(now,life.studyStart+1040);
+ life.pageNumber=(life.pageNumber+1)%deskPages.length;
+ say('女儿',deskPages[life.pageNumber]);draw()
+}
+function poseDeskRead(t){
+ const r=life.reader,{book}=r.atlas,girl=life.actors.girl;
+ const smooth=x=>{const v=lim(x,0,1);return v*v*(3-2*v)};
+ const u=r.still?7:Math.max(0,(t-life.studyStart)*.001);
+ const sit=smooth(u/.74),lift=smooth((u-.56)/.55);
+ const flipping=life.pageStart>=0,s=(t-life.pageStart)*.001;
+ const flip=r.still||!flipping?1:smooth((s-.136)/.918);
+ const bend=Math.sin(PI*flip);
+ r.closeup=flipping&&s>=0&&s<2.21;
+ life.shadow.visible=false;
+ girl.root.visible=true;
+ girl.root.position.set(pos.x,.012,pos.z).lerp(r.seat,sit);
+ girl.root.position.y+=.143*Math.sin(PI*sit);
+ const angle=r.yaw-r.from;
+ girl.root.rotation.set(0,r.from+Math.atan2(Math.sin(angle),Math.cos(angle))*smooth(u/.481),0);
+ girl.pose({sit,time:Math.min(6,u),still:r.still||u>=6});
+ const head=girl.root.getObjectByName('head'),body=head.parent;
+ body.rotation.x=(.081-.018*bend)*sit;
+ const peek=1-smooth((u-1.16)/.73);
+ head.rotation.set((.178-.121*peek)*lift+.021*Math.sin(Math.min(6,u)*3)+.029*bend,(.119+.064*peek)*lift+.059*Math.cos(Math.min(6,u)*2.12)+.073*bend,-.052*lift);
+ for(const limb of girl.limbs)limb.knee.rotation.x+=limb.s*.137*lift*Math.sin(Math.min(6,u)*3.7);
+ book.position.copy(r.spread);book.position.y-=.025*(1-lift);book.position.z-=.042*(1-lift);
+ book.rotation.set(-.044-.346*lift,r.yaw,0,'YXZ');
+ turnStarPage(r.atlas,life.pageNumber,flip);
+ for(const {s:side,hand} of girl.limbs){
+  // The girl's left fingertips follow the curling leaf across the spine.
+  const p=new V3(side*.163,.025,-.055);
+  if(side===1){
+   const follow=flipping?smooth(s/.142)*(1-smooth((s-1.054)/.445)):0;
+   p.lerp(new V3(.131*Math.cos(PI*flip),.033+.135*bend,-.043),follow);
+   p.y+=.061*Math.sin(PI*smooth((s-1.054)/.445))
+  }
+  const wrist=hand.getWorldPosition(new V3()).lerp(book.localToWorld(p),lift);
+  watchArm(girl,side,wrist,new V3(side,-.81,-.39),[-.13,-side*.37,.136*side])
+ }
+ if(!life.observing&&(u<6||flipping&&s<2.26))draw()
+}
+function deskReadCamera(){
+ const r=life.reader,a=life.angle,p=r.seat,b=r.spread;
+ if(r.closeup){
+  cam.position.set(b.x+.074*a,b.y+.528,b.z-.139);
+  cam.up.set(0,0,-1);cam.lookAt(b.x,b.y,b.z);cam.up.set(0,1,0);
+  cam.fov=lim(2*Math.atan(Math.max(.381,.399/cam.aspect))/rad*(fov/89),22,118);return
+ }
+ const f=lim((performance.now()-life.studyStart)/768,0,1);
+ const offset=r.still?0:1-f*f*(3-2*f);
+ if(r.small)cam.position.set(1.203+.487*a,1.187+.19*offset,4.47);
+ else cam.position.set(5.16+.487*a,1.225+.19*offset,6.746);
+ cam.lookAt(p.x+(r.small?-.01:-.029)+(r.small?.207:-.223)*offset,p.y+.449,p.z-.19);
+ cam.fov=lim((2*Math.atan(Math.max(.61,.47/cam.aspect))/rad+15*offset)*(fov/89),28,115)
 }
 
 ;function rainy(){return !!(life.storm&&!onTerrace())}
@@ -9353,6 +10663,7 @@ function mealCloseup(){
  cam.fov=lim(2*Math.atan(Math.max(.347,width/(1.204*cam.aspect)))/rad*fov/89,26,105)
 }
 function tableAction(id){
+ if(id==='rewrap')return familyCourse('wrap',6);
  const s=life.supper.share;
  if(id==='menu'||id==='nextDish'){
   life.serving=null;life.menu=true;
@@ -9383,12 +10694,15 @@ function poseSharing(t){
  const {dad,mom,girl}=life.actors;
  const serving=!!life.serving&&life.serving.id==='serve',ms=serving?t-life.serving.since:0;
  love.visible=false;
- const start=new V3(-.031,.089,-.239),finish=new V3(.342,.115,-.265);
+ const mother=life.supper.place.mom.bowl.position;
+ const start=new V3(-.031,.089,-.239),finish=mother.clone().add(new V3(0,.099,0));
  prawn.position.copy(delivered?finish:start);
  if(!serving)return;
  const ease=(from,to)=>{let a=lim((ms-from)/(to-from),0,1);return a*a*(3-2*a)};
  const pickUp=ease(0,1070),carry=ease(1270,3250),putDown=ease(3590,4860);
  const lean=pickUp-putDown,nod=Math.sin(PI*ease(3180,4400));
+ mother.lerp(new V3(.263,.11,-.273),lean);
+ finish.copy(mother).y+=.099;
  const arch=Math.sin(carry*PI);
  const point=start.clone().lerp(finish,carry);point.y+=arch*.191;
  if(ms>=1070)prawn.position.copy(point);
@@ -9398,7 +10712,7 @@ function poseSharing(t){
  }
  reachAtTable(dad,.155*lean,(.28+.35*carry)*lean,-(.06+.245*carry)*lean,
   (.14+.465*carry)*lean,.067*carry*lean,.036*lean);
- passFood('dad',point,pickUp,putDown,new V3(-.68-.23*carry,.57-.12*carry,-.49+.30*carry));
+ passFood('dad',point,pickUp,putDown,new V3(-.68-.23*carry,.49-.04*carry,-.49+.30*carry));
  mom.root.getObjectByName('head').rotation.y-=.376*lean;
  girl.root.getObjectByName('head').rotation.z=.093*nod;
  if(ms>3240&&ms<4850){
@@ -10465,7 +11779,7 @@ function moonStudio(){
 const terraceMask=['frames','living','curtains3.65','curtains-0.75','library','high','low'];
 const onTerrace=()=>life.outing==='watch'||life.outing==='tea';
 const isPrep=()=>life.outing==='chop'||life.outing==='salad';
-const isChef=()=>life.outing==='fry'||life.outing==='soup'||life.outing==='both';
+const isChef=()=>life.outing==='boilDumplings'||life.outing==='fry'||life.outing==='soup'||life.outing==='both';
 const isStudy=()=>life.outing==='office'||life.outing==='library';
 const bedGroup=()=>life.outing==='familysleep'||life.outing==='bedplay';
 const bedScene={enter:startFamilyBed,exit:endFamilyBed,pose:poseFamilyBed,camera:familyBedCamera};
@@ -10475,12 +11789,14 @@ const chefScene={enter:startChef,exit:endChef,pose:poseChef,camera:chefCamera};
 const prepScene={enter:startPrep,exit:endPrep,pose:posePrep,camera:prepCamera};
 const snackScene={enter:startSnack,exit:endSnack,pose:poseSnack,camera:snackCamera};
 const outingModules={
+ boilDumplings:{enter:startDumplingPot,exit:endDumplingPot,pose:poseDumplingPot,camera:dumplingPotCamera},
  viewSnow:{enter:enterSnow,exit:leaveSnow,pose:poseWindowFamily,camera:windowFamilyCamera},
  fitting:{enter:enterFitting,exit:leaveFitting,pose:poseFitting,camera:fittingCamera},
  familysleep:bedScene,bedplay:bedScene,
  washface:{enter:startFaceWash,exit:endBrush,pose:poseFaceWash,camera:faceWashCamera},
  soak:{enter:startBubbleBath,exit:endBubbleBath,pose:poseBubbleBath,camera:bubbleBathCamera},
  ladder:{enter:startLadder,exit:endLadder,pose:poseLadder,camera:ladderCamera},
+ deskRead:{enter:startDeskRead,exit:endDeskRead,pose:poseDeskRead,camera:deskReadCamera},
  diary:{enter:startDiaryDesk,exit:endDiaryDesk,pose:poseDiaryDesk,camera:diaryDeskCamera},
  party:{enter:startParty,exit:endParty,pose:poseParty,camera:partyCamera},
  watch:{pose:poseNightwatch,camera:nightwatchCamera},
@@ -10518,9 +11834,21 @@ function toggleLid(){
  if(life.wet)approach(...Walk.baths[activeRoom].dry,move);else move()
 }
 function visitOuting(id){
+ const sameChair=life.outing==='diary'&&id==='deskRead'||life.outing==='deskRead'&&life.reader.small&&id==='diary';
  if(life.outing)leaveScene();
+ if(sameChair){
+  startScene(id);
+  if(id==='deskRead')life.studyStart-=775;
+  else life.diaryDesk.start-=775;
+  return
+ }
  if(id==='ladder'){
   approach(6.777,7.058,()=>startScene(id));return
+ }
+ if(id==='deskRead'){
+  const atChildDesk=activeRoom==='星空儿童房';
+  const seat=atChildDesk?[1.964,5.324]:[5.076,7.57];
+  approach(...seat,()=>startScene(id));return
  }
  if(id==='diary'){
   approach(1.964,5.324,()=>startScene(id));return
@@ -10547,6 +11875,7 @@ function startOuting(id){
  dad.root.visible=mom.root.visible=false;girl.root.visible=true;life.shadow.visible=false;
  body.classList.add('details');body.classList.toggle('outside',onTerrace());
  if(id==='familysleep')night=true;
+ if(id==='boilDumplings'){life.hob=true;life.fridge=false;delete life.tracks.hob;delete life.tracks.fridge}
  if(onTerrace()){
   night=true;
   if(id==='watch'){life.storyStep=0;tellStars()}
@@ -10580,6 +11909,7 @@ function outingReturn(){
  if(life.outing==='viewSnow')return 'sofa';
  if(life.outing==='fitting')return 'closet';
  if(life.outing==='ladder')return 'desk';
+ if(life.outing==='deskRead')return life.reader.small?'child':'desk';
  if(life.outing==='diary')return 'child';
  if(life.outing==='party')return 'dining';
  if(onTerrace())return 'balcony';
@@ -10591,9 +11921,11 @@ function outingReturn(){
 }
 function outingHint(){
  const id=life.outing;
+ if(id==='boilDumplings')return life.dumplingsReady?'饺子出锅啦，回餐桌趁热吃吧':'等饺子浮起来，就可以捞出来啦';
  if(id==='viewSnow')return '点窗外指给爸妈看　·　拖动换角度';
  if(id==='fitting')return '点人物选衣服　·　拖动换角度';
  if(id==='ladder')return '爸爸扶着书梯　·　登高看奖杯';
+ if(id==='deskRead')return '点书翻页　·　拖动换角度';
  if(id==='diary')return '点日记本写一篇　·　拖动换角度';
  if(id==='party')return '选一位寿星　·　点家人送祝福　·　拖动换角度';
  if(isStudy())return id==='office'?'点电脑看看屏幕　·　拖动换角度':'点画面翻一页　·　拖动换角度';
@@ -10616,6 +11948,12 @@ function outingActions(add){
   add('pointView','指给爸妈看','');add('changeView',life.snow?'看晴天':'一起看雪','');
   add('skyTime',night?'看白天':'看夜景','');add('photo','合照','');add('finish','回客厅','stand');return
  }
+ if(id==='boilDumplings'){
+  if(life.dumplingsReady){
+   add('toFeast','全家吃饺子','hob');queueCourse('toFeast');interfaceState()
+  }
+  add('finish','离开厨房','');return
+ }
  if(id==='fitting')return fittingButtons(add);
  if(id==='party')return partyActions(add);
  if(id==='ladder')return ladderActions(add);
@@ -10635,8 +11973,12 @@ function outingActions(add){
  }else if(id==='tea'){
   add('sip','喝一口','');add('gaze',life.looking?'聊聊天':'一起看星星','');
   add('wish','一键许愿','');add('writeWish','写下心愿','');add('wishLog','心愿簿','book');add('watch','爸爸讲星座','');add('photo','合照','');exit='起身'
+ }else if(id==='deskRead'){
+  add('page','翻一页','book');add('read','读绘本','');
+  if(life.reader.small)add('diary','写日记','');
+  exit='起身'
  }else if(id==='diary'){
-  add('writeDiary','写日记','book');add('diaryLog','日记本','');exit='起身'
+  add('writeDiary','写日记','book');add('diaryLog','日记本','');add('deskRead','坐下看书','book');exit='起身'
  }else if(isStudy()){
   add('page',id==='office'?'看看屏幕':'翻一页','');
   if(id==='office')add('library','全家看书','book');else add('office','一起办公','');
@@ -10665,6 +12007,7 @@ function outingActions(add){
  add('finish',exit,'')
 }
 function outingAction(id){
+ if(life.outing==='deskRead')return turnDeskPage();
  if(life.outing==='viewSnow')return windowAction(id);
  if(life.outing==='fitting')return fittingAction(id);
  if(bedGroup())return familyBedEvent();
@@ -10713,6 +12056,7 @@ function outingAction(id){
  familyActions();draw()
 }
 function outingHit(ray){
+ if(life.outing==='boilDumplings'){if(life.dumplingsReady)doAction('toFeast');return true}
  if(life.outing==='viewSnow'){doAction('pointView');return true}
  if(life.outing==='fitting')return selectModel(ray);
  if(bedGroup()){doAction(life.outing==='bedplay'?'passbear':'gooddream');return true}
@@ -10722,6 +12066,7 @@ function outingHit(ray){
   else if(life.ladderAt===0)doAction('climb');
   return true
  }
+ if(life.outing==='deskRead'){doAction('page');return true}
  if(life.outing==='diary'){doAction('writeDiary');return true}
  if(life.outing==='party'){
   if(life.cakeFocus||ray.ray.intersectsBox(new T.Box3(new V3(5.86,.79,1.394),new V3(6.25,1.073,1.805)))){
@@ -10942,9 +12287,13 @@ function interfaceState(){
  if(walking&&life.outing){$('tips').textContent=outingHint();return}
  if(walking&&life.workshop){$('tips').textContent='点积木拼装　·　拖动换角度　·　点家人合照';return}
  if(walking&&life.meal&&life.menu){$('tips').textContent='点画面看下一道菜';return}
+ if(walking&&life.mealKind==='wrap'){$('tips').textContent=wrapTip();return}
+ if(walking&&life.mealKind==='western'){$('tips').textContent='点餐桌尝一口　·　拖动换角度';return}
+ if(walking&&life.mealKind==='jiaozi'){$('tips').textContent='点家人吃饺子　·　碰杯拜年';return}
  if(walking&&life.meal&&life.mealKind!=='dinner'){
   $('tips').textContent=life.mealKind==='hotpot'?'点爸爸涮肉　·　点妈妈或女儿夹菜':'点家人喝豆浆　·　点餐桌尝一口';return
  }
+ if(walking&&life.morning){$('tips').textContent='点家人抱一抱　·　点合照留住这个早晨';return}
  if(walking&&(life.meal||life.bedtime)){
   $('tips').textContent=life.meal?'点爸爸给妈妈夹菜　·　点其他家人碰杯':'点家人说晚安　·　点绘本听故事';return
  }
@@ -11057,9 +12406,9 @@ function startHome(){
   init();
   if(location.hash==='#plan'){mode(false);return}
   beginWalk(true);
-  const link=/[?&]scene=(dinner|hotpot|breakfast|viewSnow|sleep|bath|guest|rocket)(?:&|$)/.exec(location.search||'');
+  const link=/[?&]scene=(dinner|western|wrap|hotpot|breakfast|viewSnow|sleep|morning|bath|guest|rocket)(?:&|$)/.exec(location.search||'');
   if(link){
-   const i={dinner:6,hotpot:6,breakfast:6,viewSnow:1,sleep:4,bath:10,guest:9,rocket:4}[link[1]],spot=Walk.spots[i];
+   const i={dinner:6,western:6,wrap:6,hotpot:6,breakfast:6,viewSnow:1,sleep:4,morning:4,bath:10,guest:9,rocket:4}[link[1]],spot=Walk.spots[i];
    const where=i===10?[12.95,5.56]:i===9?Walk.baths['公卫'].wet:[spot[1],spot[2]];
    pos.set(where[0],camHeight,where[1]);life.pose='';
    setRoom(true);arrived(i);

@@ -194,6 +194,41 @@ body.walking.gathering.details.dressing #actions button[data-action="trailSet"][
 @media(max-width:359px), (max-height:510px) and (orientation:landscape){
  body.walking.gathering.details.dressing #actions button:nth-last-child(-n+7){font-size:clamp(10px,1.4vw,11px);letter-spacing:0;margin:0 1px;padding:3px 0;white-space:normal;line-height:1.1}
 }
+/* Background music remains available when the landscape HUD collapses. */
+#musicButton,#memory #entryMusic{position:relative;flex-shrink:0;padding:0;touch-action:manipulation}
+#musicButton[aria-pressed=true],#memory #entryMusic[aria-pressed=true]{background:#fff0d5;color:#66401f;border:1px solid #e4c28c}
+#musicButton[aria-pressed=true]:hover,#memory #entryMusic[aria-pressed=true]:hover{background:#ffdfac}
+#memory #entryMusic{position:absolute;right:20px;top:17px;height:37px;width:37px;min-height:37px;background:#fffdf6;color:#5a6776;border:1px solid #cbbeae}
+#memory #backBook:not([hidden])~#entryMusic{right:59px}
+#musicButton[aria-pressed=true] .muteLine,#entryMusic[aria-pressed=true] .muteLine{display:none}
+#musicButton.playing:after,#entryMusic.playing:after{content:"";position:absolute;top:6px;right:6px;width:5px;height:5px;border-radius:50%;background:#b66835}
+#musicNote{position:fixed;left:50%;top:max(79px,env(safe-area-inset-top));transform:translateX(-50%);z-index:330;pointer-events:none;max-width:90vw;width:max-content;color:#ffeed2;background:#2c241fef;padding:10px 17px;border-radius:22px;font-size:13px;box-shadow:0 3px 15px #0b10231a;text-align:center}
+@media(max-width:530px){.brand{display:none}header{justify-content:center}}
+@media(max-width:405px){
+ header .row{gap:3px}
+ header .segments button,body.inside header .segments button{padding:7px 6px}
+ #weather>svg:not(:last-child){display:none}
+}
+@media(max-width:355px){
+ header .row{gap:2px}header .circle{width:33px;min-height:35px;height:35px}
+ header .segments button,body.inside header .segments button{padding:7px 4px}
+ #weather{padding:5px 4px;gap:0}
+}
+@media(max-height:560px) and (orientation:landscape){
+ body.walking.gathering.details header{display:flex;justify-content:flex-end;padding:9px max(12px,env(safe-area-inset-right))}
+ body.walking.gathering.details header .row>*:not(#musicButton),body.walking.gathering.details header .brand{display:none}
+ body.walking.gathering.details header #musicButton{width:36px;min-height:36px;height:36px}
+ #musicNote{top:10px}
+}
+@media(max-height:700px){#memory #entryMusic{top:10px;right:16px}}
+body.walking.gathering #actions.lunarMenu button{background:#521d20ee;color:#fff0cf;border-color:#f5c48680}
+body.walking.gathering #actions.lunarMenu button[data-action="fold"],body.walking.gathering #actions.lunarMenu button[data-action="cookBatch"],body.walking.gathering #actions.lunarMenu button[data-action="toFeast"],body.walking.gathering #actions.lunarMenu button[aria-pressed="true"]{background:#ffdf9c;color:#632024;border-color:#fff1bd}
+#actions.lunarMenu button i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px #69352c3a inset,0 0 0 1px #fff6da66;display:inline-block;flex-shrink:0}
+body.walking.gathering #actions.lunarMenu button:hover{background:#fbdaa7;color:#542222}
+@media(max-width:520px){
+ body.walking.gathering #actions.lunarMenu:not(:empty){max-width:calc(100vw - 16px);gap:5px}
+ body.walking.gathering #actions.lunarMenu button{font-size:clamp(11px,3.22vw,13px);min-height:36px;padding:6px 9px;gap:4px}
+}
 </style>
 </head>
 <body class="cover">
@@ -207,6 +242,7 @@ body.walking.gathering.details.dressing #actions button[data-action="trailSet"][
 <div id="weatherDock"><button id="weather" aria-controls="weatherChoices" aria-expanded="false" class="glass modelTools" aria-label="选择天气" hidden><svg id="clearIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 1v2m0 14v2M1 10h2m14 0h2M3.6 3.6 5 5m10-0 1.4-1.4M3.6 16.4 5 15M15 15l2 2"/></svg><svg id="stormIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 14a4.4 4.4 0 0 1-.6-8.7A6.2 6.2 0 0 1 17 6a4 4 0 1 1 1 8h-1M13 10l-4 6h5l-3 6m-6-5-1 3m14-3-1 3"/></svg><svg id="snowIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M12 1v22M9 4l3 3 3-3M9 20l3-3 3 3M2.47 6.5l19.06 11M3.55 10.6l4.12-1.1-1.1-4.12M17.43 18.62l-1.1-4.12 4.12-1.1M2.47 17.5l19.06-11M6.57 18.62l1.1-4.12-4.12-1.1M20.45 10.6l-4.12-1.1 1.1-4.12"/></svg><span id="weatherText">晴天</span><svg width="10" viewBox="0 0 16 16" aria-hidden="true" style="width:11px"><path d="m3 6 5 5 5-5"/></svg></button>
 <div class="glass" id="weatherChoices" role="group" aria-label="天气" hidden><button id="blueDay">晴天</button><button id="rainDay">雷雨</button><button id="snowDay">下雪</button></div></div>
 <button id="light" class="glass circle modelTools" title="切换白天与夜晚" aria-label="切换白天与夜晚"><svg id="moon" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10Z"/></svg><svg id="sun" hidden viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
+<button type="button" id="musicButton" class="glass circle" aria-label="关闭背景音乐" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l11-2.5v12M9 9.4l11-2.5"/><ellipse cx="6.1" cy="18.2" rx="3" ry="2.3" transform="rotate(-19 6.1 18.2)" fill="currentColor"/><ellipse cx="17" cy="15.85" rx="3" ry="2.3" transform="rotate(-19 17 15.85)" fill="currentColor"/><path class="muteLine" d="M3 3l18 18" stroke-width="2.2"/></svg></button>
 <button id="myBook" class="glass circle" title="日记、心愿和账号" aria-label="我的手账与账号" hidden><svg viewBox="0 0 24 24"><path d="M4 3.5A1.5 1.5 0 0 1 5.5 2H19v20H5.5A1.5 1.5 0 0 1 4 20.5ZM4 18h15M7.5 2v16"/><path d="m13.3 5.3.93 2.64L16.8 9l-2.57 1.04-.93 2.66-.94-2.66L9.8 9l2.56-1.06Z" stroke-width="1.35"/></svg></button>
 <button id="full" class="glass circle wide" title="全屏" aria-label="切换全屏"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/></svg></button></div>
 </header>
@@ -221,6 +257,8 @@ body.walking.gathering.details.dressing #actions button[data-action="trailSet"][
 <div id="say" aria-live="polite" hidden></div><div id="actions" aria-label="人物互动"></div>
 <div id="joy" aria-label="拖动摇杆行走"><svg viewBox="0 0 100 100"><path d="m43 13 7-6 7 6M43 87l7 6 7-6M13 43l-6 7 6 7M87 43l6 7-6 7"/></svg><div id="knob"></div></div><button id="halt" class="glass" hidden>停止行走</button>
 <footer><div id="tips" class="hint" aria-live="polite"></div><nav id="nav" class="glass" aria-label="房间与视角"></nav></footer>
+<audio id="homeTrack" loop playsinline preload="none" data-track="home-music.mp3"></audio>
+<div id="musicNote" role="status" hidden></div>
 <style>#memory{--ink:#203958;--mute:#687481;--gold:#9a6633;--cream:#fffaf0;--rule:#ded6ca;--song:"STSong","Songti SC","SimSun",serif;position:fixed;z-index:310;inset:0;display:flex;align-items:flex-start;justify-content:center;background:#0c192d82;color:var(--ink);overflow:auto;overscroll-behavior:contain;padding:max(16px,env(safe-area-inset-top)) 15px max(16px,env(safe-area-inset-bottom));text-align:left}
 #memory.atDoor{background:radial-gradient(ellipse at 32% 104%,#a997a4,#435e80 39%,#192e4d 69%,#101f36);isolation:isolate}
 #memory input,#memory textarea,#memory .entryWords{user-select:text;-webkit-user-select:text;color:inherit;outline:none;touch-action:manipulation}
@@ -1130,6 +1168,89 @@ window.HomeJournal=(()=>{
 })();
 
 })();
+// Playback is independent of the WebGL scene. Defer the media request until
+// entry or a deliberate interaction, including for a remembered account.
+;(function(){
+ const id=k=>document.getElementById(k),button=id('musicButton'),audio=id('homeTrack');
+ const entry=button.cloneNode(true),note=id('musicNote'),key='tianyu.music.enabled';
+ entry.id='entryMusic';
+ id('entryTitle').parentNode.appendChild(entry);
+ const buttons=[entry,button];
+ let enabled=true,pending=false,failed=false,resume=false,notice=0,sequence=0;
+ try{enabled=localStorage.getItem(key)!=='off'}catch(_){}
+ audio.volume=.52;
+ function paint(){
+  const label=failed?'重试背景音乐':enabled?'关闭背景音乐':'开启背景音乐';
+  for(const b of buttons){
+   b.title=label+' · 想见你想见你想见你（乐器版）';
+   b.setAttribute('aria-label',label);
+   b.setAttribute('aria-pressed',String(enabled&&!failed));
+   b.classList.toggle('playing',!audio.paused&&!pending&&enabled)
+  }
+ }
+ function tell(message){
+  clearTimeout(notice);
+  note.textContent=message;note.hidden=false;
+  notice=setTimeout(()=>{note.hidden=true},2100)
+ }
+ function stop(){
+  ++sequence;pending=false;resume=false;
+  audio.pause();paint()
+ }
+ function play(){
+  if(!enabled||pending||!audio.paused||document.hidden||failed)return;
+  const token=++sequence;
+  pending=true;
+  function failure(err){
+   if(token!==sequence)return;
+   pending=false;
+   if(err&&err.name==='NotAllowedError'){
+    // A browser can still require an explicit tap, notably on restore.
+    enabled=false
+   }else{
+    failed=true;tell('音乐加载中断，点音符重试')
+   }
+   paint()
+  }
+  try{
+   if(!audio.hasAttribute('src')||audio.error)audio.src=audio.dataset.track;
+   const request=audio.play();
+   if(request)request.catch(failure)
+  }catch(e){failure(e)}
+ }
+ function toggle(){
+  enabled=failed||!enabled;failed=false;
+  try{localStorage.setItem(key,enabled?'on':'off')}catch(_){}
+  if(enabled){
+   tell('♪ 想见你想见你想见你 · 乐器版');
+   play()
+  }else{
+   stop();tell('背景音乐已关闭')
+  }
+  paint()
+ }
+ for(const b of buttons)b.addEventListener('click',toggle);
+ audio.addEventListener('playing',()=>{pending=false;paint()});
+ audio.addEventListener('pause',paint);
+ // Start on the same gesture as login, even if verification takes time.
+ id('entryForm').addEventListener('submit',play,true);
+ id('guestPass').addEventListener('click',play,true);
+ function interact(e){
+  if(!id('memory').hidden||buttons.some(b=>b.contains(e.target)))return;
+  play()
+ }
+ for(const type of ['click','pointerup','keydown'])document.addEventListener(type,interact,true);
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+   const active=enabled&&(!audio.paused||pending);
+   stop();resume=active
+  }else if(resume){
+   resume=false;play()
+  }
+ });
+ paint()
+})();
+
 
 (function(){
  var id=function(k){return document.getElementById(k)},panel=id('welcome'),shot=id('coverShot'),poster=shot.src,
@@ -1177,7 +1298,7 @@ window.HomeJournal=(()=>{
    message.textContent=started?'首次绘制用时较长，可以先看效果图。':'下载较慢，可以继续等待或重试。';
    retry.hidden=false;
  },12000);
- app=document.createElement('script');app.src='home-snowbook.js?home=family6'+(attempt?'&retry='+Date.now():'');
+ app=document.createElement('script');app.src='home-snowbook.js?home=reunion8'+(attempt?'&retry='+Date.now():'');
  app.onerror=function(){boot.fail('小屋文件下载中断，请检查网络后重试。')};
  app.onload=function(){if(!started)boot.fail('浏览器不支持当前 3D 脚本，请换用系统浏览器。')};
  document.body.appendChild(app);
