@@ -4264,7 +4264,7 @@ function familyActions(){
   add('dad','和爸爸说话');add('mom','和妈妈说话','dad')
   if(life.pose==='sit'||life.pose==='hug')add('photo','全家合照','')
  }else if(zone==='星空儿童房'){
-  add('morning','叫女儿起床');
+  add('photoWall','一起贴照片','');add('morning','叫女儿起床');
   add('deskRead','坐下看书','book');add('diary','写日记','book');add('diaryLog','日记本','');
   add('rocket','一起拼火箭','');add('gomoku','下五子棋','');add('fuLesson','爸爸教写福字','');
   add('sleep','哄我睡觉','hug');
@@ -4510,7 +4510,7 @@ function familyHit(ray){
  const boxes={
  '餐厅':[['dinner',5.31,.52,1.16,6.81,1.26,2]],
  '客厅':[['book',5.215,.431,4.716,5.52,.603,5.05],['sit',4.637,.25,5.585,6.66,1.03,6.445],['book',7.203,.3,4.071,7.565,2.462,7.581]],
- '星空儿童房':[['diary',1.034,.533,4.46,2.418,1.121,5.04],['deskRead',1.293,.092,5.062,1.747,.791,5.50],['kids',-.749,.15,4.49,.413,.959,6.502],['rocket',.855,.02,5.814,2.53,.223,7.234]],
+ '星空儿童房':[['photoWall',3.215,.924,5.00,3.33,2.609,6.88],['diary',1.034,.533,4.46,2.418,1.121,5.04],['deskRead',1.293,.092,5.062,1.747,.791,5.50],['kids',-.749,.15,4.49,.413,.959,6.502],['rocket',.855,.02,5.814,2.53,.223,7.234]],
  '主卧':[['office',8.92,.7,8.62,10.62,1.08,9.2],['library',8.07,.1,6.83,8.94,1.12,7.70],['library',7.61,.2,6.43,8.05,2.25,8.28],['bed',9.29,.25,6.087,11.49,1.032,7.888]],
  '主卫':[['brush',9.025,.5,4.285,9.934,1.97,4.75],['lid',10.065,.02,4.30,10.53,.921,4.955],[life.water?'soak':'water',12.056,.04,4.29,14.144,.89,5.325],['shower',13.032,.1,6.48,14.21,2.31,7.38]],
  '公卫':[['brush',9.025,.5,2.985,9.934,1.97,3.45],['lid',10.065,.02,3,10.53,.921,3.655],['shower',13.032,.1,1.44,14.21,2.31,2.34]],
@@ -4704,6 +4704,7 @@ function familyCamera(){
  cam.fov=lim(Math.max(52,fit(94+near*12))*(fov/89),30,108)
 }
 function familyFrame(){
+ if(!wallState.started&&inside&&(life.outing==='photoWall'||cam.position.x<3.6&&cam.position.z>4.25&&cam.position.z<8.65))prepareWall();
  const t=performance.now();
  updateObjects(t);poseFamily(t);updateBlankets(t);
  if(walking)familyCamera();
@@ -11148,6 +11149,482 @@ function fuLessonCamera(){
  }
 }
 
+;// The photo wall is part of the bedroom, including when walking past it.
+// Only small canvas textures stay in WebGL. The large previews are decoded on demand.
+const wallState={session:null,version:0,slots:Array(12).fill(null),pictures:[],busy:false,
+ loading:false,failed:false,playing:null,dialog:null,room:null,started:false};
+function wallSlot(i){
+ return new V3(3.25,2.12-.445*Math.floor(i/4),5.30+.42*(i%4))
+}
+function wallMap(canvas){
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
+ tex.anisotropy=2;return tex
+}
+function wallCanvas(w,h){
+ const c=document.createElement('canvas');c.width=w;c.height=h;return c
+}
+function wallStar(c,x,y,r,n=4){
+ c.beginPath();
+ for(let k=0;k<2*n;k++){
+  const a=k*PI/n,v=k%2?r*(n===4?.275:.48):r;
+  c[k?'lineTo':'moveTo'](x+v*Math.sin(a),y-v*Math.cos(a))
+ }
+ c.closePath();c.fill()
+}
+function makeWallBoard(){
+ const panel=wallCanvas(1440,1320),c=panel.getContext('2d');
+ const g=c.createLinearGradient(0,0,0,1320);
+ g.addColorStop(0,'#26395b');g.addColorStop(.45,'#344e73');g.addColorStop(1,'#406587');
+ c.fillStyle=g;c.fillRect(0,0,1440,1320);
+ for(let i=0;i<370;i++){
+  c.fillStyle=i%3?'#fff9cd78':'#ffe7b2';
+  const x=i*571.31%1440,y=i*i*7.373%1320;
+  if(y<163&&x>351&&x<1089)continue;
+  wallStar(c,x,y,i%9?1.55:6.5)
+ }
+ c.strokeStyle='#e8bd818c';c.lineWidth=2;c.strokeRect(14,14,1412,1292);
+ c.strokeStyle='#ffe3a0';c.lineWidth=3;
+ for(const dir of [-1,1]){
+  c.save();c.translate(720,0);c.scale(dir,1);
+  c.beginPath();c.moveTo(317,103);c.bezierCurveTo(447,99,526,188,684,40);c.stroke();
+  for(const [x,y,size] of [[366,106,11],[442,116,18],[525,119,10],[602,100,19],[653,66,11]]){
+   c.fillStyle='#ffe8a5';wallStar(c,x,y,size,5)
+  }
+  c.restore()
+ }
+ c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff3d6';
+ c.font='600 65px "STKaiti","KaiTi","Microsoft YaHei",sans-serif';
+ c.fillText('我 们 的 照 片 墙',720,95);
+ c.fillStyle='#f6c275';wallStar(c,454,92,20);wallStar(c,986,92,20);
+ for(let row=0;row<3;row++){
+  const y=202+row*356;
+  c.strokeStyle='#e7cd95';c.lineWidth=3;c.beginPath();c.moveTo(36,y-18);
+  c.quadraticCurveTo(720,y+27,1404,y-18);c.stroke();
+  for(const x of [36,1404]){c.fillStyle='#efb457';c.beginPath();c.arc(x,y-18,9,0,PI*2);c.fill()}
+ }
+ return panel
+}
+function makeWallPrint(i,image){
+ const canvas=wallCanvas(350,386),c=canvas.getContext('2d');
+ const colors=['#94b5bc','#db9988','#92a4cd','#d1ae76'];
+ c.fillStyle='#fff9eb';c.fillRect(0,0,350,386);
+ c.fillStyle=image?'#f1ecdf':['#e2ebea','#f6e5df','#e1e8f5','#f7edd8'][(i+Math.floor(i/4))%4];
+ c.fillRect(15,17,320,310);
+ if(image){
+  const scale=Math.min(320/image.width,310/image.height);
+  const w=image.width*scale,h=image.height*scale;
+  c.imageSmoothingQuality='high';c.drawImage(image,175-w/2,172-h/2,w,h)
+ }else{
+  c.fillStyle='#fffef4';c.beginPath();c.arc(175,168,52,0,2*PI);c.fill();
+  c.fillStyle='#536a82';c.fillRect(171,142,8,52);c.fillRect(149,164,52,8);
+  c.fillStyle=colors[(i+Math.floor(i/4))%4];
+  for(const [x,y,r] of [[75,99,14],[264,222,16],[292,78,8],[106,237,8]])wallStar(c,x,y,r)
+ }
+ c.textAlign='center';c.textBaseline='middle';c.font='bold 27px Georgia,serif';
+ c.fillStyle='#786047';c.fillText(('0'+(i+1)).slice(-2),175,356);
+ c.fillStyle=colors[i%4];wallStar(c,126,355,9,5);wallStar(c,224,355,9,5);
+ const mesh=new T.Mesh(new T.PlaneGeometry(.35,.386),new T.MeshBasicMaterial({map:wallMap(canvas),side:T.DoubleSide}));
+ mesh.position.set(0,0,.001);
+ const card=new T.Group();card.name='照片 '+(i+1);card.add(mesh);
+ card.position.copy(wallSlot(i));card.rotation.y=-PI/2;
+ return card
+}
+function prepareWall(){
+ const w=wallState,group=w.room=new T.Group();
+ group.name='星空儿童房 · 照片墙';group.rotation.y=-PI/2;group.position.set(3.311,1.74,5.93);
+ scene.add(group);
+ const frame=new T.Mesh(new T.BoxGeometry(1.864,1.716,.052),new T.MeshLambertMaterial({color:0xd4a067}));
+ group.add(frame);
+ const board=new T.Mesh(new T.PlaneGeometry(1.8,1.65),new T.MeshBasicMaterial({map:wallMap(makeWallBoard())}));
+ board.position.z=.028;group.add(board);
+ const clips=dessertMesh(({oval,stick})=>{
+  for(let i=0;i<12;i++){
+   const v=wallSlot(i),x=v.z-5.93,y=v.y-1.74;
+   stick('#233c57',[x+.006,y-.206,.031],[x+.006,y+.18,.031],.355,.005);
+   stick('#9a7951',[x,y+.161,.042],[x,y+.21,.042],.038,.027);
+   stick(['#f2b35a','#89bba8','#e99178','#edc995'][i%4],[x-.003,y+.151,.076],[x+.003,y+.214,.076],.033,.019);
+   oval('#fff4c4',x,y+.178,.087,.008,.008,.004)
+  }
+ });
+ group.add(clips);
+ w.empty=Array.from({length:12},(_,i)=>makeWallPrint(i,null));
+ for(const c of w.empty)scene.add(c);
+ w.started=true;
+ if(window.addEventListener){
+  window.addEventListener('homephotoschange',()=>reloadWall(true));
+  window.addEventListener('pageshow',e=>{if(e.persisted)reloadWall(false)});
+  window.addEventListener('focus',()=>{if(!w.dialog&&!w.playing&&!w.busy&&w.session&&life.outing==='photoWall')reloadWall(false)})
+ }
+ reloadWall(true)
+}
+function wallVisibility(){
+ const w=wallState;if(!w.room)return;
+ const show=model.visible&&inside&&cam.position.x<3.33&&cam.position.z>4.31&&cam.position.z<8.64;
+ w.room.visible=show;
+ for(let i=0;i<12;i++){
+  const pic=w.pictures[i];
+  w.empty[i].visible=show&&!pic;
+  if(pic)pic.visible=show
+ }
+}
+function discardWallPicture(i){
+ const w=wallState,p=w.pictures[i];if(!p)return;
+ scene.remove(p);
+ p.traverse(m=>{if(m.isMesh){m.material.map.dispose();m.material.dispose();m.geometry.dispose()}});
+ w.pictures[i]=null
+}
+function wallImage(src){
+ return new Promise((resolve,reject)=>{
+  const image=new Image();
+  image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('读不到这张照片，请换一张 JPG 或 PNG 图片。'));
+  image.src=src
+ })
+}
+function putWallPicture(i,url,img){
+ const w=wallState;
+ discardWallPicture(i);
+ w.slots[i]=url;
+ if(url){const card=makeWallPrint(i,img);w.pictures[i]=card;scene.add(card)}
+ draw()
+}
+function wallMenu(){
+ if(life.outing==='photoWall'&&walking){familyActions();interfaceState()}
+ draw()
+}
+async function reloadWall(clear){
+ const w=wallState,api=window.HomeJournal;
+ const user=api&&api.photoSession?api.photoSession():null;
+ if(!clear&&user===w.session&&(w.busy||w.loading||w.playing||w.dialog))return;
+ if(clear&&life.outing==='photoWall')clearSpeech();
+ const seq=++w.version;
+ if(clear||user!==w.session){
+  w.session=user;w.playing=null;w.last=null;w.busy=false;
+  if(w.dialog)closeWallDialog();
+  for(let i=0;i<12;i++){discardWallPicture(i);w.slots[i]=null}
+ }
+ w.failed=false;w.loading=!!user;
+ if(!user){wallMenu();return}
+ if(life.outing==='photoWall')wallMenu();
+ try{
+  const saved=await user.photos();
+  for(let i=0;i<12;i++){
+   if(seq!==w.version)return;
+   if(saved[i]===w.slots[i])continue;
+   const image=saved[i]?await wallImage(saved[i]):null;
+   if(seq!==w.version)return;
+   putWallPicture(i,saved[i],image)
+  }
+ }catch(e){if(seq===w.version)w.failed=true}
+ finally{if(seq===w.version){w.loading=false;wallMenu()}}
+}
+function startWallScene(){
+ const w=wallState;
+ w.last=null;
+ if(!w.started)prepareWall();
+ else if(w.session&&!w.loading)reloadWall(false);
+ if(!w.session)say('妈妈','游客可以试贴。想下次再看，记得先登录哦。')
+}
+function endWallScene(){
+ const w=wallState;
+ if(w.playing){
+  const i=w.playing.i,card=w.pictures[i];
+  if(card){card.position.copy(wallSlot(i));card.rotation.set(0,-PI/2,0)}
+  w.playing=null
+ }
+ if(w.dialog&&!w.busy)closeWallDialog()
+}
+function beginMount(i){
+ const w=wallState;
+ w.last=i;life.angle=0;
+ w.playing={i,start:performance.now(),cue:0};
+ say('爸爸','我抱着你，你来贴。');
+ wallMenu()
+}
+function poseWallScene(t){
+ const w=wallState,a=w.playing;
+ life.shadow.visible=false;
+ if(a){
+  const s=(t-a.start)/1000;
+  if(s<5.6){
+   if(s>=3.52&&a.cue<2){a.cue=2;say('妈妈','贴得真好！这张是我们的第 '+(a.i+1)+' 号照片。')}
+   else if(s>1.55&&a.cue===0){a.cue=1;say('女儿','妈妈，看我贴得正不正？')}
+   posePhotoFamily(s,a.i,w.pictures[a.i]);draw();return
+  }
+  endWallScene();clearSpeech();wallMenu()
+ }
+ for(const a of Object.values(life.actors))a.root.visible=false
+}
+function wallCamera(){
+ const w=wallState,a=w.playing;
+ let span;
+ if(a){
+  const {y,z}=wallSlot(a.i),top=y>1.9,left=z<5.5,s=z<5.93?1:-1;
+  cam.position.set(.72,top?1.93:1.60,left?4.80:z-s*.43);
+  cam.lookAt(2.74,top?1.65:1.42,left?5.81:z+s*.11);
+  span=Math.max(.602,.641/cam.aspect)
+ }else{
+  const short=cam.aspect>1.54;
+  cam.position.set(1.38,1.765,5.93+life.angle*.64);
+  cam.lookAt(3.25,short?1.472:1.68,5.93);
+  span=Math.max(short?.699:.656,.571/cam.aspect)
+ }
+ cam.fov=lim(2*Math.atan(span)/rad*fov/89,22,128)
+}
+function wallHint(){
+ const w=wallState;
+ if(w.failed)return '读取照片失败，请重试';
+ if(w.loading)return '正在取出照片…';
+ if(w.playing)return '和爸爸妈妈一起贴照片';
+ const count=w.slots.filter(Boolean).length;
+ return count+' / 12　·　'+(w.session?'照片保存在此账号的本机浏览器':'游客试贴，刷新后清空')
+}
+function wallActions(add){
+ const w=wallState;
+ if(w.playing)add('wallSkip','看贴好的照片','');
+ else if(w.failed)add('wallRetry','重新读取','');
+ else if(!w.loading){
+  if(w.slots.includes(null))add('wallAdd','选一张照片','');
+  add('wallEdit',w.slots.includes(null)?'整理照片':'已贴满 · 更换或取下','');
+  if(w.last!==null&&w.slots[w.last])add('wallPlay','重看贴照片','')
+ }
+ add('finish','回儿童房','')
+}
+function wallAction(id){
+ const w=wallState;
+ if(id==='wallRetry'){reloadWall(false);wallMenu();return}
+ if(id==='wallSkip'){endWallScene();wallMenu();return}
+ if(w.loading||w.failed||w.playing||w.dialog)return;
+ if(id==='wallPlay'&&w.slots[w.last])beginMount(w.last);
+ else if(id==='wallAdd'&&w.slots.includes(null))openWallDialog(w.slots.indexOf(null),true);
+ else if(id==='wallEdit')openWallDialog()
+}
+function wallTouch(ray){
+ const w=wallState;
+ if(w.playing||w.loading||w.failed||w.dialog)return true;
+ const hit=ray.ray.intersectPlane(new T.Plane(new V3(-1,0,0),3.25),new V3());
+ if(!hit)return true;
+ for(let i=0;i<12;i++){
+  const p=wallSlot(i);
+  if(Math.abs(hit.y-p.y)<.219&&Math.abs(hit.z-p.z)<.205){
+   openWallDialog(i,!w.slots[i]);break
+  }
+ }
+ return true
+}
+// Decode locally, respect camera orientation, strip metadata and bound storage.
+// Never create an upload or include the source file or its path in the journal.
+async function printFromFile(file){
+ if(!file||file.size===0||file.size>40*1024*1024)throw new Error('请选一张不超过 40 MB 的照片。');
+ if((file.type&&!/^image\//i.test(file.type))||/svg/i.test(file.type)||/\.svgz?$/i.test(file.name))throw new Error('请选择相册里的照片，例如 JPG 或 PNG。');
+ const url=URL.createObjectURL(file);
+ try{
+  const image=await wallImage(url);
+  const long=Math.max(image.naturalWidth,image.naturalHeight);
+  if(!long)throw new Error('照片无法打开，请重新选择。');
+  const c=wallCanvas(1,1),ctx=c.getContext('2d');
+  for(const [edge,q] of [[1440,.90],[1320,.82],[1100,.78],[880,.75],[640,.72]]){
+   const ratio=Math.min(edge/long,1);
+   c.width=Math.max(1,Math.round(image.naturalWidth*ratio));
+   c.height=Math.max(1,Math.round(image.naturalHeight*ratio));
+   ctx.fillStyle='#fffaf0';ctx.fillRect(0,0,c.width,c.height);
+   ctx.imageSmoothingQuality='high';ctx.drawImage(image,0,0,c.width,c.height);
+   const src=c.toDataURL('image/jpeg',q);
+   if(src.startsWith('data:image/jpeg;base64,')&&src.length<682650){
+    c.width=c.height=1;
+    return src
+   }
+  }
+  throw new Error('处理照片失败，请尝试尺寸较小的照片。')
+ }finally{URL.revokeObjectURL(url)}
+}
+function closeWallDialog(){
+ const w=wallState,d=w.dialog;if(!d)return;
+ w.dialog=null;d.el.remove();life.observing=false;
+ if(d.focus&&d.focus.isConnected)d.focus.focus();
+ draw()
+}
+function openWallDialog(slot,immediate=false){
+ const w=wallState;
+ if(w.dialog||w.busy||w.failed||w.loading||w.playing)return;
+ const make=(tag,cls,word)=>{const el=document.createElement(tag);el.className=cls;if(word)el.textContent=word;return el};
+ const el=make('div','wallShade'),body=make('div','wallBook'),bar=make('div','wallTop'),title=make('h2',''),contents=make('div','wallPage'),actions=make('div','wallOptions'),hint=make('div','wallStatus');
+ const d=w.dialog={el,focus:document.activeElement,seq:w.version};
+ const valid=()=>d===w.dialog&&d.seq===w.version;
+ const info=()=>w.session?'仅保存在这台设备的当前浏览器，手账备份不含照片。':'游客试贴，刷新后会清空。请登录后再贴需要保留的照片。';
+ const file=make('input','wallPick');file.type='file';file.accept='image/*';file.multiple=false;file.hidden=true;
+ const button=(label,fn,cls='')=>{
+  const b=make('button',cls,label);b.type='button';b.onclick=()=>{if(valid()&&!w.busy)fn()};return b
+ };
+ const close=()=>{if(!w.busy)closeWallDialog()};
+ const x=button('×',close,'wallX');x.setAttribute('aria-label','关闭照片墙面板');
+ const img=src=>{const pic=make('img','');pic.src=src;pic.alt='照片 '+(index+1);return pic};
+ const pick=()=>{file.value='';file.click()};
+ function message(s,error=false){hint.textContent=s;hint.classList.toggle('warning',error)}
+ let index=slot,preview=null;
+ life.observing=true;
+ el.setAttribute('role','dialog');el.setAttribute('aria-label','我们的照片墙');el.setAttribute('aria-modal','true');
+ hint.setAttribute('role','status');
+ el.onkeydown=e=>{
+  e.stopPropagation();
+  if(e.key==='Escape')close();
+  if(e.key==='Tab'){
+   const a=Array.from(body.querySelectorAll('button')),k=a.indexOf(document.activeElement);
+   e.preventDefault();a[(k+(e.shiftKey?-1:1)+a.length)%a.length].focus()
+  }
+ };
+ el.onclick=e=>{if(e.target===el)close()};
+ bar.append(title,x);body.append(bar,contents,actions,hint,file);el.append(body);
+ document.body.append(el);x.focus();
+ function page(s){
+  title.textContent=s;contents.textContent='';actions.textContent='';message(info());
+  contents.className='wallPage';x.focus()
+ }
+ function grid(){
+  preview=null;
+  page('照片墙　'+w.slots.filter(Boolean).length+' / 12');
+  contents.classList.add('wallGrid');
+  w.slots.forEach((src,i)=>{
+   const b=button('',()=>{show(i);if(!src)pick()},'wallCell');
+   b.setAttribute('aria-label',(src?'查看照片 ':'选择照片 ')+(i+1));
+   if(src){const photo=make('img','');photo.src=src;photo.alt='';b.append(photo)}
+   else b.append(make('span','wallPlus','＋'));
+   b.append(make('span','wallNo',('0'+(i+1)).slice(-2)));
+   contents.append(b)
+  });
+  actions.append(button('回到照片墙',close,'primary'))
+ }
+ function show(i){
+  index=i;preview=null;
+  const src=w.slots[i];
+  page('第 '+(i+1)+' 个相框');
+  if(src)contents.append(img(src));
+  else contents.append(button('＋　从相册选一张',pick,'wallPicker'));
+  actions.append(button('全部相框',grid));
+  if(src)actions.append(button('取下',remove,'danger'),button('换一张',pick,'primary'));
+  else actions.append(button('选择照片',pick,'primary'))
+ }
+ function remove(){
+  page('取下第 '+(index+1)+' 张照片？');
+  contents.append(img(w.slots[index]));
+  message('只从这面照片墙移除，手机或电脑里的原图会保留。');
+  actions.append(button('取消',()=>show(index)),button('确认取下',()=>save(null),'danger'))
+ }
+ file.onchange=async()=>{
+  if(!file.files||file.files.length!==1||!valid()||w.busy)return;
+  const chosen=file.files[0];w.busy=true;message('正在准备照片…');
+  try{
+   const url=await printFromFile(chosen);
+   if(!valid())return;
+   preview=url;
+   const old=w.slots[index];
+   page((old?'替换':'贴到')+'第 '+(index+1)+' 个相框');
+   contents.append(img(url));
+   if(old)message('确认后替换墙上的原照片。'+info());
+   actions.append(button('取消',()=>show(index)),button('重新选',pick),button(old?'确认更换':'一起贴上',()=>save(preview),'primary'))
+  }catch(err){if(valid())message(err.message||'照片无法读取，请重新选择。',true)}
+  finally{if(valid()){w.busy=false;file.value=''}}
+ };
+ async function save(url){
+  if(!valid()||w.busy)return;
+  const previous=w.slots[index],owner=w.session;
+  w.busy=true;message('正在保存…');
+  try{
+   const image=url?await wallImage(url):null;
+   if(!valid())return;
+   if(owner)await owner.setPhoto(index,url,previous);
+   if(!valid())return;
+   putWallPicture(index,url,image);
+   w.busy=false;closeWallDialog();
+   if(url)beginMount(index);
+   else{if(w.last===index)w.last=null;wallMenu();say('妈妈','相框空出来啦，可以换一张新的。')}
+  }catch(err){
+   if(valid())message(err.message||'没有保存成功，请再试一次。',true)
+  }finally{if(valid())w.busy=false}
+ }
+ if(slot==null)grid();else show(slot);
+ if(immediate)pick()
+}
+
+;// Scene coordinates in metres. Keep the family on the inner side of the
+// chosen column, so the guest of honour can still see the print go up.
+function posePhotoFamily(t,slot,card){
+ const {dad,mom,girl}=life.actors;
+ const z=slot.z!=null?slot.z:[5.30,5.72,6.14,6.56][slot%4];
+ const y=slot.y!=null?slot.y:[2.12,1.675,1.23][Math.floor(slot/4)];
+ const side=z<5.93?1:-1,first=z<5.5,low=y<1.45,high=y>1.9;
+ const W=(x,y,z)=>new V3(x,y,z);
+ const ease=(a,b)=>{const u=lim((t-a)/(b-a),0,1);return u*u*(3-2*u)};
+ const lift=ease(.46,2.47),reach=ease(1.31,2.98),letGo=ease(3.72,4.32);
+ const settle=ease(4.02,5.46),press=Math.sin(PI*ease(2.98,3.7));
+ const sway=Math.sin(3.12*t),cheer=ease(3.64,4.22);
+ const height=high?1.566:low?.957:1.222;
+ const seat=1.049+(height-1.049)*lift-(height-1.101)*settle+.005*sway*(1-reach+settle);
+ const slide=reach-settle;
+ const gx=2.779+(low?.054:.112)*slide,gz=z+side*(.187+.078*slide);
+ const turn=PI/2+side*.521;
+ life.shadow.visible=false;
+ function place(actor,x,h,z,yaw,lean,pitch,look,roll,offset){
+  const root=actor.root;
+  root.visible=true;root.position.set(x,h,z);root.rotation.y=yaw;
+  actor.pose({time:t+offset,sit:actor===girl?1:0,laugh:cheer>.75&&actor!==dad});
+  const face=root.getObjectByName('head'),body=face.parent;
+  body.rotation.set(lean,0,roll*.42,'YXZ');
+  face.rotation.set(pitch-lean,look,roll,'YXZ');
+  return body
+ }
+ // Keep both feet planted while Dad straightens up under her weight.
+ const bend=.294-(high?.247:low?-.022:.163)*(lift-settle)-.114*settle;
+ const nearBench=z>6&&z<6.3;
+ const body=place(dad,nearBench?2.528:2.633,.006,z+side*(nearBench?.465:.558),PI/2+side*.727,
+  .073+.136*bend+.043*slide,.154-(high?.649:low?-.173:.27)*(lift-settle),
+  side*(.125-.23*slide+.13*settle),side*.025,.6);
+ body.parent.position.y=.073+.892*Math.cos(bend);
+ for(const {leg,knee,shoe} of dad.limbs){
+  leg.rotation.x=-bend;knee.rotation.x=2*bend;shoe.rotation.x=-bend
+ }
+ const lean=.10+.345*slide+.04*press;
+ place(girl,gx,seat,gz,turn,lean,
+  .119-(high?.391:low?-.31:.16)*(lift-settle)-.12*cheer,
+  side*(.097+.13*slide+.86*settle),side*(.047+.073*settle*sway),0);
+ // Let her feet swing back clear of the rocket on the little cabinet.
+ for(const {s,leg,knee,shoe} of girl.limbs){
+  const kick=.083*Math.sin(5*t+s*1.5);
+  leg.rotation.x=.192+.096*(low?slide:0)-.614*(high?lift-settle:0)+kick;
+  knee.rotation.x=.67-.25*kick;
+  shoe.rotation.x=-leg.rotation.x-knee.rotation.x+.54
+ }
+ for(const s of [-1,1]){
+  const under=s===side;
+  const palm=girl.root.localToWorld(W(s*.084,under?.039:.172,-.076));
+  watchArm(dad,s,palm,W(s*.65,-1,-.18),[under?-.16:.087,-s*.488,s*(under?1.45:.65)])
+ }
+ // The print and both hands share the same path until she smooths the
+ // lower border, then the print stays anchored as she withdraws her arms.
+ card.position.set(3.25-.082*(1-lift)-.175*(1-reach),y+(1.327-y)*(1-lift)+.027*Math.sin(PI*reach),
+  z+side*(.101*(1-lift)+.029*(1-reach)));
+ card.rotation.set(-.116*(1-reach),-PI/2+side*.221*(1-reach),side*.101*(1-reach),'YXZ');
+ for(const s of [-1,1]){
+  const outer=s===side;
+  const wrist=card.localToWorld(W(side*(outer?(low?.085:.031)-.037*press:.157),
+   (low?.004:high?-.131:-.084)+(outer?-.032:.026)+.039*press,low&&outer?.087:.078));
+  wrist.lerp(girl.root.localToWorld(W(s*.138,.169,.193)),letGo);
+  watchArm(girl,s,wrist,W(s*.65,-.96,-.33),[
+   (low?.184:high?-.312:-.051)*(1-letGo)+.19*letGo,
+   -side*.521*(1-letGo)-s*.268*letGo,-s*.06])
+ }
+ const nod=.083*cheer*Math.sin(11*t);
+ // By the wardrobe, Mom cheers from the rug behind Dad instead.
+ const mother=place(mom,first?2.145:2.299,first?.033:.009,first?6.446:z-side*(z<6?.472:.556),
+  PI/2+(first?1.053:-side*.761),.049+.024*sway,
+  .192-(high?.704:low?-.063:.33)*(lift-settle)+nod,
+  side*(.072-.204*settle),-side*(.071+.029*sway),1.31);
+ const gap=.034+.053*cheer*(1-Math.cos((t-3.66)*15.1));
+ for(const s of [-1,1]){
+  const palm=mother.localToWorld(W(s*gap,.275+.101*cheer+.011*sway,.309+.017*cheer));
+  watchArm(mom,s,palm,W(s*.83,-1,-.29),[-1.087-.12*cheer,0,-s*PI/2])
+ }
+}
+
 ;const weatherKinds=['晴天','雷雨','下雪'],weatherButtons=['blueDay','rainDay','snowDay'],weatherIcons=['clearIcon','stormIcon','snowIcon'];
 function weatherLabel(){
  const index=life.snow?2:life.storm?1:0,button=$('weather');
@@ -13063,6 +13540,7 @@ const chefScene={enter:startChef,exit:endChef,pose:poseChef,camera:chefCamera};
 const prepScene={enter:startPrep,exit:endPrep,pose:posePrep,camera:prepCamera};
 const snackScene={enter:startSnack,exit:endSnack,pose:poseSnack,camera:snackCamera};
 const outingModules={
+ photoWall:{enter:startWallScene,exit:endWallScene,pose:poseWallScene,camera:wallCamera},
  fuLesson:{enter:startFuLesson,exit:endFuLesson,pose:poseFuLesson,camera:()=>life.fuDoor?doorCamera():fuLessonCamera()},
  viewFireworks:{enter:meetAtWindow,exit:leaveSnow,pose:poseWindowFamily,camera:fireworkCamera},
  boilDumplings:{enter:startDumplingPot,exit:endDumplingPot,pose:poseDumplingPot,camera:dumplingPotCamera},
@@ -13190,7 +13668,7 @@ function outingReturn(){
  if(life.outing==='fitting')return 'closet';
  if(life.outing==='ladder')return 'desk';
  if(life.outing==='deskRead')return life.reader.small?'child':'desk';
- if(life.outing==='diary'||life.outing==='fuLesson')return 'child';
+ if(life.outing==='photoWall'||life.outing==='diary'||life.outing==='fuLesson')return 'child';
  if(life.outing==='party')return 'dining';
  if(onTerrace())return 'balcony';
  if(isStudy()||bedGroup())return 'bedroom';
@@ -13200,6 +13678,7 @@ function outingReturn(){
  return isSnack()?'fridge':'kitchen'
 }
 function outingHint(){
+ if(life.outing==='photoWall')return wallHint();
  if(life.outing==='fuLesson')return life.fuDoor?'新春纳福　·　福字贴好啦':fuHint();
  if(life.outing==='viewFireworks')return '点窗外再放一束烟花　·　拖动换角度';
  const id=life.outing;
@@ -13226,6 +13705,7 @@ function outingHint(){
  return '点画面再做一次　·　拖动换角度'
 }
 function outingActions(add){
+ if(life.outing==='photoWall')return wallActions(add);
  if(life.outing==='fuLesson'){
   if(!life.fuDoor)return fuButtons(add);
   add('photo','合照','');add('fuDetail',life.fu.detail?'看全家':'看福字','');add('fuBack','回书桌','');add('viewFireworks','全家看烟花','');add('finish','起身','');return
@@ -13299,6 +13779,7 @@ function outingActions(add){
  add('finish',exit,'')
 }
 function outingAction(id){
+ if(life.outing==='photoWall')return wallAction(id);
  if(life.outing==='tea'&&['teaMoon','moonGaze','moonDetail','sliceMoon'].includes(id))return moonTeaAction(id);
  if(moonTeaActive()&&life.tea.slicing)return;
  if(life.outing==='fuLesson'){
@@ -13356,6 +13837,7 @@ function outingAction(id){
  familyActions();draw()
 }
 function outingHit(ray){
+ if(life.outing==='photoWall')return wallTouch(ray);
  if(life.outing==='fuLesson'){if(!life.fuDoor)fuTap();return true}
  if(life.outing==='viewFireworks'){doAction('spark');return true}
  if(life.outing==='boilDumplings'){if(life.dumplingsReady)doAction('toFeast');return true}
@@ -13570,7 +14052,7 @@ function draw(){
    const span=Math.max(current===1?17.1:19.9,(current===1?12.88:15.95)*aspect)/(zoom*2);
    cam.left=-span;cam.right=span;cam.top=span/aspect;cam.bottom=-span/aspect
   }
-  familyFrame();visibility();
+  familyFrame();wallVisibility();visibility();
   // The desk lamp lies between the doorway portrait and the normal walk camera.
   // Clip that foreground only while the family is posing at the front door.
   if(cam===moveCamera)cam.near=life.fuDoor?.24+.504*life.fu.wide:.028;
@@ -13693,7 +14175,7 @@ $('live').onclick=()=>mode(false);$('still').onclick=()=>mode(true);
 if(document.fullscreenEnabled)$('full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()};else $('full').hidden=true;
 window.addEventListener('resize',resize);
 window.addEventListener('keydown',e=>{
- if(gomokuSession||life.writingWish||window.HomeJournal&&window.HomeJournal.blocked())return;
+ if(wallState.dialog||gomokuSession||life.writingWish||window.HomeJournal&&window.HomeJournal.blocked())return;
  if(onMoveKey(e)){e.preventDefault();return}
  if(gallery){if(e.key==='ArrowRight'||e.key==='ArrowLeft')switchTo((photo+(e.key==='ArrowRight'?1:-1)+photos.length)%photos.length);return}
  if(e.key==='='||e.key==='+')magnify(1.15);if(e.key==='-')magnify(.87);

@@ -438,6 +438,33 @@ body.deskWriting #memory.writingPage{background:linear-gradient(180deg,#04102503
  .pageControls,#memory .pageControls{margin-top:8px}
  #tally{margin:3px 0}
 }
+
+/* Bedroom photo album */
+.wallShade{position:fixed;inset:0;z-index:155;background:#101923b8;display:grid;place-items:center;padding:12px;overscroll-behavior:contain;color:#35332f;pointer-events:auto}
+.wallBook{background:#fffaf0;width:min(444px,100%);max-height:96%;border:1px solid #fff6df;box-shadow:0 26px 72px #130b0b42;border-radius:23px;display:flex;flex-direction:column;gap:14px;overflow:auto;padding:18px 20px 17px;box-sizing:border-box;touch-action:pan-y}
+.wallTop,.wallOptions{display:flex;align-items:center;gap:8px}
+.wallTop{justify-content:space-between}
+.wallTop h2{font-family:"Songti SC",SimSun,serif;font-size:21px;margin:0;font-weight:600;color:#293f60}
+.wallOptions{justify-content:flex-end;flex-wrap:wrap}
+.wallShade button{display:flex;align-items:center;justify-content:center;background:#efe7d9;color:#503e31;min-height:41px;padding:9px 16px;border-radius:30px;font-size:14px;line-height:1.4;touch-action:manipulation}
+.wallShade button.primary{background:#304e74;color:#fff9ee}
+.wallShade button.danger{background:#fae6dc;color:#982e1b}
+.wallShade button.wallX{background:transparent;font-size:27px;width:38px;height:38px;min-height:38px;padding:0}
+.wallShade button:focus-visible{outline:3px solid #628dc5;outline-offset:2px}
+.wallPage{display:grid;place-items:center;background:#eee8da;border-radius:12px;overflow:hidden;flex-shrink:0}
+.wallPage img{display:block;width:100%;height:auto;max-height:50vh;object-fit:contain}
+.wallShade .wallPicker{width:100%;height:180px;border:1.5px dashed #b18b5e;background:#fbf1df;border-radius:12px;font-size:16px}
+.wallPage.wallGrid{background:none;grid-template-columns:repeat(4,1fr);gap:10px;padding:3px;overflow:visible}
+.wallShade button.wallCell{border:4px solid #fff;position:relative;overflow:hidden;width:100%;height:clamp(52px,min(21vw,15vh),105px);padding:0;background:#e2ebe9;border-radius:6px;box-shadow:0 2px 6px #63482f22}
+.wallShade button.wallCell:nth-child(4n+2){background:#f3e0db}
+.wallShade button.wallCell:nth-child(4n+3){background:#dee7f3}
+.wallShade button.wallCell:nth-child(4n){background:#f4e8d0}
+.wallCell img{height:100%;object-fit:contain}
+.wallPlus{font-size:24px;color:#4a6681;transform:translateY(-5px)}
+.wallNo{position:absolute;bottom:2px;left:2px;background:#192e49b5;color:white;border-radius:7px;padding:1px 5px;font-size:10px}
+.wallStatus{font-size:12px;color:#68594b;line-height:1.6;text-align:left}.wallStatus.warning{color:#9b3220}
+@media(max-width:400px),(max-height:520px){.wallBook{padding:12px;gap:10px}.wallOptions button{font-size:13px;padding:7px 12px}.wallGrid{gap:6px}.wallTop h2{font-size:18px}.wallShade .wallPicker{height:110px}}
+@media(max-height:500px){.wallPage img{max-height:37vh}.wallShade button.wallCell{height:clamp(35px,12vh,62px)}.wallPage.wallGrid{gap:5px}.wallStatus{font-size:11px}.wallBook{gap:6px;padding:8px 16px}.wallOptions button{min-height:35px}.wallTop,.wallShade button.wallX{height:30px;min-height:30px}}
 </style>
 <div id="memory" hidden role="dialog" aria-modal="true" aria-labelledby="entryTitle">
   <section id="entryScene">
@@ -624,7 +651,8 @@ const JournalStore=(()=>{
  }
  function from64(s,n){
   if(typeof s!=='string'||!s)fail('记录格式不正确。');
-  const bytes=Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const raw=atob(s),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
   if(n&&bytes.length!==n)fail('记录格式不正确。');
   return bytes
  }
@@ -674,6 +702,21 @@ const JournalStore=(()=>{
  // Profile keys are strings. A single numeric key keeps the device preference
  // separate from all names without upgrading or replacing an existing store.
  const deviceSlot=0;
+ // Compound profile keys neither collide with account names or deviceSlot
+ // nor enter the journal's owner index, so v1 backups stay journal-only.
+ const photoCount=12,jpegHeader='data:image/jpeg;base64,';
+ function photoData(value){
+  if(value===null)return null;
+  const invalid='请选择有效的 JPEG 照片。',large='照片过大，请将每张照片压缩到 500 KB 以内。';
+  if(typeof value!=='string'||!value.startsWith(jpegHeader))fail(invalid);
+  if(value.length>700000)fail(large);
+  let raw;
+  try{raw=atob(value.slice(jpegHeader.length))}catch(_){fail(invalid)}
+  if(raw.length>500*1024)fail(large);
+  // Some encoders append metadata after the JPEG end marker.
+  if(!raw.startsWith('\xff\xd8\xff')||!raw.includes('\xff\xd9',3))fail(invalid);
+  return value
+ }
  const matches=(item,owner)=>!!item&&item.account===owner.name&&item.salt===owner.salt;
  async function forget(owner){
   await access(true,null,people=>{
@@ -712,6 +755,42 @@ const JournalStore=(()=>{
    }catch(e){await forget(owner);saved=false;throw e}
   }
   async function logout(){await forget(owner);saved=false}
+  const photoKey=slot=>[name,salt,slot];
+  async function readPhoto(box,slot){
+   if(!box)return null;
+   return photoData(await unseal(key,'photo/'+slot,box,'本机照片无法读取，请重新登录后重试。'))
+  }
+  async function photos(){
+   const boxes=Array(photoCount).fill(null);
+   await access(false,owner,people=>{
+    for(let i=0;i<photoCount;i++){
+     const req=people.get(photoKey(i));
+     req.onsuccess=()=>{boxes[i]=req.result}
+    }
+   });
+   return Promise.all(boxes.map(readPhoto))
+  }
+  async function setPhoto(slot,data,expected){
+   if(!Number.isInteger(slot)||slot<0||slot>=photoCount)fail('请选择照片墙上的相框。');
+   photoData(data);
+   const id=photoKey(slot),changed='这张照片已在其他页面更新，请重新打开照片墙。';
+   const old=await access(false,owner,people=>people.get(id));
+   if(await readPhoto(old,slot)!==expected)fail(changed);
+   const box=data===null?null:await seal(key,'photo/'+slot,data);
+   // Recheck the ciphertext in the write transaction, including additions
+   // to empty slots that raced with encryption in another tab.
+   let updated=false;
+   await access(true,owner,people=>{
+    const req=people.get(id);
+    req.onsuccess=()=>{
+     const now=req.result;
+     if(old?(!now||now.iv!==old.iv||now.data!==old.data):now)return;
+     if(box)people.put({name:id,...box});else people.delete(id);
+     updated=true
+    }
+   });
+   if(!updated)fail(changed)
+  }
   async function add(value){
    const e=entry(random(18),value),box=await lockEntry(name,key,e);
    await access(true,owner,(_,records)=>{records.add(box)});
@@ -754,7 +833,7 @@ const JournalStore=(()=>{
    const box=await seal(key,'backup',await list());
    return JSON.stringify({format,salt,iv:box.iv,data:box.data})
   }
-  return Object.freeze({name,add,list,remove,fulfill,backup,remember,remembered:()=>saved,isRemembered,logout})
+  return Object.freeze({name,add,list,remove,fulfill,backup,photos,setPhoto,remember,remembered:()=>saved,isRemembered,logout})
  }
  async function register(name,password,entries){
   const salt=random(16),key=await derive(salt,password);
@@ -817,7 +896,7 @@ window.HomeJournal=(()=>{
  }
  let account=null,mode='login',where='diary',home=false,authing=false,writing=false,question=null;
  let temp=[],serial=0,rows=[],maxRows=12,refreshId=0,modalHook=null,previous=null,timer=0;
- let deviceRevision=0;
+ let deviceRevision=0,photoSession=null;
  const pending=new Set(),suspended=[];
  const wishChanges=new Map(),wishControls=new WeakMap();
  function message(s,ok=false){
@@ -890,8 +969,26 @@ window.HomeJournal=(()=>{
  const readFile=f=>new Promise((resolve,reject)=>{
   const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('备份文件无法读取。'));r.readAsText(f)
  });
+ function changeAccount(next){
+  account=next;
+  const check=()=>{if(account!==next)throw new Error('登录账号已变更，请重新打开照片墙。')};
+  photoSession=next&&Object.freeze({
+   name:next.name,
+   async photos(){
+    check();const result=await next.photos();check();return result
+   },
+   async setPhoto(slot,data,expected){
+    check();
+    if(writing)throw new Error('正在处理手账，请稍后再试。');
+    const saving=next.setPhoto(slot,data,expected);
+    pending.add(saving);
+    try{await saving}finally{pending.delete(saving)}
+   }
+  });
+  window.dispatchEvent(new Event('homephotoschange'))
+ }
  function signIn(next){
-  account=next;home=true;
+  home=true;changeAccount(next);
   trigger.classList.add('signed');trigger.title='我的手账与账号';
   name.value='';resetPassword()
  }
@@ -961,7 +1058,7 @@ window.HomeJournal=(()=>{
     if(current===account&&seq===deviceRevision)text('deviceHelp','暂时无法确认此浏览器的自动登录设置。')
    })
   }
-  text('accountInfo',account?'日记和心愿只在此浏览器加密保存。换设备时，先导出加密备份，再到新设备的登录页选择「导入备份」。\n\n导入需要原密码，忘记后无法找回。'+(temp.length?'\n还有 '+temp.length+' 条记录仅临时保留，请重试保存。':''):
+  text('accountInfo',account?'日记、心愿和照片墙只在此浏览器加密保存。手账备份只含日记和心愿，照片请另存原图。\n\n换设备时，先导出加密备份，再到新设备的登录页选择「导入备份」。导入需要原密码，忘记后无法找回。'+(temp.length?'\n还有 '+temp.length+' 条记录仅临时保留，请重试保存。':''):
    '你正在以游客身份体验小屋。刷新或关闭本页后，游客记录会消失。\n\n登录时可勾选保存本次的游客记录。')
  }
  deviceLogin.onchange=async()=>{
@@ -988,7 +1085,7 @@ window.HomeJournal=(()=>{
   try{await account.logout()}
   catch(_){message('未能退出登录。请检查浏览器的本地存储权限后重试。');return}
   finally{writing=false;id('leaveBook').disabled=false}
-  home=false;account=null;temp=[];rows=[];refreshId++;
+  home=false;changeAccount(null);temp=[];rows=[];refreshId++;
   staySigned.checked=false;showDevice(false);
   entries.textContent='';name.value=diary.value=find.value='';text('bookOwner','');text('paperNotice','');text('question','');
   trigger.classList.remove('signed');trigger.title='游客手账与登录';showDoor('login')
@@ -1192,7 +1289,7 @@ window.HomeJournal=(()=>{
  inkSky();trigger.hidden=false;trigger.title='游客手账与登录';
  if(/[?&]photos=1\b/.test(location.search))home=true;
  else{showDoor('login');resume()}
- return {open,capture,wishInfo,blocked:()=>!panel.hidden,connect(fn){modalHook=fn}}
+ return {open,capture,wishInfo,photoSession:()=>photoSession,blocked:()=>!panel.hidden,connect(fn){modalHook=fn}}
 })();
 
 })();
@@ -1326,7 +1423,7 @@ window.HomeJournal=(()=>{
    message.textContent=started?'首次绘制用时较长，可以先看效果图。':'下载较慢，可以继续等待或重试。';
    retry.hidden=false;
  },12000);
- app=document.createElement('script');app.src='home-snowbook.js?home=lantern10'+(attempt?'&retry='+Date.now():'');
+ app=document.createElement('script');app.src='home-snowbook.js?home=photoWall1'+(attempt?'&retry='+Date.now():'');
  app.onerror=function(){boot.fail('小屋文件下载中断，请检查网络后重试。')};
  app.onload=function(){if(!started)boot.fail('浏览器不支持当前 3D 脚本，请换用系统浏览器。')};
  document.body.appendChild(app);
