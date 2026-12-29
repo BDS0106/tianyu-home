@@ -14398,8 +14398,12 @@ function shantangHouses(T,world){
  tiles.wrapS=tiles.wrapT=T.RepeatWrapping;
  const windowTex=canvas(192,256,g=>{
   const c=g.createLinearGradient(0,0,0,256);
-  c.addColorStop(0,'#f89042');c.addColorStop(.28,'#ffda89');c.addColorStop(.72,'#fff0af');c.addColorStop(1,'#f4a254');
-  g.fillStyle=c;g.fillRect(0,0,192,256);g.lineWidth=6;g.strokeStyle='#482420';
+  c.addColorStop(0,'#ab381a');c.addColorStop(.28,'#ffc566');c.addColorStop(.72,'#fff3c0');c.addColorStop(1,'#e77720');
+  g.fillStyle=c;g.fillRect(0,0,192,256);
+  const shadow=g.createLinearGradient(0,0,192,0);
+  shadow.addColorStop(0,'rgba(109,32,7,.44)');shadow.addColorStop(.33,'rgba(244,106,18,.02)');
+  shadow.addColorStop(.67,'rgba(244,106,18,.02)');shadow.addColorStop(1,'rgba(109,32,7,.44)');
+  g.fillStyle=shadow;g.fillRect(0,0,192,256);g.lineWidth=6;g.strokeStyle='#482420';
   for(const y of [10,211])for(let x=8;x<180;x+=44){
    g.strokeRect(x,y,44,35);g.strokeRect(x+13,y+10,18,15)
   }
@@ -14413,12 +14417,39 @@ function shantangHouses(T,world){
   c.addColorStop(0,'rgba(255,95,22,.8)');c.addColorStop(.27,'rgba(245,68,8,.42)');c.addColorStop(.65,'rgba(234,52,4,.086)');c.addColorStop(1,'rgba(236,39,5,0)');
   g.fillStyle=c;g.fillRect(0,0,64,64)
  });
- const lampTex=canvas(256,128,g=>{
-  const c=g.createLinearGradient(0,0,0,128);
-  c.addColorStop(0,'#951021');c.addColorStop(.19,'#ec1123');c.addColorStop(.56,'#ff4033');c.addColorStop(.84,'#f31317');c.addColorStop(1,'#860317');
-  g.fillStyle=c;g.fillRect(0,0,256,128);g.fillStyle='rgba(116,0,16,.45)';
-  for(let i=0;i<256;i+=16)g.fillRect(i,0,2,128);
-  g.fillStyle='#ffc35c';g.fillRect(0,22,256,2);g.fillRect(0,105,256,2)
+ // One revolved profile and a single woven-silk texture for all lanterns,
+ // including the turned caps, red knot and the flared gold fringe.
+ const silkProfile=[[.024,-1.83,255],[.146,-1.81,252],[.073,-1.29,198],
+   [.136,-1.205,190],[.067,-1.13,183],[.392,-1.03,175],[.413,-.918,164],
+   [.793,-.688,147],[.970,-.367,119],[1,0,87],[.966,.372,58],
+   [.79,.69,34],[.405,.918,16],[.409,1.022,6],[.057,1.05,0]];
+ const silk=new T.LatheGeometry(silkProfile.map(([r,y])=>new T.Vector2(r,y)),14);
+ const lampUV=silk.getAttribute('uv');
+ for(let i=0;i<lampUV.count;i++)lampUV.setY(i,1-silkProfile[i%silkProfile.length][2]/256);
+ const lampTex=canvas(512,256,g=>{
+  const c=g.createLinearGradient(0,0,0,256);
+  for(const [row,tint] of [[0,'#6a2410'],[6,'#ffdb72'],[12,'#a03c11'],[15,'#ffac34'],
+    [16,'#900421'],[34,'#db061c'],[83,'#ff5225'],[100,'#ff3415'],[142,'#d50821'],[163,'#88041d'],
+    [164,'#ffbe49'],[172,'#a23e0f'],[176,'#ffdf72'],[181,'#a94316'],[189,'#ff3515'],
+    [195,'#b51915'],[198,'#ffe491'],[227,'#ffb02c'],[252,'#de7013'],[255,'#b3470d']])c.addColorStop(row/256,tint);
+  g.fillStyle=c;g.fillRect(0,0,512,256);
+  for(let j=0;j<16;j++){
+   const x=j*32;
+   g.fillStyle='rgba(105,3,19,.45)';g.fillRect(x,16,3,148);
+   g.fillStyle='rgba(255,203,96,.34)';g.fillRect(x+3,16,2,148);
+   g.fillStyle='rgba(141,58,6,.51)';g.fillRect(x,197,6,59)
+  }
+  g.fillStyle='#ffbe50';
+  for(const y of [27,33,146,152])g.fillRect(0,y,512,2);
+  for(const x of [64,192,320,448]){
+   g.save();g.translate(x,89);g.strokeStyle='#ffd571';g.lineWidth=2.5;
+   g.beginPath();g.arc(0,0,26,0,2*pi);g.stroke();
+   g.fillStyle='#ffdd86';
+   for(let j=0;j<5;j++){
+    g.beginPath();g.ellipse(0,-13,5.7,8,0,0,2*pi);g.fill();g.rotate(2*pi/5)
+   }
+   g.beginPath();g.arc(0,0,3,0,2*pi);g.fill();g.restore()
+  }
  });
  const matte=new T.MeshLambertMaterial({side:T.DoubleSide});
  const lit=new T.MeshBasicMaterial({side:T.DoubleSide});
@@ -14427,7 +14458,7 @@ function shantangHouses(T,world){
  const kinds={
   board:[block,matte],light:[block,lit],rod:[post,matte],
   eave:[new T.CylinderGeometry(1,1,1,6,1,true),matte],
-  lantern:[new T.SphereGeometry(1,12,8),glowing(lampTex)],
+  lantern:[silk,new T.MeshBasicMaterial({map:lampTex})],
   haze:[new T.PlaneGeometry(),new T.MeshBasicMaterial({map:aura,transparent:true,blending:T.AdditiveBlending,depthWrite:false})],
   paper:[new T.PlaneGeometry(),glowing(windowTex)]
  };
@@ -14455,13 +14486,22 @@ function shantangHouses(T,world){
   box(0,y,z-.043,w+.096,h+.086,.078,wood);
   surface(names,(u,t)=>[(u-.5)*w,y+(t-.5)*h,z],(u,t)=>[(idx%4*512+3+506*u)/2048,1-(Math.floor(idx/4)*144+141-138*t)/1024])
  }
- function lantern(x,y,z,r,drop){
-  cyl(x,y+drop*.5+r,z,.01,drop+.08,timber);
-  item('lantern',x,y,z,r,r*.956,r,'#ffffff');
-  item('haze',x,y,z+.039,5.2*r,5.2*r,1,'#ffffff');
-  for(const s of [-1,1])cyl(x,y+s*r*.91,z,r*.45,.052,bronze);
-  cyl(x,y-r*1.44,z,r*.09,r*.86,'#e52b14');
-  cyl(x,y-r*1.15,z,r*.138,.037,'#ffbe50')
+ function lantern(x,y,z,r,drop,stretch=.95){
+  const ry=r*stretch;
+  cyl(x,y+drop*.5+ry,z,.008,drop+.05,timber);
+  item('lantern',x,y,z,r,ry,r,'#ffffff',0,pi/4);
+  item('haze',x,y,z+.02,6.6*r,6.6*ry,1,'#ffb298');
+  // A second soft corona remains visible looking lengthwise down the quay.
+  item('haze',x,y,z,5.6*r,5.6*ry,1,'#ff896c',0,pi/2)
+ }
+ function festoon(w,height){
+  const n=w>5?7:5,span=w-.67;
+  const point=i=>[span*(i/n-.5),height-.14-.31*sin(pi*i/n)];
+  for(let i=0;i<n;i++){
+   const [a,ya]=point(i),[b,yb]=point(i+1);
+   box((a+b)/2,(ya+yb)/2,.46,Math.hypot(b-a,yb-ya),.018,.017,timber,0,0,Math.atan2(yb-ya,b-a));
+   lantern((a+b)/2,(ya+yb)/2-.285,.46,i%2?.123:.155,.126,1.18)
+  }
  }
  function roof(y,width,depth,front,rise,full){
   const pt=(u,t)=>{
@@ -14562,7 +14602,8 @@ function shantangHouses(T,world){
     box(x,1.38,-.143,bay,2.31,.187,timber);
     box(x,.646,-.024,bay-.089,.631,.057,wood);
     box(x,.603,.012,bay-.179,.432,.021,timber);
-    item('paper',x,1.712,-.012,bay-.076,1.31,1,seed%3?'#ffffff':'#ecb580');
+    item('paper',x,1.712,-.012,bay-.076,1.31,1,(seed+j)%3?'#fff1d9':'#f4c388');
+    item('haze',x,1.65,.093,bay*2.2,2.43,1,'#75562f');
     box(x,1.012,.04,bay,.061,.111,bronze);
     box(x,2.384,.014,bay,.066,.101,wood)
    }
@@ -14590,9 +14631,9 @@ function shantangHouses(T,world){
    const distance=w*.5-.63;
    for(const s of [-1,1]){
     const paired=seed%3===0||idx===8;
-    const r=paired?.19:.247;
-    lantern(s*distance,plinth-.532,.541,r,.32);
-    if(paired)lantern(s*distance,plinth-1.044,.541,r*.92,.157)
+    const r=paired?.197:.262;
+    lantern(s*distance,plinth-.532,.615,r,.32,paired?.85:.96);
+    if(paired)lantern(s*distance,plinth-1.044,.615,r*.94,.17)
    }
    // One or two storeys above the shop. Alternate masonry and timber.
    const sill=plinth+.586,windowH=height-sill-.285;
@@ -14603,7 +14644,9 @@ function shantangHouses(T,world){
     const y=sill+windowH/2;
     const ww=panelW*(seed%3===1?.72:.929);
     box(x,y,-.047,ww+.071,windowH,.115,timber);
-    item('paper',x,y,.015,ww-.061,windowH-.125,1,(j+idx)%5===1?'#786376':seed%3?'#ffc17d':'#c78866');
+    const dim=(j+idx)%5===1;
+    item('paper',x,y,.015,ww-.061,windowH-.125,1,dim?'#534758':seed%3?'#ffcf8f':'#ec995f');
+    if(!dim)item('haze',x,y,.11,ww*1.9,windowH*1.7,1,'#653d23');
     box(x,y,.046,.051,windowH,.074,wood);
     box(x,sill,.044,ww+.134,.091,.191,timber);
     box(x,sill+windowH-.033,.044,ww+.134,.087,.191,timber)
@@ -14611,8 +14654,8 @@ function shantangHouses(T,world){
    if(seed%3===2){
     box(0,sill+.344,.16,w-.51,.068,.095,wood);
     for(let j=0;j<16;j++)box((j-7.5)*(w-.54)/16,sill+.174,.157,.041,.343,.041,timber);
-    for(const s of [-1,1])lantern(s*(w*.5-.528),height-.555,.383,.19,.382)
-   }
+    for(const s of [-1,1])lantern(s*(w*.5-.528),height-.555,.383,.2,.365,1.15)
+   }else if(seed%4===0||idx===9||idx===21)festoon(w,height);
    box(0,height-.087,.028,w,.173,1.019,timber);
    const run=2.83;
    roof(height,w+.057,run,.687,rise,true);
@@ -14703,20 +14746,23 @@ function shantangLane(T,world){
      row(start+Math.max(0,x),z,end-Math.max(0,x),.477,false)
     }
    }
-   // Daylight blue between the warm, overlapping pools of light.
-   fill(0,-38,width,76,'rgba(20,37,78,.31)');
+   // Indigo gaps between the warm light pools on the blue stone.
+   fill(0,-38,width,76,'rgba(7,19,52,.72)');
    g.globalCompositeOperation='screen';
    const lots=doors[side];
    for(let i=0;i<lots.length-1;i++){
     if(side===1&&i===3)continue;
     const a=lots[i],b=lots[i+1],z=(a+b)/2,x=side?width:0;
-    pool(x,z,3.88,(b-a)*.95,'rgba(248,134,44,.48)');
-    pool(x,z,2.63,(b-a)*.33,'rgba(255,167,65,.41)');
-    for(const u of [a+.63,b-.63])pool(x,u,2.25,1.55,'rgba(245,80,21,.34)')
+    pool(x,z,3.67,(b-a)*.74,'rgba(255,127,42,.48)');
+    pool(x,z,2.57,(b-a)*.31,'rgba(255,183,78,.52)');
+    for(const u of [a+.63,b-.63]){
+     pool(side?x-.37:.68,u,1.7,1.16,'rgba(255,57,20,.39)');
+     pool(side?x-.33:.55,u,.77,.51,'rgba(255,93,23,.28)')
+    }
    }
    for(const z of lamps[side]){
-    pool(side?.18:width-.18,z,2.4,2.85,'rgba(255,154,45,.54)');
-    pool(side?.18:width-.18,z,1.08,1.43,'rgba(255,176,57,.32)')
+    pool(side?.18:width-.18,z,2.28,2.72,'rgba(255,142,39,.5)');
+    pool(side?.18:width-.18,z,1.02,1.33,'rgba(255,187,76,.37)')
    }
    g.globalCompositeOperation='source-over';
    for(const z of lamps[side].concat(pots[side]))pool(side?.2:width-.2,z,.53,.57,'rgba(26,15,26,.73)');
@@ -14763,7 +14809,9 @@ function shantangLane(T,world){
   box(x,1.18,z,.103,1.713,.103,ebony);
   for(const y of [.411,.47,1.86,1.928])box(x,y,z,.122,.032,.122,brass);
   box(x,1.995,z,.39,.076,.39,wood);
-  put('paper',x,2.277,z,.296,.501,.296,'#ffcf6a');
+  put('paper',x,2.277,z,.296,.501,.296,'#ffda82');
+  // The lantern's paper panels are trimmed with tiny gold corner bars.
+  for(const y of [2.067,2.483])put('paper',x,y,z,.31,.017,.31,'#ffab36');
   for(const i of [-1,1])for(const j of [-1,1])
    box(x+.15*i,2.28,z+.15*j,.034,.514,.034,ebony);
   for(const y of [2.089,2.448,2.518])box(x,y,z,.321,.024,.321,wood);
@@ -14878,7 +14926,11 @@ function shantangRiver(T,world){
      const c=g.createRadialGradient(x,y,0,x,y,.93);
      c.addColorStop(0,'#ff2915');c.addColorStop(.41,'#fe2914');c.addColorStop(1,'rgba(255,40,10,0)');
      rect(x-1,y-1,2,2,c);
-     if(code%3===0||k===8)rect(x-.19,y-.72,.38,.4,'#ff220c')
+     if(code%3===0||k===8)rect(x-.19,y-.72,.38,.4,'#ff220c');
+     if(code%3===2)rect(x-.14,top-.76,.28,.37,'#fd3317')
+    }
+    if(code%3!==2&&(code%4===0||k===9||k===21)){
+     for(let j=1;j<6;j++)rect(a+j*w/6-.15,top-.74-.28*sin(j*PI/6),.3,.35,'#ff360d')
     }
    }
   }
@@ -14954,7 +15006,7 @@ function shantangRiver(T,world){
      float h=ray.z*sideDistance-.75;
      vec2 uv=vec2(z/72.+.5,.5*bank+clamp(h/16.,.005,.495));
      vec3 facade=texture2D(facades,uv,-.87).rgb;
-     vec3 sky=mix(vec3(.26,.43,.67),vec3(.078,.16,.34),min(ray.z*1.6,1.));
+     vec3 sky=mix(vec3(.095,.167,.34),vec3(.027,.048,.137),min(ray.z*1.6,1.));
      float outside=max(smoothstep(6.4,7.9,h),smoothstep(33.,36.,abs(z)));
      vec3 reflection=mix(facade,sky,outside);
      float edge=min(p.x-2.1,11.6-p.x);
@@ -14974,11 +15026,15 @@ function shantangRiver(T,world){
      }
      float under=min(abs(p.y+16.),abs(p.y-25.));
      float shine=clamp(.61+.37*grazing+.56*n.x+.28*c.y,.13,1.45);
-     vec3 color=vec3(.008,.031,.056)+reflection*reflection*shine*vec3(.87,.77,.72);
+     vec3 color=vec3(.003,.008,.025)+reflection*reflection*shine*vec3(1.,.72,.66);
+     // Rippling trail below the moon, seen in the direction of the arch.
+     float moonPath=1.-smoothstep(.012,.14,abs(ray.x-.22+n.x*.082));
+     color+=vec3(.45,.46,.52)*moonPath*smoothstep(.63,.94,-ray.y)*
+      (1.-smoothstep(.035,.23,abs(ray.z-.14)))*smoothstep(.05,.36,b.x+a.y*.62);
      color*=.56+.44*smoothstep(0.,.85,edge);
      color*=.28+.72*smoothstep(.85,2.14,under);
      color+=vec3(.098,.044,.007)*(1.-smoothstep(0.,.51,abs(under-1.46)))*shine;
-     color+=vec3(.047,.092,.146)*smoothstep(.39,.75,b.x+c.y*.62+a.y*.57);
+     color+=vec3(.018,.037,.065)*smoothstep(.39,.75,b.x+c.y*.62+a.y*.57);
      vec2 boatDelta=p-vec2(10.25,-7.);
      color+=vec3(.34,.115,.017)*hull(boatDelta+vec2(.92,0.),vec2(.94,1.94))*shine;
      color*=1.-.84*max(hull(boatDelta+n*.069,vec2(1.,3.06)),hull(p-skiff+n*.073,vec2(1.13,3.1)));
@@ -15099,21 +15155,21 @@ function shantangRiver(T,world){
  }
  bridge(-16);bridge(25);
 
- // Close the upstream vista with a distant bend, tiled eaves and small
+ // Close both vistas with a distant bend, tiled eaves and small
  // pools of light, in the same two static batches as the shore and bridge.
- for(let i=0;i<7;i++){
-  const x=6.85+(i-3)*3.9,z=-41.6-.55*cos(i*2.2),h=3.05+.54*sin(i*3.5)+.58*cos(i*1.72);
+ for(const faceDir of [1,-1])for(let i=0;i<7;i++){
+  const x=6.85+(i-3)*3.9,z=-41.2*faceDir-.45*cos(i*2.2),h=3.45+.54*sin(i*3.5)+.58*cos(i*1.72*faceDir+i);
   box(stone,x,-.35,z,3.92,1,2.1,'#353347');
   box(stone,x,h/2,z,3.85,h,2,'#675056');
   for(const y of [1.52,h]){
    for(let k=-3;k<=3;k++){
-    box(light,x+k*.45,y-.65,z+1.01,.31,.68,.042,(i+k)%3?'#ffc15d':'#7c5049');
-    box(stone,x+k*.45,y-.65,z+1.04,.037,.68,.022,'#35252a')
+    box(light,x+k*.45,y-.65,z+faceDir*1.01,.31,.68,.042,(i+k)%3?'#ffc15d':'#7c5049');
+    box(stone,x+k*.45,y-.65,z+faceDir*1.04,.037,.68,.022,'#35252a')
    }
    for(const s of [-1,1]){
     slab(stone,x,x+2*s,y,y+.13,.12,z,2.77,'#282940');
-    slab(light,x,x+2*s,y-.037,y+.093,.032,z+1.38,.02,'#ffbf56');
-    plinth(light,x+1.64*s,y-.64,z+1.28,.42,.24,.29,'#f94a21')
+    slab(light,x,x+2*s,y-.037,y+.093,.032,z+faceDir*1.38,.02,'#ffbf56');
+    plinth(light,x+1.64*s,y-.64,z+faceDir*1.28,.42,.24,.29,'#f94a21')
    }
   }
   plinth(stone,x,h+.12,z,.94,3.95,1.4,'#292942')
@@ -15724,9 +15780,10 @@ function shantangStalls(T,world){
  }
  frame(false);steamer(-.743,2);steamer(0,1);steamer(.743,3);
  center=11;frame(true);
- for(const i of [-2,-1,0,1,2]){
+ // Hang the rabbits in pairs at the ends so the artisan is visible.
+ for(const i of [-2,-1,1,2]){
   const high=i%2!==0;
-  rabbit(i*.413,high?1.355:1.618,high?.157:.186,high?'#ff8e31':'#ff2e26')
+  rabbit(Math.sign(i)*(high?.56:.907),high?1.354:1.576,high?.147:.159,high?'#ff8e31':'#ff2e26')
  }
  function flush(data,material,name){
   const geo=new T.BufferGeometry();
@@ -15743,6 +15800,338 @@ function shantangStalls(T,world){
  flush(mist,new T.MeshBasicMaterial({map:atlas,side:T.DoubleSide,blending:T.AdditiveBlending,transparent:true,depthWrite:false}),'灯晕与蒸汽');
  for(const g of [block,oval,bead,pin,basket,band])g.dispose();
  return stalls
+}
+
+;// Small articulated residents of the riverside. A whole crowd shares one
+// instanced draw per shape, including the moving eyes, sleeves and shoes.
+function shantangPeople(T,world){
+ const {sin,cos,max,min,PI}=Math;
+ const cloth=new T.MeshLambertMaterial(),spark=new T.MeshBasicMaterial();
+ const groups=[],crowd=[],scratch=new T.Object3D(),M=new T.Matrix4(),inverse=new T.Matrix4();
+ function batch(geo,mat=cloth){
+  const b={geo,mat,parts:0,mesh:null,slots:[]};groups.push(b);return b
+ }
+ const ball=batch(new T.SphereGeometry(1,10,7)),detail=batch(new T.SphereGeometry(1,7,5));
+ const face=batch(new T.SphereGeometry(1,16,11)),glint=batch(new T.SphereGeometry(1,6,4),spark);
+ const block=batch(new T.BoxGeometry()),pole=batch(new T.CylinderGeometry(1,1,1,9));
+ const taper=batch(new T.CylinderGeometry(.84,1,1,12));
+ const hat=batch(new T.CylinderGeometry(.14,1,1,18));
+ const rounded=batch(new T.LatheGeometry([[0,-.53],[.81,-.50],[1,-.37],[1,.30],[.9,.44],[.65,.5],[0,.53]].map(p=>new T.Vector2(...p)),9));
+ const locks=batch(new T.LatheGeometry([[.05,-1],[.54,-.76],[.93,-.15],[1,.36],[.77,.78],[0,1]].map(p=>new T.Vector2(...p)),8));
+ // The brow is high at the centre and the hairline curves around the ears.
+ const shell=new T.SphereGeometry(1,16,9);
+ const p=shell.attributes.position;
+ for(let i=0;i<p.count;i++){
+  const u=shell.attributes.uv.getX(i),v=shell.attributes.uv.getY(i),a=2*PI*u;
+  const b=(1-v)*(2.63-1.46*max(0,sin(a))**.62);
+  p.setXYZ(i,-cos(a)*sin(b),cos(b),sin(a)*sin(b))
+ }
+ shell.computeVertexNormals();
+ const cap=batch(shell);
+ function joint(parent,x=0,y=0,z=0){
+  const o=new T.Group();parent.add(o);o.position.set(x,y,z);return o
+ }
+ const white='#fff6da',gold='#ffca62',ink='#30202a',wine='#ad382c';
+ const colors=[
+  ['#d85955','#ffdfa7','#593d55'],['#4f84a2','#f4d9a3','#293d53'],
+  ['#8d7ac1','#ffe4e6','#393753'],['#cf8b3b','#fff1ca','#50403d'],
+  ['#4d9685','#ffe6af','#384963'],['#ac4150','#fadca4','#452c44'],
+  ['#ebc098','#a3454d','#754c47'],['#6181b7','#cfedf8','#2c425d'],
+  ['#68afbd','#f4d097','#455974'],['#9e795a','#fff1be','#3e3d49']
+ ];
+ function add(kind,index=crowd.length){
+  const cake=kind==='cake',artisan=kind==='lantern',boat=kind==='boatman',seller=artisan||cake;
+  const job=seller||boat,baby=kind==='child',n=Math.abs(index|0);
+  const woman=cake||(!job&&n%2===0),style=Math.floor(n/2)%4;
+  const elder=boat||(!job&&!baby&&n%12===9);
+  const skin=boat?'#edb28a':['#ffddbd','#f3bd98','#ffcfb2','#ffd5ab','#ecb792'][n%5];
+  const hair=elder?'#554a48':['#392533','#25253a','#5d3025','#292232','#402629','#4c2c25','#241e2e'][n%7];
+  const [top,trim,trouser]=cake?['#ffd590','#bd3931','#63313a']:artisan?['#30736c','#ffe5a2','#1e3940']:boat?['#30517b','#daece9','#26324b']:colors[(n+(kind==='queue'?3:0))%colors.length];
+  const root=joint(world),frame=joint(root),hip=joint(frame),body=joint(hip),head=joint(body,0,.704,.012);
+  root.name=({cake:'桂花糕摊主',lantern:'制灯师傅',boatman:'摇橹船夫',child:'赏灯小朋友',queue:'排队的游客'})[kind]||'夜游的行人';
+  const rig={root,items:[]};crowd.push(rig);
+  frame.scale.setScalar(baby?.628+.017*(n%3):cake?.956:boat?.961:artisan?.994:(woman?.947:.981)+.017*(n%4));
+  head.scale.setScalar(baby?1.35:1);
+  function piece(j,g,color,x,y,z,w,h,d,rz=0,rx=0,ry=0){
+   scratch.position.set(x,y,z);scratch.rotation.set(rx,ry,rz,'YXZ');scratch.scale.set(w,h,d);scratch.updateMatrix();
+   g.parts++;rig.items.push({b:g,j,m:scratch.matrix.clone(),c:new T.Color(color)})
+  }
+  const oval=(j,c,x,y,z,w,h,d,...angles)=>piece(j,w<.073?detail:ball,c,x,y,z,w,h,d,...angles);
+  const box=(j,c,...a)=>piece(j,block,c,...a);
+  const dot=(j,c,x,y,z,r)=>piece(j,glint,c,x,y,z,r,r,r);
+  // Hair, ears, arched brows, two-tone eyes and a small upturned smile.
+  piece(head,face,skin,0,0,0,.204,.212,.187);
+  piece(head,cap,hair,0,.014,-.012,.228,.231,.215);
+  const eyes=[];
+  for(const s of [-1,1]){
+   oval(head,skin,s*.196,-.029,0,.036,.051,.029);
+   const eye=joint(head,.079*s,-.026,.17);eyes.push(eye);eye.rotation.y=.37*s;
+   oval(eye,white,0,0,0,.039,.043,.007);
+   oval(eye,ink,0,.004,.004,.033,.044,.009);
+   oval(eye,'#a95b33',0,-.016,.011,.024,.017,.003);
+   dot(eye,'#fff9da',-.01,.018,.013,.009);
+   oval(head,hair,s*.083,.04,.168,.045,.007,.007,s*.07,0,s*.43);
+   oval(head,'#f09584',s*.12,-.071,.137,.029,.012,.005,0,.39,s*.67);
+   oval(head,'#993f3a',s*.014,-.087,.172,.018,.0048,.004,.33*s,.4,s*.06);
+   piece(head,locks,hair,s*.18,.041,.093,.032,.103,.05,.106*s,.11,s*.68);
+   if(woman&&!baby)dot(head,gold,s*.21,-.078,.019,.013)
+  }
+  if(elder){
+   for(const s of [-1,1]){
+    oval(head,'#b1a198',s*.037,-.071,.169,.043,.012,.012,-.36*s);
+    oval(head,'#9c9290',s*.21,.032,.04,.016,.071,.04)
+   }
+  }
+  if(boat){
+   piece(head,hat,'#d79644',0,.246,0,.355,.216,.355,-.05,-.095);
+   piece(head,pole,'#9f602d',0,.139,.01,.358,.019,.358,-.05,-.095);
+   piece(head,pole,'#f3c571',0,.164,.008,.309,.013,.309,-.05,-.095);
+   oval(head,'#ab442a',.008,.353,-.015,.052,.025,.054)
+  }else{
+   piece(head,locks,hair,-.085,.145,.131,.077,.137,.067,-.916,.13);
+   piece(head,locks,hair,.102,.149,.113,.065,.127,.069,.87,.109);
+   if(cake||woman&&style===0){
+    oval(head,hair,0,.184,-.117,.128,.112,.122);
+    box(head,gold,.073,.19,-.103,.302,.013,.013,.28);
+    for(let i=0;i<5;i++)oval(head,trim,.162+.029*cos(1.257*i),.158+.029*sin(1.257*i),.094,.023,.023,.022);
+    dot(head,gold,.162,.158,.114,.022)
+   }else if(artisan){
+    oval(head,'#203848',0,.187,-.014,.229,.086,.207);
+    piece(head,pole,'#1e2f3b',0,.165,-.014,.222,.043,.2);
+    dot(head,gold,0,.169,.188,.018);
+    oval(head,wine,0,.273,-.015,.026,.022,.026)
+   }else if(style===1){
+    oval(head,top,0,.167,-.01,.238,.134,.224,-.1);
+    piece(head,pole,trim,0,.119,.002,.238,.057,.215,-.1);
+    oval(head,trim,.027,.292,-.011,.053,.053,.053)
+   }else if(woman){
+    for(const s of [-1,1]){
+     const x=s*(style===2?.185:.12);
+     piece(head,locks,hair,x,-.149,-.098,.076,.254,.099,.12*s);
+     if(style===2)oval(head,trim,x,-.068,-.092,.077,.022,.105)
+    }
+    if(style===3)oval(head,hair,0,-.121,-.144,.194,.238,.085)
+   }else{
+    for(const s of [-1,1])piece(head,locks,hair,s*.056,.21,-.016,.083,.137,.092,-.97)
+   }
+  }
+  piece(body,pole,skin,0,.504,0,.076,.163,.076);
+  piece(body,rounded,top,0,.218,-.002,woman?.176:.19,.524,.126);
+  piece(body,pole,trim,0,.478,0,.108,.052,.106);
+  const skirt=woman&&!baby&&style===2&&!job;
+  if(skirt){
+   piece(hip,taper,top,0,-.093,0,.22,.32,.185);
+   piece(hip,taper,trim,0,-.238,0,.223,.032,.19)
+  }
+  if(cake){
+   box(body,trim,0,.148,.131,.246,.458,.026);
+   box(body,'#ffe9ba',0,.104,.148,.178,.129,.011);
+   for(const s of [-1,1])box(body,trim,s*.101,.41,.104,.04,.153,.023,-s*.042,-.4);
+   for(let i=0;i<5;i++)dot(body,gold,.028*cos(1.257*i),.266+.028*sin(1.257*i),.148,.018);
+   dot(body,white,0,.266,.16,.015)
+  }else if(artisan||boat){
+   piece(body,pole,trouser,0,.07,0,.19,.085,.132);
+   for(let i=0;i<4;i++){
+    box(body,trim,0,.17+i*.079,.126,.105,.012,.01);
+    dot(body,artisan?gold:trim,.034,.17+i*.079,.132,.012)
+   }
+  }else{
+   piece(body,rounded,trim,0,.459,.016,.172,.104,.148,.07);
+   if(style===0||style===2){
+    box(body,trim,.079,.303,.134,.062,.286,.027,.21);
+    box(body,trim,.108,.18,.136,.064,.023,.028,.21)
+   }else if(style===3){
+    box(body,ink,0,.266,.158,.174,.117,.075);
+    piece(body,pole,'#848b99',0,.264,.204,.047,.049,.047,0,PI/2);
+    piece(body,pole,'#182744',0,.264,.231,.035,.016,.035,0,PI/2);
+    for(const s of [-1,1])box(body,ink,s*.09,.38,.141,.018,.166,.009,s*-.29)
+   }else{
+    box(body,'#7a4835',0,.242,.132,.02,.55,.015,.62);
+    piece(body,rounded,'#a55435',.147,.041,.138,.089,.174,.053,-.19);
+    dot(body,gold,.148,.035,.191,.013)
+   }
+   piece(body,rounded,style%2===0?trouser:top,0,.236,-.155,.153,.337,.087);
+   box(body,trim,0,.21,-.243,.109,.027,.01)
+  }
+  const limbs=[],upperLen=.364,lowerLen=.337;
+  const gift=!job&&(baby||n%5===0);
+  for(const s of [-1,1]){
+   const thigh=joint(hip,s*.082),shin=joint(thigh,0,-upperLen),shoe=joint(shin,0,-lowerLen);
+   piece(thigh,rounded,trouser,0,-.147,0,.085,.462,.092);
+   piece(shin,rounded,trouser,0,-.15,0,.074,.406,.078);
+   oval(shoe,job?ink:trim,0,-.013,.033,.073,.059,.122);
+   piece(shoe,pole,job?'#967859':white,0,-.058,.033,.073,.027,.122);
+   const arm=joint(body,s*(woman?.168:.186),.397),fore=joint(arm,0,-.245),hand=joint(fore,0,-.218);
+   piece(arm,rounded,top,0,-.097,0,.08,.335,.081);
+   piece(fore,rounded,top,0,-.086,0,.073,.283,.073);
+   piece(fore,pole,trim,0,-.188,0,.069,.044,.069);
+   oval(hand,skin,0,-.037,.003,.047,.074,.052);
+   const prop=gift&&s===1?joint(hand,0,-.03,0):null;
+   if(prop){
+    if(n%3===1){
+     piece(prop,pole,'#c68848',0,.119,.044,.008,.402,.008,.108);
+     for(let i=0;i<4;i++){
+      oval(prop,'#c13722',-.016-i*.008,.127+i*.064,.044,.037,.038,.037);
+      dot(prop,'#ffdba4',-.026-i*.008,.14+i*.064,.073,.007)
+     }
+    }else{
+     piece(prop,pole,'#bd6334',0,0,.078,.011,.328,.011,0,PI/2);
+     piece(prop,pole,gold,0,-.062,.225,.006,.127,.006);
+     piece(prop,glint,'#ff5c29',0,-.226,.225,.133,.119,.133);
+     for(const u of [-1,1])piece(prop,pole,gold,0,-.226+u*.112,.225,.055,.026,.055);
+     piece(prop,pole,'#bb3225',0,-.413,.225,.02,.123,.02)
+    }
+   }
+   limbs.push({s,thigh,shin,shoe,arm,fore,prop})
+  }
+  function pose(time=0,walk=0,stride=0,wave=0){
+   if(!root.visible)return;
+   const t=time+n*1.784,p=sin(stride),q=cos(stride),sway=p*walk;
+   let length=0;
+   for(const {s,thigh,shin,shoe,arm,fore,prop} of limbs){
+    const lift=max(0,q*s)*walk;
+    const a=-.31*s*sway-.265*lift-.023,b=.046+.54*lift;
+    thigh.rotation.x=a;shin.rotation.x=b;
+    shoe.rotation.set(-a-b+.204*lift,.06*s,0);
+    length=max(length,upperLen*cos(a)+lowerLen*cos(a+b));
+    const greet=s<0?wave:0;
+    const forward=prop?-.22:job?-.13:.08;
+    // Bend the elbow to raise the palm, then wave through the forearm.
+    arm.rotation.set(forward+(prop?.072:.32)*s*sway-.56*greet,s*.032,s*(.14+.46*greet));
+    fore.rotation.set((prop?-1.09:job?-.52:-.24)*(1-greet)-2.03*greet,0,s*(.028+.36*greet*sin(t*7.4)),'ZXY');
+    if(prop)prop.rotation.set(-arm.rotation.x-fore.rotation.x,0,-arm.rotation.z-fore.rotation.z,'XZY')
+   }
+   hip.position.set(.024*sway,length+.072,0);hip.rotation.y=.07*sway;
+   body.rotation.set(.03*walk+.023*sin(t*1.4)+.068*wave,-.146*sway,.019*sway,'YXZ');
+   head.rotation.set(.028*sin(t*1.55)+wave*(.138+.065*sin(time*4)),.11*sin(t*.91)+.058*sway,.029*sin(t*1.27));
+   const blink=max(.085,min(1,Math.abs((t+6)%4.14-2)*11));
+   for(const eye of eyes)eye.scale.y=blink
+  }
+  pose();return {root,pose}
+ }
+ function update(){
+  world.updateWorldMatrix(true,false);inverse.copy(world.matrixWorld).invert();
+  for(const b of groups){
+   const count=b.parts;if(!count)continue;
+   b.cursor=0;b.changed=false;
+   if(!b.mesh||count>b.mesh.instanceMatrix.count){
+    if(b.mesh){world.remove(b.mesh);b.mesh.dispose()}
+    b.slots=[];b.mesh=new T.InstancedMesh(b.geo,b.mat,count);
+    b.mesh.name='山塘 · 人间烟火';b.mesh.frustumCulled=false;
+    b.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);world.add(b.mesh)
+   }
+  }
+  for(const npc of crowd){
+   let node=npc.root;
+   while(node&&node!==world&&node.visible)node=node.parent;
+   if(node!==world)continue;
+   npc.root.updateWorldMatrix(true,true);
+   for(const item of npc.items){
+    const b=item.b,i=b.cursor++;
+    M.multiplyMatrices(inverse,item.j.matrixWorld).multiply(item.m);
+    b.mesh.setMatrixAt(i,M);
+    if(b.slots[i]!==item){
+     b.mesh.setColorAt(i,item.c);b.slots[i]=item;b.changed=true
+    }
+   }
+  }
+  for(const b of groups)if(b.mesh){
+   b.mesh.count=b.cursor;b.mesh.visible=b.cursor>0;
+   if(b.cursor)b.mesh.instanceMatrix.needsUpdate=true;
+   if(b.changed)b.mesh.instanceColor.needsUpdate=true
+  }
+ }
+ return {add,update}
+}
+
+
+;// Pedestrians keep the middle of the street free for the girl and her
+// parents. The same routes run continuously across dialogues and boat rides.
+function shantangMarket(T,world,shadow){
+ const {sin,cos,min,max,PI,abs,atan2}=Math;
+ const rigs=shantangPeople(T,world),all=[];
+ function add(kind,id,x,z,yaw,extra=false,route=null){
+  const {root,pose}=rigs.add(kind,id);
+  root.position.set(x,.009,z);root.rotation.y=yaw;
+  all.push({kind,id,root,pose,x,z,yaw,extra,route})
+ }
+ add('cake',2,-2.276,5.97,1.44);
+ add('lantern',1,-2.285,10.445,1.35);
+ add('boatman',3,1.72,10.48,-1.5);
+ // The queues bend along the wall instead of blocking the path.
+ add('queue',6,-1.09,6.88,-2.22,true);
+ add('queue',3,-1.39,7.58,-2.7,true);
+ add('child',4,-1.7,8.18,-2.94,true);
+ add('queue',8,-1.20,8.58,-2.62,true);
+ add('child',5,-1.14,11.86,-2.2,true);
+ add('queue',0,-1.54,12.46,-2.55,true);
+ add('visitor',9,-1.7,13.47,-2.1,true);
+ add('visitor',15,1.45,3.95,1.22);
+ add('child',7,1.47,4.62,1.87,true);
+ add('visitor',22,-1.91,-2.56,-1.06,true);
+ add('visitor',12,-1.67,-3.24,-1.67);
+ add('visitor',13,-1.76,-12.85,-.87,true);
+ add('visitor',11,12.13,-8.19,-1.37);
+ add('child',10,12.12,-7.54,-1.96,true);
+ add('visitor',21,12.12,5.57,-1.11,true);
+ add('visitor',20,-1.69,-19.32,-1.23);
+ // Smooth acceleration at the ends, a pause to take in the view, then
+ // a turn in place. Signed heading follows the direction of travel.
+ function stroll(id,x,a,b,offset,speed,extra=false,kind='visitor'){
+  add(kind,id,x,a,0,extra,{a,b,offset,speed})
+ }
+ stroll(14,1.41,-13.1,2.1,11.5,.84);
+ stroll(5,-1.58,-1.64,4.14,3.26,.72);
+ stroll(18,-1.61,-11.64,-4.65,8.62,.82,true);
+ stroll(2,12.09,-5.86,4.37,2.1,.89);
+ stroll(17,12.09,6.68,14.96,4.07,.86,true);
+ stroll(25,-1.39,14.64,23.87,2.61,.81,true);
+ stroll(16,1.43,15.95,23.97,10,.96);
+ stroll(24,12.04,-21.55,-11.72,8,.73,true);
+ stroll(19,-.4,-28,-18.25,5.6,.77,true);
+ stroll(23,1.42,7.86,9.33,1.81,.46,true);
+ const shade=new T.InstancedMesh(new T.PlaneGeometry(.81,.53).rotateX(-PI/2),shadow,all.length);
+ shade.name='游人 · 足影';shade.frustumCulled=false;shade.instanceMatrix.setUsage(T.DynamicDrawUsage);world.add(shade);
+ const matrix=new T.Matrix4(),pos=new T.Vector3(),direction=new T.Vector3();
+ const ease=u=>{u=max(0,min(1,u));return u*u*(3-2*u)};
+ function track(t,r,o){
+  const {a,b,speed,offset}=r,len=b-a,run=len/speed+.5,half=run+2.6;
+  const clock=(t+offset)%(half*2),s=clock%half,rev=clock>=half;
+  // Integral of the half-second acceleration ramps.
+  const d=s<.5?s*s*speed:s>run-.5?len-max(0,run-s)**2*speed:(s-.25)*speed;
+  o.position.z=rev?b-d:a+d;
+  o.rotation.y=(rev?PI:0)+PI*ease((s-run-.78)/1.24);
+  return {walk:max(0,min(1,2*s,2*(run-s)))*min(1,speed/.86),stride:(d+(rev?len:0))*PI/.43}
+ }
+ function render(t,cam,family,busy,asking,elapsed,sailing,photo){
+  let count=0;
+  cam.getWorldDirection(direction);
+  const depth=pos.subVectors(family,cam.position).dot(direction);
+  for(const n of all){
+   const {kind,id,root,route}=n;
+   if(!busy&&n.extra){root.visible=false;continue}
+   const movement=route&&track(t,route,root);
+   const p=root.position;
+   const host=kind==='lantern'||kind==='cake'||kind==='boatman';
+   const greet=kind===asking||kind==='boatman'&&asking==='dock';
+   // Leave clear sight lines when rotating the camera or taking portraits.
+   pos.subVectors(p,cam.position);pos.y+=.95;
+   const front=pos.dot(direction),across=abs(pos.x*direction.z-pos.z*direction.x);
+   const nearFamily=!sailing&&abs(p.z-family.z)<1.87&&abs(p.x-family.x)<1.19;
+   const inFront=front<depth-.28&&across<(photo?1.64:1.04);
+   const inFrame=photo&&front<depth+1.5&&across<1.66;
+   const sameShop=asking&&abs(p.z-family.z)<3.55;
+   root.visible=greet||front>-.8&&front<34&&!(inFront||inFrame||(!host&&(nearFamily||sameShop)));
+   if(!root.visible)continue;
+   if(!route)root.rotation.y=(greet?atan2(family.x-p.x,family.z-p.z):n.yaw)+.078*sin(t*.92+id);
+   const greeting=greet?.9*ease(elapsed*3)*(1-ease((elapsed-2.4)/1.3)):
+    kind==='boatman'&&!sailing&&abs(family.z-11)<3?.82*max(0,sin(t*1.52+.48)):0;
+   n.pose(t,movement?movement.walk:0,movement?movement.stride:0,greeting);
+   matrix.makeTranslation(p.x,.007,p.z);shade.setMatrixAt(count++,matrix)
+  }
+  shade.count=count;shade.instanceMatrix.needsUpdate=true;rigs.update()
+ }
+ return {render}
 }
 
 ;// Local -Z is the bow. Both helms move the same hull, with no path reattachment.
@@ -16272,12 +16661,15 @@ function openBridgeWish(host,trip,finish){
 function makeRiverTrip(notice){
  const world=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.055,140);
  const {sin,cos,abs,PI,atan2}=Math,roles=['dad','girl','mom'];
- const white=new T.HemisphereLight(0xfff6ff,0xb3a0b9,1.56);
- const sun=new T.DirectionalLight(0xffddb6,1.46);sun.position.set(3,6,4);
- const moon=new T.DirectionalLight(0x98c2ff,.91);moon.position.set(1,4,-6);
- world.add(white,sun,moon);
- world.background=new T.Color('#7f9cce');
- world.fog=new T.FogExp2('#7785aa',.031);
+ // Indigo skylight, a cool edge on the rooftops and warm reflected light
+ // at face height near the family. No per-window point lights on mobile.
+ const white=new T.HemisphereLight(0xb8c8fc,0xa76f67,.96);
+ const sun=new T.DirectionalLight(0xffcd98,.69);sun.position.set(3,6,4);
+ const moon=new T.DirectionalLight(0x90b5ff,1.08);moon.position.set(1,4,-6);
+ const bounce=new T.PointLight(0xffcd91,7.4,5.8,1.76);
+ world.add(white,sun,moon,bounce);
+ world.background=new T.Color('#0d1736');
+ world.fog=new T.FogExp2('#172444',.036);
  const sky=new T.Mesh(new T.SphereGeometry(91,36,22),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,
   vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -16290,12 +16682,20 @@ function makeRiverTrip(notice){
    }
    void main(){
     vec3 d=normalize(dir);
-    vec2 p=d.xz/(max(0.,d.y)+.16);
-    float n=noise(p*1.7)*.51+noise(p*3.4)*.26+noise(p*7.)*.145+noise(p*14.)*.067;
-    vec3 col=mix(vec3(.42,.502,.69),vec3(.035,.095,.29),smoothstep(.0,.56,d.y));
-    col=mix(col,vec3(.074,.136,.294),smoothstep(.32,.69,n)*.61);
-    col+=vec3(.089,.126,.18)*smoothstep(.49,.87,n);
-    col=mix(vec3(.188,.237,.394),col,smoothstep(-.17,.12,d.y));
+    vec2 p=d.xz/(max(0.,d.y)+.23);
+    float n=noise(p*2.5)*.56+noise(p*5.)*.25+noise(p*10.)*.13+noise(p*20.)*.06;
+    vec3 col=mix(vec3(.018,.037,.113),vec3(.0012,.0024,.017),smoothstep(.02,.57,d.y));
+    col+=vec3(.019,.015,.027)*smoothstep(.53,.82,n)*smoothstep(-.02,.16,d.y);
+    vec2 cell=d.xz/(1.+max(0.,d.y))*64.;
+    float seed=hash(floor(cell));
+    vec2 off=fract(cell)-vec2(.27+.46*fract(seed*31.),.27+.46*fract(seed*15.));
+    float stars=smoothstep(.86,1.,seed)*(1.-smoothstep(.006,.063,length(off)));
+    col+=stars*vec3(.65,.76,.98)*smoothstep(.04,.27,d.y)*(1.-n);
+    vec3 m=normalize(vec3(.228,.144,-1.));
+    float r=length(d-m);
+    col+=vec3(.11,.132,.18)*exp(-12.*r)+vec3(.55,.41,.26)*exp(-51.*r);
+    float shade=.81+.19*noise(d.xy*126.);
+    col=mix(col,vec3(1.,.88,.61)*shade,1.-smoothstep(.027,.029,r));
     gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>
    }`
@@ -16316,6 +16716,15 @@ function makeRiverTrip(notice){
  function showGift(k){souvenir=k;started=time;keepsakes.show(k)}
  const before=actors.map(a=>[a.root.position.clone(),a.root.quaternion.clone(),a.root.visible]);
  const shade=new T.MeshBasicMaterial({map:life.shadow.material.map,transparent:true,opacity:.94,depthWrite:false});
+ const market=shantangMarket(T,world,shade);
+ let busyMarket=true,chatting=false,greeted=0;
+ function showMarket(center){
+  // The warm key follows the subject, so even a backlit face stays readable.
+  bounce.position.copy(camera.position).sub(center);bounce.position.y=0;
+  bounce.position.normalize().multiplyScalar(1.54).add(center);bounce.position.y=center.y+2.38;
+  if(asking&&asking!=='dock')bounce.position.x=-.81;
+  market.render(time,camera,center,busyMarket,asking,time-greeted,boarding,!!composition)
+ }
  for(let i=0;i<3;i++){
   const blob=new T.Mesh(new T.PlaneGeometry(.92,.67),shade);
   blob.rotation.x=-PI/2;family.add(blob);spots.push(blob)
@@ -16359,27 +16768,37 @@ function makeRiverTrip(notice){
  const patch=()=>{if(photo)photo(null);photo=null};
  const onBridge=()=>!boarding&&road>=31.35&&!asking;
  const status=()=>({boat:boarding,paused,mode,souvenir,asking,ownsLamp,hasCake,lantern,manual:helm.manual,
-  onBridge:onBridge(),wish:wishing?skyWish.phase(time):'',
+  busyMarket,chatting,onBridge:onBridge(),wish:wishing?skyWish.phase(time):'',
   walking:!!sideSpeed||!!steering||auto!==0||abs(aim-road)>.02,portrait});
  let shopHeading=PI;
- function stall(k,arriving=false){
-  if(boarding||asking)return;
-  if(!arriving)parents.reset();shopHeading=arriving?formation:PI;
-  visited.add(k);asking=atStall=k;
-  aim=road=stalls[k];auto=steering=sideSpeed=lateral=pace=speed=0;formation=.71;faceFamily=true;
+ function stall(k){
+  if(boarding||asking||composition)return;
+  const dock=k==='dock';
+  parents.reset();shopHeading=dock?2.44:-.73;
+  if(!dock)visited.add(k);
+  asking=atStall=k;chatting=false;greeted=time;
+  aim=road=dock?2.2:stalls[k];auto=steering=sideSpeed=pace=speed=0;lateral=dock?0:-.27;
+  formation=dock?1.78:-1.40;faceFamily=true;
   portrait=true;rotation=tilt=0;distance=1;lastArea=k==='cake'?1:0;
   showGift(lantern?'lantern':'')
  }
  function answer(yes){
   const k=asking;if(!k)return;
-  asking='';replied=time;
+  asking='';replied=time;chatting=false;
+  if(k==='dock'){
+   atStall='';
+   if(yes)ride();
+   else notice('船夫　好嘞，逛完了再来，我就在这儿。');
+   return
+  }
+  shopHeading=.62;parents.reset();
   if(!yes){notice('妈妈　我们先逛逛，想好了再回来。');return}
   if(k==='lantern'){
    lantern=ownsLamp=true;showGift('lantern');
-   notice('爸爸　当然可以！来，提好你的小兔灯。')
+   notice('爸爸　当然可以！　女儿　谢谢师傅，我要提着它去看石桥！',4400)
   }else{
    hasCake=true;showGift('parcel');
-   notice('妈妈　好呀，买一份热乎的，我们一起吃。')
+   notice('妈妈　好呀。　女儿　谢谢阿姨，我们一人一块！',4100)
   }
  }
  function rudder(v){
@@ -16395,7 +16814,7 @@ function makeRiverTrip(notice){
   rotation=0;tilt=0;distance=1;portrait=faceFamily=true;sideSpeed=lateral=formation=pace=0;
   if(boarding){
    showGift('');atStall='';helm.reset();craft.root.add(family);
-   notice('点按左右微调方向，长按连续转弯。')
+   notice('船夫　坐稳喽，开船啦！左右转向就能自己掌舵。',4600)
   }else{
    showGift(lantern?'lantern':'');world.add(family);road=aim=3;lastArea=0;
    notice('妈妈　靠岸啦，我们再沿河走走。')
@@ -16417,7 +16836,17 @@ function makeRiverTrip(notice){
    }
    return false
   }
-  if(asking){if(action==='yes'||action==='no')answer(action==='yes');return}
+  if(asking){
+   if(action==='askMore'){chatting=!chatting;greeted=time}
+   if(action==='yes'||action==='no')answer(action==='yes');
+   return
+  }
+  if(action==='crowd'){
+   busyMarket=!busyMarket;
+   notice(busyMarket?'热闹夜市 · 一起去看灯、逛小摊':'悠闲夜游 · 沿河散步，慢慢看灯',2200);
+   return
+  }
+  if(action==='dock'&&!boarding)return stall('dock');
   if(action==='boat')ride();
   if(action==='reverse'&&boarding){
    paused=false;portrait=false;rotation=tilt=0;distance=1;helm.reverse()
@@ -16471,6 +16900,7 @@ function makeRiverTrip(notice){
    const b=craft.root;
    craft.update(time,0);water(time,b.position.x,b.position.z);
    skyWish.render(time,camera,aspect);sky.position.copy(camera.position);
+   showMarket(family.position);
    renderer.render(world,camera);return
   }
   const narrow=aspect<.88,wide=Math.max(.46,aspect);
@@ -16486,7 +16916,7 @@ function makeRiverTrip(notice){
   if(!boarding){
    if(dir&&atStall){atStall='';rotation=tilt=0;distance=1}
    if(dir)faceFamily=false;
-   const desired=dir?atan2(shift,-advance)-prev.phi:atStall?.71:faceFamily?(portrait?0:PI):formation;
+   const desired=dir?atan2(shift,-advance)-prev.phi:asking?formation:atStall?.71:faceFamily?(portrait?0:PI):formation;
    formation=approachAngle(formation,desired,dt*5.8);
    const aligned=abs(sin((desired-formation)/2))<.062;
    pace=dir&&aligned?Math.min(1,pace+dt*5.6):0;
@@ -16495,7 +16925,7 @@ function makeRiverTrip(notice){
    // Stop once at each display on the way past. Refusing won't trap
    // the player at the stall, and a tap on the sign lets them return.
    if(road!==current)for(const k of ['lantern','cake']){
-    if(!visited.has(k)&&(current-stalls[k])*(road-stalls[k])<=0){stall(k,true);break}
+    if(!visited.has(k)&&(current-stalls[k])*(road-stalls[k])<=0){stall(k);break}
    }
    if(auto&&abs(road-aim)<.00001){auto=0;faceFamily=true}
    const area=stop.findIndex(x=>abs(x-road)<.48);
@@ -16564,8 +16994,8 @@ function makeRiverTrip(notice){
    if(child)head.rotation.x-=.085+.05*sin(time*1.61);
    if(atStall){
     if(child){
-     head.rotation.y+=asking?.62*sin((time-started)*1.7-1.5):.18*sin(time*1.8);
-     head.rotation.x-=asking?.31:0
+     head.rotation.y+=asking?(asking==='dock'?.08:-.08)+.14*sin((time-greeted)*1.72):.18*sin(time*1.8);
+     head.rotation.x-=asking?.32:0
     }else{
      head.rotation.y-=side*.28;
      head.rotation.x+=.21+.11*Math.sin(Math.min(PI*2,(time-replied)*6))
@@ -16587,22 +17017,29 @@ function makeRiverTrip(notice){
    if(pull<3.65)eye.y+=1.33*(3.65-pull);
    if(eye.x>8.2&&abs(eye.z+7)<3.7)eye.y=Math.max(eye.y,3.45);
    faceTo.set(view.x,view.y+(portrait?.94:1.02),view.z)
+  }else if(asking){
+   const dock=asking==='dock',len=narrow?6.93:4.94;
+   const x=dock?.65:-.79,z=p.z+(dock?.25:-.18);
+   const a=dock?PI-.052:.475;
+   eye.set(x+sin(a)*len,1.89,z+cos(a)*len);
+   faceTo.set(x,narrow?.60:.84,z)
   }else if(atStall&&portrait){
    const a=1.31+rotation,len=(narrow?5.42:4.24)*distance;
    eye.set(lim(-.48+sin(a)*len,-1.25,6),2.07+tilt,p.z+cos(a)*len);
-   faceTo.set(composition?-.18:-.27,1.08,composition?p.z:p.z+(parents.z-p.z)*.4)
+   faceTo.set(composition?-.18:-.44,1.08,composition?p.z:p.z+(parents.z-p.z)*.4)
   }else{
    const a=rotation+(portrait?-.185+.15*bridge:PI-.16),len=(narrow?5.56:4.45)*distance*(following?1.08:1);
    const cx=following?p.x+(parents.x-p.x)*.42:p.x,cz=following?p.z+(parents.z-p.z)*.42:p.z;
    const level=shantangDeck(cx);
-   eye.set(lim(cx+sin(a)*len,-1.35,10.95),level+2.04+tilt+.46*bridge+(following?.54:0),cz+cos(a)*len);
+   eye.set(lim(cx+sin(a)*len,-1.35,10.95),level+1.91+tilt+.41*bridge+(following?.41:0),cz+cos(a)*len);
    if(eye.distanceTo(p)<2.45)eye.y=Math.max(eye.y,p.y+2.64);
-   faceTo.set(cx+(narrow?0:.4*(1-bridge)),level+(narrow?.94:1.04),cz)
+   faceTo.set(cx+(narrow?0:.4*(1-bridge)),level+(narrow?1.10:1.21),cz)
   }
   if(composition&&!sea&&composition.ids.length===1&&composition.ids[0]==='girl')faceTo.y=p.y+.68;
   camera.position.copy(eye);camera.lookAt(faceTo);camera.aspect=aspect;
   camera.fov=lim(2*Math.atan(Math.tan(24*PI/180)/Math.min(1,wide*1.48))*180/PI,44,77);
   camera.updateProjectionMatrix();sky.position.copy(eye);
+  showMarket(view);
   renderer.render(world,camera);
   if(photo&&waveEnd-time<.8){const done=photo;photo=null;renderer.domElement.toBlob(done,'image/jpeg',.92)}
  }
@@ -18306,6 +18743,7 @@ function tripPhoto(host,onPose,onShoot,onExit){
 
 ;let travelSession=null;
 const albumIcon={
+ crowd:'M4 7h16l-4-4M20 17H4l4 4',
  kongming:'M5 5Q12 1 19 5L16 18H8ZM6 8q6-3 12 0M8 16h8m-4 2v4m0-12v3',
  bus:'M4 19V6Q4 3 7 3h10q3 0 3 3v13H4Zm0-7h16M6 19v2m12-2v2M8 15h.1m8 0h.1M4 7h16',
  left:'M4 5v7h7M4 12C9 2 21 6 21 19',right:'M20 5v7h-7m7 0C15 2 3 6 3 19',
@@ -18455,12 +18893,17 @@ function openTravelAlbum(){
    busy=false
   },380)
  }
+ const streetLines={
+  lantern:['兔灯师傅','小囡，你瞧，兔耳朵也透着光呢。','爸爸妈妈，可以买一盏小兔灯吗？','问做法','师傅，小兔子是怎么做的呀？','先弯竹篾扎骨架，再糊上绵纸，最后点一双红眼睛。'],
+  cake:['糕点阿姨','刚出笼的桂花糕，闻到花香了吗？','好香呀！爸爸妈妈，能买一份一起吃吗？','问花香','阿姨，糕里真的藏着花吗？','是呀，秋天摘下金桂，用糖腌起来，冬天吃也香。'],
+  dock:['船夫','一家三口坐船吗？来，慢慢上船。','爸爸妈妈，我们去看水里的灯笼吧！','问船篷','伯伯，为什么叫乌篷船呢？','抬头看看，船篷乌黑发亮。下起雨来，坐在篷里还能听雨呢。']
+ };
  function sync(){
   if(!a.trip)return;
   const state=a.trip.status(),running=state.boat?!state.paused:state.walking;
   if(state.valley){syncValley(state);return}
   if(a.wishBox){a.wishBox.update(state.wish);return}
-  const key=[state.boat,running,state.onBridge,state.portrait,state.souvenir,state.asking,state.manual,state.ownsLamp,state.hasCake,state.lantern].join();
+  const key=[state.boat,running,state.onBridge,state.portrait,state.souvenir,state.asking,state.manual,state.ownsLamp,state.hasCake,state.lantern,state.busyMarket,state.chatting].join();
   if(key===lastStatus)return;
   lastStatus=key;
   el('boat').innerHTML=albumGlyph('boat')+(state.boat?'下船靠岸':'坐乌篷船');
@@ -18482,20 +18925,31 @@ function openTravelAlbum(){
   el('follow').disabled=!state.manual;
   el('follow').setAttribute('aria-pressed',String(!state.manual));
   host.querySelector('.tripName small').textContent=state.boat?(state.manual?'乌篷船 · 自己掌舵':'乌篷船 · 自动游船'):state.onBridge?'苏州 · 石桥上':'苏州 · 山塘河畔';
+  const crowd=el('crowd');
+  crowd.hidden=!!k;
+  crowd.innerHTML=albumGlyph('crowd')+(state.busyMarket?'热闹夜市':'悠闲夜游');
+  crowd.title=state.busyMarket?'切换到悠闲夜游，减少游客':'切换到热闹夜市，增加游客';
+  crowd.setAttribute('aria-pressed',String(state.busyMarket));
   shop.hidden=!k;
   host.querySelector('.tripStick').hidden=!!k||state.boat;
   host.querySelector('.riverBar').hidden=host.querySelector('.littleTrip').hidden=!!k;
   if(k){
    host.querySelector('.travelNotice').hidden=true;
-   shop.querySelector('strong').innerHTML=albumGlyph(k)+'女儿';
-   shop.querySelector('p').textContent=k==='lantern'?'爸爸妈妈，这只小兔灯好可爱！可以买一盏吗？':'爸爸妈妈，好香呀！可以买一份桂花糕，我们三个一起吃吗？';
-   el('no').focus({preventScroll:true})
+   const [who,hello,please,ask,question,reply]=streetLines[k],more=state.chatting;
+   shop.querySelector('strong').innerHTML=albumGlyph(k==='dock'?'boat':k)+(more?'女儿':who);
+   shop.querySelector('p').textContent=more?question:hello;
+   shop.querySelector('b').textContent=more?who:'女儿';
+   shop.querySelector('span').textContent=more?reply:please;
+   el('askMore').textContent=more?'返回':ask;
+   el('yes').textContent=k==='dock'?'一起上船':'可以买';
+   el('no').textContent=k==='dock'?'再逛逛':'先逛逛';
+   if(document.activeElement!==el('askMore'))el('no').focus({preventScroll:true})
   }else if(returning)el(state.souvenir==='parcel'?'cake':'pause').focus({preventScroll:true})
  }
  a.sync=sync;
  function streetUI(){
   host.className='onRiver';
-  host.innerHTML='<div class="tripName">山塘街<small></small></div><div class="upperTools">'+
+  host.innerHTML='<div class="tripName">山塘街<small></small></div>'+tag('crowd','')+'<div class="upperTools">'+
    tag('book',albumGlyph('book')+'相册')+tag('home',albumGlyph('home')+'回家')+'</div>'+
    '<div class="travelNotice" role="status" hidden></div><div class="riverBar">'+
    tag('pause','')+tag('boat','')+tag('bridge',albumGlyph('bridge')+'上石桥')+tag('kongming',albumGlyph('kongming')+'放孔明灯')+tag('look','')+
@@ -18504,10 +18958,11 @@ function openTravelAlbum(){
    '<div class="helm" role="group" aria-label="乌篷船方向" hidden>'+
    tag('left',albumGlyph('left')+'左转')+tag('reverse',albumGlyph('reverse')+'掉头')+
    tag('follow','自动游船')+tag('right','右转'+albumGlyph('right'))+'</div>'+
-   '<section class="stallTalk" role="dialog" aria-labelledby="askChild" hidden><strong></strong>'+
-   '<p id="askChild"></p><div>'+tag('no','先逛逛')+tag('yes','可以买')+'</div></section>';
+   '<section class="stallTalk" role="dialog" aria-labelledby="askChild" hidden><article aria-live="polite">'+
+   '<strong></strong><p></p><b></b><span id="askChild"></span></article><div>'+tag('askMore','')+tag('no','先逛逛')+tag('yes','可以买')+'</div></section>';
   set('home',quit);set('book',back);
-  for(const k of ['pause','bridge','boat','look','cake','lantern','lotus','reverse','follow','yes','no']){
+  set('boat',()=>{a.trip.select(a.trip.status().boat?'boat':'dock');sync()});
+  for(const k of ['pause','bridge','crowd','askMore','look','cake','lantern','lotus','reverse','follow','yes','no']){
    set(k,()=>{a.trip.select(k);sync()})
   }
   for(const [k,d] of [['left',-1],['right',1]]){

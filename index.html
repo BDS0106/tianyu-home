@@ -583,6 +583,42 @@ body.travelling:after{display:none}
  #travel .stallTalk div{grid-row:1/3;grid-column:2}
  #travel .stallTalk button{font-size:13px;padding:5px 9px;min-width:75px}
 }
+#travel [data-travel=crowd]{
+ position:absolute;left:max(22px,env(safe-area-inset-left));top:calc(max(19px,env(safe-area-inset-top)) + 67px);
+ background:#1a1a28cc;border:1px solid #ffdeaa59;color:#ffe5b8;min-height:35px;
+ font-size:13px;gap:7px;padding:6px 12px;box-shadow:0 4px 16px #100d2140
+}
+#travel [data-travel=crowd] svg{width:16px;height:16px;color:#ffc475}
+#travel [data-travel=crowd]:hover{background:#613826}
+#travel .stallTalk article{display:grid;grid-template-columns:auto 1fr;gap:9px 13px;
+ align-items:baseline;font-size:15px;line-height:1.65}
+#travel .stallTalk article strong,#travel .stallTalk b{font-size:14px;letter-spacing:.02em;font-weight:600}
+#travel .stallTalk b{color:#215c61;text-align:right}
+#travel .stallTalk article p{margin:0;font:inherit}
+#travel .stallTalk div{margin-top:15px;gap:7px}
+#travel .stallTalk button{min-width:0;white-space:nowrap;padding:9px 15px}
+#travel .stallTalk [data-travel=askMore]{color:#994222;margin-right:auto;background:transparent;
+ border:1px solid #d99b6e;padding-inline:11px}
+@media(max-width:600px){
+ #travel [data-travel=crowd]{left:13px;top:calc(max(19px,env(safe-area-inset-top)) + 58px);padding:6px 9px;font-size:12px}
+ #travel.onRiver:not(.inValley) .littleTrip{top:calc(max(19px,env(safe-area-inset-top)) + 58px)}
+ #travel .stallTalk{width:min(95vw,410px);padding:13px 15px}
+ #travel .stallTalk article{font-size:14px;gap:7px}
+ #travel .stallTalk button{padding:8px 11px;font-size:13px}
+ #travel .stallTalk div{margin-top:9px}
+}
+@media(max-width:360px){
+ #travel.onRiver:not(.inValley) .littleTrip button{padding-inline:6px;gap:4px}
+ #travel .stallTalk article svg{display:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #travel .stallTalk{width:min(95vw,780px);padding:9px 13px}
+ #travel .stallTalk article{font-size:13px;gap:4px 8px;line-height:1.48}
+ #travel .stallTalk article strong,#travel .stallTalk b{font-size:12px}
+ #travel .stallTalk div{margin-top:0;grid-row:auto}
+ #travel .stallTalk button{padding:6px 10px;min-height:38px;font-size:12px}
+}
+
 
 #travel.shooting>:not(.tripPhoto){display:none!important}
 #travel .tripStick{position:absolute;left:max(28px,env(safe-area-inset-left));bottom:max(84px,calc(71px + env(safe-area-inset-bottom)));width:112px;height:112px;border:1px solid #ffefd38c;border-radius:50%;background:radial-gradient(#12242655,#18272a9e);backdrop-filter:blur(5px);box-shadow:0 3px 16px #16222230;cursor:move;touch-action:none;-webkit-touch-callout:none;display:grid;place-items:center}
@@ -1748,7 +1784,7 @@ window.HomeJournal=(()=>{
    message.textContent=started?'首次绘制用时较长，可以先看效果图。':'下载较慢，可以继续等待或重试。';
    retry.hidden=false;
  },12000);
- app=document.createElement('script');app.src='home-snowbook.js?home=lantern3'+(attempt?'&retry='+Date.now():'');
+ app=document.createElement('script');app.src='home-snowbook.js?home=nightmarket1'+(attempt?'&retry='+Date.now():'');
  app.onerror=function(){boot.fail('小屋文件下载中断，请检查网络后重试。')};
  app.onload=function(){if(!started)boot.fail('浏览器不支持当前 3D 脚本，请换用系统浏览器。')};
  document.body.appendChild(app);
