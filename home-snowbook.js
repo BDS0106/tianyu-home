@@ -15799,89 +15799,134 @@ function shantangHelm(){
   get z(){return z},get yaw(){return yaw},get flow(){return flow}}
 }
 
-;// Run after pose() on the dad, child and mom. Solve in the walking party's
-// frame, so climbing or curving the path never offsets a hand from its mate.
+;// Solve only the parents' inner arms, after each actor's normal pose().
+// All calculations use the common party frame; neither the girl's heading
+// nor the world-space direction of the walking path determines the grip.
 function tripHands(T,actors){
- const V=T.Vector3,Q=T.Quaternion,M=T.Matrix4;
- const down=new V(0,-1,0),xAxis=new V(1,0,0),zAxis=new V(0,0,1);
- const centre=new V(),ray=new V(),pole=new V(),dir=new V(),target=new V(),q=new Q();
- const rodRotation=new Q().setFromAxisAngle(new V(0,1,0),.39);
- function rig(actor){
-  const spine=actor.limbs[0].upper.parent,chain=[];
-  for(let node=spine;node!==actor.root.parent;node=node.parent)chain.unshift(node);
-  return {chain,matrix:new M(),inverse:new M(),rotation:new Q()}
+ const V=T.Vector3,Q=T.Quaternion;
+ const up=new V(0,1,0),down=new V(0,-1,0),zAxis=new V(0,0,1);
+ const palmDown=new Q().setFromAxisAngle(new V(1,0,0),Math.PI/2);
+ const yaw=new Q(),front=new V(),centre=new V(),ray=new V(),pole=new V(),dir=new V(),target=new V();
+ function arm(actor,s,L1,L2,palm){
+  const limb=actor.limbs.find(l=>l.s===s),chain=[];
+  for(let node=limb.upper.parent;node!==actor.root.parent;node=node.parent)chain.unshift(node);
+  return {root:actor.root,limb,chain,L1,L2,palm,matrix:new T.Matrix4(),inverse:new T.Matrix4(),
+   rotation:new Q(),wrist:new Q(),shoulder:new V(),offset:new V()}
  }
- const rigs=actors.map(rig);
- function arm(index,s,L1,L2,grip){
-  const limb=actors[index].limbs.find(l=>l.s===s),kid=index===1;
-  const orientation=new Q().setFromAxisAngle(zAxis,grip)
-    .multiply(new Q().setFromAxisAngle(xAxis,(kid?-1:1)*Math.PI/2));
-  return {limb,rig:rigs[index],L1,L2,kid,orientation,shoulder:new V(),offset:new V()}
- }
- const pairs=[1,-1].map(s=>{
-  const adult=s>0?arm(0,s,.291,.259,s*.5):arm(2,s,.277,.246,s*.5);
-  const child=arm(1,-s,.217,.197,s*.5);
-  // The fingers project along the wrist's +Z axis. Oppose the palms,
-  // with the smaller mitten in front of the larger one.
-  adult.offset.set(0,0,-.068).applyQuaternion(adult.orientation);adult.offset.z=-.017;
-  child.offset.set(0,0,-.047).applyQuaternion(child.orientation);child.offset.z=.017;
-  return {s,adult,child}
- });
+ const dad=arm(actors[0],1,.291,.259,.064),mom=arm(actors[2],-1,.277,.246,.064*.94),arms=[dad,mom];
  function limit(a){
   const joint=a.limb.upper.position,reach=a.L1+a.L2-.001;
-  ray.copy(centre).add(a.offset).applyMatrix4(a.rig.inverse).sub(joint);
+  ray.copy(centre).add(a.offset).applyMatrix4(a.inverse).sub(joint);
   if(ray.lengthSq()>reach*reach){
-   centre.copy(ray).setLength(reach).add(joint).applyMatrix4(a.rig.matrix).sub(a.offset)
+   centre.copy(ray).setLength(reach).add(joint).applyMatrix4(a.matrix).sub(a.offset)
   }
  }
  function solve(a,w){
-  const {limb,rig,L1,L2,kid}=a,{upper,lower,hand,s}=limb;
+  const {limb,L1,L2}=a,{upper,lower,hand,s}=limb;
   const start=upper.position;
-  target.copy(centre).add(a.offset).applyMatrix4(rig.inverse);
+  target.copy(centre).add(a.offset).applyMatrix4(a.inverse);
   hand.position.lerp(target,w);
   dir.subVectors(hand.position,start);
   const span=Math.max(.001,dir.length()),dist=Math.min(span,L1+L2-.0001);
   dir.multiplyScalar(1/span);
-  // On a steep transverse slope, let the fingertips part instead of
-  // stretching a sleeve beyond the end of its forearm.
   if(dist<span)hand.position.copy(start).addScaledVector(dir,dist);
   const base=(L1*L1-L2*L2+dist*dist)/(2*dist);
   pole.set(s*.25,-.625,-1);
-  if(kid)pole.lerp(ray.set(s*.42,-1,-.14),w);
   pole.addScaledVector(dir,-pole.dot(dir)).normalize();
   lower.position.copy(start).addScaledVector(dir,base).addScaledVector(pole,Math.sqrt(Math.max(0,L1*L1-base*base)));
   upper.quaternion.setFromUnitVectors(down,ray.subVectors(lower.position,start).normalize());
   lower.quaternion.setFromUnitVectors(down,ray.subVectors(hand.position,lower.position).normalize());
-  hand.quaternion.slerp(q.copy(rig.rotation).invert().multiply(a.orientation),w)
+  hand.quaternion.slerp(a.wrist,w)
  }
  return function joinHands(time,weight=1,handle=null){
   const w=Math.min(1,Math.max(0,weight));
   if(handle){handle.quaternion.identity();handle.position.set(0,0,0)}
   if(!w)return;
-  for(const r of rigs){
-   r.matrix.identity();r.rotation.identity();
-   for(const node of r.chain){
-    node.updateMatrix();r.matrix.multiply(node.matrix);r.rotation.multiply(node.quaternion)
+  front.set(0,0,0);
+  for(const a of arms){
+   a.matrix.identity();a.rotation.identity();
+   for(const node of a.chain){
+    node.updateMatrix();a.matrix.multiply(node.matrix);a.rotation.multiply(node.quaternion)
    }
-   r.inverse.copy(r.matrix).invert()
+   a.inverse.copy(a.matrix).invert();
+   a.shoulder.copy(a.limb.upper.position).applyMatrix4(a.matrix);
+   front.add(ray.copy(zAxis).applyQuaternion(a.root.quaternion))
   }
-  for(const {s,adult,child} of pairs){
-   for(const arm of [adult,child])arm.shoulder.copy(arm.limb.upper.position).applyMatrix4(arm.rig.matrix);
-   const swing=Math.sin(time*3.54+s*.79);
-   centre.lerpVectors(adult.shoulder,child.shoulder,.68);
-   centre.x-=s*.076;centre.y+=.012*swing-.052;
-   centre.z+=.112+.027*swing;
-   // Shared contact survives the different shoulder heights and uneven ground.
-   for(let i=0;i<3;i++){limit(adult);limit(child)}
-   solve(adult,w);solve(child,w)
+  // Circular mean handles a pair straddling +pi/-pi without a wrist flip.
+  yaw.setFromAxisAngle(up,Math.atan2(front.x,front.z));
+  front.copy(zAxis).applyQuaternion(yaw);
+  const rise=dad.shoulder.y-mom.shoulder.y,swing=Math.sin(time*3.54);
+  centre.lerpVectors(dad.shoulder,mom.shoulder,.5).addScaledVector(front,.145+.044*swing);
+  centre.y+=.012*swing-.412;
+  for(const a of arms){
+   const s=a.limb.s;
+   a.wrist.setFromAxisAngle(zAxis,s*.94-.58*Math.atan2(rise,.46));
+   a.wrist.multiply(palmDown).premultiply(yaw).premultiply(a.rotation.invert());
+   // Centre the actual mitten, including mom's narrower horizontal scale.
+   // The two palms are 42 mm apart, leaving the fingers gently overlapped.
+   a.offset.set(0,0,a.palm).applyQuaternion(a.wrist).applyMatrix4(a.matrix);
+   a.offset.set(a.matrix.elements[12]-a.offset.x,a.matrix.elements[13]-a.offset.y,a.matrix.elements[14]-a.offset.z);
+   a.offset.addScaledVector(front,-s*.021)
   }
-  if(handle){
-   // Keep the lantern hanging below a horizontal pole even as the wrist turns.
-   q.copy(rigs[1].rotation).multiply(pairs[0].child.limb.hand.quaternion).invert().multiply(rodRotation);
-   handle.quaternion.slerp(q,w);
-   handle.position.set(0,0,.044*w).addScaledVector(ray.set(.026,0,.019).applyQuaternion(handle.quaternion),-w)
+  for(let i=0;i<3;i++){limit(dad);limit(mom)}
+  solve(dad,w);solve(mom,w)
+ }
+}
+
+// The daughter walks the navigable path. Her parents have a separate
+// world-space centre, heading and step cycle. No stick coordinates enter here.
+function tripParents(){
+ const {sin,cos,hypot,atan2,abs,min,max}=Math;
+ const clamp=(x,lo,hi)=>max(lo,min(hi,x));
+ const delta=a=>atan2(sin(a),cos(a));
+ const pair={x:0,z:0,yaw:0,steps:[0,0,0],pace:[0,0,0],update,reset,place};
+ let ready=false,pass=null;
+ function reset(){ready=false;pass=null;pair.pace.fill(0)}
+ function update(p,heading,dt,bounds){
+  const [left,right,back,front]=bounds;
+  if(!ready){
+   pair.x=clamp(p.x-1.04*sin(heading),left,right);
+   pair.z=clamp(p.z-1.04*cos(heading),back,front);
+   pair.yaw=heading;ready=true;return
+  }
+  const dx=p.x-pair.x,dz=p.z-pair.z,d=hypot(dx,dz);
+  const fx=sin(heading),fz=cos(heading),approach=dx*fx+dz*fz;
+  // Make room if she doubles back. Pick the side with more space, then
+  // let her pass before turning to follow. Never flip the two adults.
+  if(!pass&&d<1.65&&d>.01&&approach<-.68*d&&abs(dx*fz-dz*fx)<.92){
+   const ux=dx/d,uz=dz/d;
+   const candidate=s=>{
+    const x=clamp(p.x-.78*ux+s*uz*1.18,left,right),z=clamp(p.z-.78*uz-s*ux*1.18,back,front);
+    return {x,z,score:abs((x-p.x)*uz-(z-p.z)*ux)}
+   };
+   const a=candidate(1),b=candidate(-1);
+   pass=a.score>b.score?a:b;pass.ttl=1.12
+  }
+  if(pass&&((pass.ttl-=dt)<=0||approach>.55))pass=null;
+  // A soft gap gives her the first step and lets the couple ease to a stop.
+  const excess=max(0,d-1.035),gain=excess/max(d,.001);
+  const tx=pass?pass.x:clamp(pair.x+dx*gain,left,right);
+  const tz=pass?pass.z:clamp(pair.z+dz*gain,back,front);
+  const vx=tx-pair.x,vz=tz-pair.z,len=hypot(vx,vz);
+  const old=pair.yaw,to=len>.002?atan2(vx,vz):atan2(dx,dz);
+  const turn=clamp(delta(to-old),-dt*6.6,dt*6.6);pair.yaw+=turn;
+  const advance=len>.002?min(len*(1-Math.exp(-dt*(pass?8:5))),dt*(pass?2.65:2.28))*max(0,cos(to-pair.yaw)):0;
+  if(advance){pair.x+=vx*advance/len;pair.z+=vz*advance/len}
+  for(const i of [0,2]){
+   const arc=advance-(i-1)*turn*.40;
+   pair.steps[i]+=arc;
+   const effort=min(1,(abs(arc)+.025*abs(turn))/max(.001,dt*1.15));
+   pair.pace[i]+=clamp(effort-pair.pace[i],-dt*7,dt*9)
   }
  }
+ // Re-express each adult in the girl's local frame for the shared hand rig.
+ function place(o,i,p,yaw){
+  const side=i-1,x=pair.x+side*.40*cos(pair.yaw)-p.x,z=pair.z-side*.40*sin(pair.yaw)-p.z;
+  o.position.set(x*cos(yaw)-z*sin(yaw),0,x*sin(yaw)+z*cos(yaw));
+  o.rotation.set(0,delta(pair.yaw-yaw)-side*.065*(1-pair.pace[i]),0,'YXZ');
+  return p.x+x
+ }
+ return pair
 }
 
 ;// The river and the home share the renderer and the actual dressed actors.
@@ -15942,11 +15987,11 @@ function makeRiverTrip(notice){
  const glow=new T.Points(fireflies,new T.PointsMaterial({color:0xffdf82,size:.026,opacity:.57,transparent:true,depthWrite:false}));
  world.add(glow);
  const stop=[0,7,16,29,35.75];
- const chats=['女儿　河里的灯笼怎么也会跑呀？','妈妈　闻到了吗？这边有桂花香。','女儿　妈妈，这朵花是用线绣出来的呀！','爸爸　慢一点，牵好我们的手，一起上桥。','女儿　从这儿望过去，整条河都亮啦。'];
+ const chats=['女儿　河里的灯笼怎么也会跑呀？','妈妈　闻到了吗？这边有桂花香。','女儿　妈妈，这朵花是用线绣出来的呀！','爸爸　慢一点，我们跟着你上桥。','女儿　从这儿望过去，整条河都亮啦。'];
  let road=0,aim=0,time=0,stamp=0,rotation=0,tilt=0,distance=1,portrait=true;
  const phases=[0,1.18,2.4],strideRate=[5.56,10.12,5.99];
  let formation=0,pace=0,lateral=0,sideSpeed=0,faceFamily=true;
- const joinHands=tripHands(T,actors);
+ const joinHands=tripHands(T,actors),parents=tripParents();
  const approachAngle=(v,to,step)=>v+lim(atan2(sin(to-v),cos(to-v)),-step,step);
  // A round corner from the quay (-Z) to the bridge (+X). At every
  // point the local positive Z of a walking actor follows the tangent.
@@ -15974,8 +16019,10 @@ function makeRiverTrip(notice){
  const patch=()=>{if(photo)photo(null);photo=null};
  const status=()=>({boat:boarding,paused,mode,souvenir,asking,ownsLamp,hasCake,lantern,manual:helm.manual,
   walking:!!sideSpeed||!!steering||auto!==0||abs(aim-road)>.02,portrait});
- function stall(k){
+ let shopHeading=PI;
+ function stall(k,arriving=false){
   if(boarding||asking)return;
+  if(!arriving)parents.reset();shopHeading=arriving?formation:PI;
   visited.add(k);asking=atStall=k;
   aim=road=stalls[k];auto=steering=sideSpeed=lateral=pace=speed=0;formation=.71;faceFamily=true;
   portrait=true;rotation=tilt=0;distance=1;lastArea=k==='cake'?1:0;
@@ -16002,7 +16049,7 @@ function makeRiverTrip(notice){
   helm.turn(v)
  }
  function ride(){
-  boarding=!boarding;auto=steering=0;paused=false;mode=boarding?'boat':'lane';speed=0;
+  parents.reset();boarding=!boarding;auto=steering=0;paused=false;mode=boarding?'boat':'lane';speed=0;
   rotation=0;tilt=0;distance=1;portrait=faceFamily=true;sideSpeed=lateral=formation=pace=0;
   if(boarding){
    showGift('');atStall='';helm.reset();craft.root.add(family);
@@ -16045,7 +16092,7 @@ function makeRiverTrip(notice){
   if(action==='bridge'||action==='walk'){
    atStall='';if(!boarding&&['cake','parcel'].includes(souvenir))showGift(lantern?'lantern':'');
    if(boarding)ride();
-   road=aim=action==='bridge'?35.75:0;auto=steering=sideSpeed=lateral=pace=speed=formation=0;rotation=0;portrait=faceFamily=true;tilt=0;distance=1;
+   parents.reset();road=aim=action==='bridge'?35.75:0;auto=steering=sideSpeed=lateral=pace=speed=formation=0;rotation=0;portrait=faceFamily=true;tilt=0;distance=1;
    lastArea=action==='bridge'?4:0;notice(chats[lastArea])
   }
   if(action==='wave'){waveEnd=time+2.4;notice('女儿　我们一家人，下次还来！')}
@@ -16077,14 +16124,14 @@ function makeRiverTrip(notice){
    if(dir)faceFamily=false;
    const desired=dir?atan2(shift,-advance)-prev.phi:atStall?.71:faceFamily?(portrait?0:PI):formation;
    formation=approachAngle(formation,desired,dt*5.8);
-   const aligned=abs(sin((desired-oldAngle)/2))<.002;
+   const aligned=abs(sin((desired-formation)/2))<.062;
    pace=dir&&aligned?Math.min(1,pace+dt*5.6):0;
    if(pace){road+=advance*pace;lateral+=shift*pace}
    if(manual)aim=road;
    // Stop once at each display on the way past. Refusing won't trap
    // the player at the stall, and a tap on the sign lets them return.
    if(road!==current)for(const k of ['lantern','cake']){
-    if(!visited.has(k)&&(current-stalls[k])*(road-stalls[k])<=0){stall(k);break}
+    if(!visited.has(k)&&(current-stalls[k])*(road-stalls[k])<=0){stall(k,true);break}
    }
    if(auto&&abs(road-aim)<.00001){auto=0;faceFamily=true}
    const area=stop.findIndex(x=>abs(x-road)<.48);
@@ -16113,28 +16160,40 @@ function makeRiverTrip(notice){
   const pivot=!sea&&!step&&!asking?abs(formation-oldAngle):0;
   if(sea)family.position.set(0,0,0);else family.position.copy(p);
   family.rotation.y=sea?PI:formation;
+  const following=!sea&&!composition&&souvenir!=='cake';
+  if(following){
+   const limits=p.x>1.25||road>=29.4?[-.75,9.5,-16.78,-15.22]:
+    [p.z>4&&p.z<12?-.62:-1.18,road>26?1.94:1.05,-16.8,15.2];
+   parents.update(p,atStall?shopHeading:formation,dt,limits)
+  }
   for(let i=0;i<3;i++){
    const a=actors[i],o=a.root,child=i===1;
    const rank=composition?composition.ids.indexOf(roles[i]):i;
    const side=composition?rank-(composition.ids.length-1)/2:i-1;
-   const xx=side*(sea?.48:.655),zz=child?(sea?.79:.08):sea?.25:0;
-   const footX=p.x+xx*cos(formation)+zz*sin(formation);
+   const trailing=following&&!child;
+   let footX;
+   if(trailing)footX=parents.place(o,i,p,formation);
+   else{
+    const xx=side*(sea?.48:.655),zz=child?(sea?.79:composition?.08:0):sea?.25:0;
+    footX=p.x+xx*cos(formation)+zz*sin(formation);
+    o.position.set(xx,0,zz);
+    o.rotation.set(0,sea?-side*.135:-side*(atStall?.43:.13),0,'YXZ')
+   }
    const yy=sea?(child?.46:.56):.014+shantangDeck(footX)-p.y;
-   o.visible=rank>=0;o.position.set(xx,yy,zz);
-   const angle=sea?-side*.135:-(dir?0:side*(atStall?.43:.13));
-   o.rotation.set(0,angle,0,'YXZ');
+   o.visible=rank>=0;o.position.y=yy;
    // The rig lifts the foot on the negative cosine half of its cycle.
    // Decrease its phase for forward steps, even on the way home.
-   if(step){
-    phases[i]-=Math.max(0,p.distanceTo(prev.p)+xx*(phi-prev.phi))*strideRate[i]
+   if(trailing)phases[i]=i*1.18-parents.steps[i]*strideRate[i];
+   else if(child){
+    if(step)phases[i]-=p.distanceTo(prev.p)*strideRate[i];
+    if(pivot>.0001)phases[i]-=pivot*.13*strideRate[i]
    }
-   if(pivot>.0001)phases[i]-=pivot*(child?.13:.42)*strideRate[i];
    const food=souvenir==='cake'||(souvenir==='parcel'&&child),lamp=souvenir==='lantern'&&child;
    if(food){
     const bite=souvenir==='parcel'?0:lim((time-started-.52-.52*i)*1.65,0,1)*lim((4.1+.39*i-time+started)*1.24,0,1);
     carry.set((child?-.154:-.23)*(1-.88*bite),.26+bite*(child?.195:i===0?.29:.25),.316-(child?.084:.137)*bite)
    }else if(lamp)carry.set(-.206,.262+.018*sin(time*2.6),.327);
-   a.pose({carry:food||lamp?carry:null,time:time+i*.43,sit:sea?1:0,walk:sea?0:pivot>.0001?.48:speed,stride:phases[i],
+   a.pose({carry:food||lamp?carry:null,time:time+i*.43,sit:sea?1:0,walk:sea||composition?0:trailing?parents.pace[i]:pivot>.0001?.48:speed,stride:phases[i],
     laugh:smile,wave:lift*(child?.96:.68)});
    const head=o.getObjectByName('head');
    head.rotation.y+=.075*sin(time*.89+i)-side*(sea?.15:.035);
@@ -16148,10 +16207,10 @@ function makeRiverTrip(notice){
      head.rotation.x+=.21+.11*Math.sin(Math.min(PI*2,(time-replied)*6))
     }
    }
-   spots[i].visible=!sea&&o.visible;spots[i].position.set(xx,yy+.006,zz);
+   spots[i].visible=!sea&&o.visible;spots[i].position.copy(o.position);spots[i].position.y+=.006;
    spots[i].rotation.y=0;spots[i].rotation.x=-PI/2+(bridge?Math.atan(1.4*PI/9.5*cos((p.x-2.1)*PI/9.5))*bridge:0)
   }
-  joinHands(time,composition||sea||atStall||smile||souvenir==='cake'||souvenir==='parcel'?0:1,keepsakes.handle);
+  joinHands(time,following&&!smile?1:0,keepsakes.handle);
   keepsakes.update(time,b);
   // A family portrait, a view over the bow, and a view lengthwise down the canal.
   const view=sea?b.position:p;
@@ -16165,14 +16224,16 @@ function makeRiverTrip(notice){
    if(eye.x>8.2&&abs(eye.z+7)<3.7)eye.y=Math.max(eye.y,3.45);
    faceTo.set(view.x,view.y+(portrait?.94:1.02),view.z)
   }else if(atStall&&portrait){
-   const a=.81+rotation,len=(narrow?5.42:4.24)*distance;
+   const a=1.31+rotation,len=(narrow?5.42:4.24)*distance;
    eye.set(lim(-.48+sin(a)*len,-1.25,6),2.07+tilt,p.z+cos(a)*len);
-   faceTo.set(composition?-.18:-.48,1.08,p.z+.12)
+   faceTo.set(composition?-.18:-.27,1.08,composition?p.z:p.z+(parents.z-p.z)*.4)
   }else{
-   const a=rotation+(portrait?-.185+.15*bridge:PI-.16),len=(narrow?5.56:4.45)*distance;
-   eye.set(lim(p.x+sin(a)*len,-1.35,10.95),p.y+2.04+tilt+.46*bridge,p.z+cos(a)*len);
+   const a=rotation+(portrait?-.185+.15*bridge:PI-.16),len=(narrow?5.56:4.45)*distance*(following?1.08:1);
+   const cx=following?p.x+(parents.x-p.x)*.42:p.x,cz=following?p.z+(parents.z-p.z)*.42:p.z;
+   const level=shantangDeck(cx);
+   eye.set(lim(cx+sin(a)*len,-1.35,10.95),level+2.04+tilt+.46*bridge+(following?.54:0),cz+cos(a)*len);
    if(eye.distanceTo(p)<2.45)eye.y=Math.max(eye.y,p.y+2.64);
-   faceTo.set(p.x+(narrow?0:.4*(1-bridge)),p.y+(narrow?.94:1.04),p.z)
+   faceTo.set(cx+(narrow?0:.4*(1-bridge)),level+(narrow?.94:1.04),cz)
   }
   if(composition&&!sea&&composition.ids.length===1&&composition.ids[0]==='girl')faceTo.y=p.y+.68;
   camera.position.copy(eye);camera.lookAt(faceTo);camera.aspect=aspect;
@@ -17096,12 +17157,12 @@ function valleyVisitor(T,world){
     if(i%2===0)put(leaf,x+dx,.799+rand()*.04,u+dz,.081,.091,.081,choose(['#ffae42','#e26646','#ffefd7']))
    }
   }
-  for(const j of [-1,1])box(4.664,.224,s*7.725+j*.71,.363,.441,.122,char);
-  for(let j=-1;j<=1;j++)box(4.664+j*.151,.471,s*7.725,.14,.083,1.897,elm)
+  for(const j of [-1,1])box(4.664,.224,s*8.67+j*.71,.363,.441,.122,char);
+  for(let j=-1;j<=1;j++)box(4.664+j*.151,.471,s*8.67,.14,.083,1.897,elm)
  }
- box(3.4,1.051,-6.82,.088,2.097,.074,char);
- box(3.4,1.924,-6.82,.108,.438,1.891,bronze);
- front(3.338,1.924,-6.82,1.824,.353,857,162);
+ box(3.4,1.051,-8.75,.088,2.097,.074,char);
+ box(3.4,1.924,-8.75,.108,.438,1.891,bronze);
+ front(3.338,1.924,-8.75,1.824,.353,857,162);
  function finish(buf,material,name){
   const geo=new T.BufferGeometry();
   for(const [key,values] of [['position',buf.p],['normal',buf.n],['color',buf.c],['uv',buf.uv]])if(values)geo.setAttribute(key,new T.Float32BufferAttribute(values,key==='uv'?2:3));
@@ -17621,7 +17682,7 @@ function valleyLandscape(T,world,path){
   party.add(a.root);const shadow=new T.Mesh(new T.PlaneGeometry(.85,.6),shade);
   shadow.rotation.x=-PI/2;party.add(shadow);return shadow
  });
- const hands=tripHands(T,actors);
+ const hands=tripHands(T,actors),parents=tripParents();
  const floorShadow=new T.Mesh(new T.PlaneGeometry(4.45,13.2),shade);
  floorShadow.rotation.x=-PI/2;floorShadow.position.y=.021;bus.add(floorShadow);
  let s=0,station=0,target=0,mode='outside',view='group',speed=0,door=1,clock=0,stamp=0,boarding=0;
@@ -17637,6 +17698,7 @@ function valleyLandscape(T,world,path){
    view=views[(views.indexOf(view)+1)%views.length];reset();return
   }
   if(action==='depart'&&mode==='outside'){
+   parents.reset();
    if(station===4){s=station=target=0;view='group';reset();stroll=along=0;facing=-PI/2;notice(stories[0]);return}
    target=station+1;mode='riding';speed=0;boarding=1.3;view='inside';reset();
    notice('下一站　'+stops[target]+'　·　可以切换到车窗看风景。');return
@@ -17652,7 +17714,7 @@ function valleyLandscape(T,world,path){
   if(action.startsWith('visit')&&mode==='outside'){
    const n=Number(action.slice(5));
    if(!Number.isInteger(n)||n<0||n>=stops.length)return;
-   station=target=n;s=n*76;reset();view='group';stroll=along=0;facing=-PI/2;notice(stories[n])
+   parents.reset();station=target=n;s=n*76;reset();view='group';stroll=along=0;facing=-PI/2;notice(stories[n])
   }
  }
  function hold(v,x=0){
@@ -17692,33 +17754,39 @@ function valleyLandscape(T,world,path){
    lake.group.visible=abs(s-lake.i*76)<82;
    if(lake.group.visible)lake.animate(clock)
   }
-  const base=path(s),px=station?4.16:3.93;
+  const base=path(s),px=station?3.78:3.93;
   if(ground){
    if(party.parent!==world)world.add(party);
    const forward=lim(along+move*dt*1.6,-.79,.4)-along;
-   const lateral=lim(stroll+across*dt*1.6,-7.55,6.7)-stroll;
+   const lateral=lim(stroll+across*dt*1.6,station?-7.55:-6.97,station?6.36:6.97)-stroll;
    const walking=!!(forward||lateral),to=walking?atan2(forward,lateral):face?-PI/2:facing;
    const diff=atan2(sin(to-facing),cos(to-facing));facing+=lim(diff,-dt*5.8,dt*5.8);
-   pace=walking&&abs(diff)<.04?Math.min(1,pace+dt*6):0;
+   pace=walking&&abs(diff)<.14?Math.min(1,pace+dt*6):0;
    along+=forward*pace;stroll+=lateral*pace;steps+=Math.hypot(lateral,forward)*pace;
    party.position.copy(base);party.position.x+=px+along;party.position.z+=stroll;
-   party.rotation.y=facing
+   party.rotation.y=facing;
+   if(!composition)parents.update(party.position,facing,dt,[base.x+2.78,base.x+(station?4.86:5.25),base.z-(station?8.68:7.08),base.z+(station?6.64:7.08)])
   }else{
    if(party.parent!==bus)bus.add(party);
    party.position.set(0,0,0);party.rotation.y=0
   }
-  const ids=composition?composition.ids:roles,n=ids.length;
+  const ids=composition?composition.ids:roles,n=ids.length,following=ground&&!composition;
   actors.forEach((a,i)=>{
    const o=a.root,j=ids.indexOf(roles[i]),slot=j-(n-1)/2,kid=i===1;
    o.visible=j>=0;shadows[i].visible=ground&&o.visible;
    if(ground){
-    o.position.set(slot*(composition?.59:.655),.01,kid&&n>1?.08:0);
-    shadows[i].position.copy(o.position);o.rotation.set(0,pace?0:-slot*.14,0)
+    if(following&&!kid)parents.place(o,i,party.position,facing);
+    else{
+     o.position.set(slot*.59,0,composition&&kid&&n>1?.08:0);
+     o.rotation.set(0,composition?-slot*.14:0,0)
+    }
+    o.position.y=.01;shadows[i].position.copy(o.position)
    }else{
     const seat=coach.seats[i];
     o.position.set(...seat);o.rotation.set(0,PI+.115*(1-i),0)
    }
-   a.pose({time:clock+i*.66,sit:ground?0:1,walk:ground?pace:0,stride:i*1.18-steps*(kid?10.12:5.75),
+   a.pose({time:clock+i*.66,sit:ground?0:1,walk:following?(kid?pace:parents.pace[i]):0,
+    stride:i*1.18-(kid?steps*10.12:parents.steps[i]*(i?5.99:5.56)),
     laugh:!!composition,wave:photo?.7:0});
    const head=o.getObjectByName('head');
    head.rotation.y+=.07*sin(clock+i)-.06*(i-1);
@@ -17728,10 +17796,13 @@ function valleyLandscape(T,world,path){
   const narrow=aspect<.89,scale=Math.min(1,Math.max(.4,aspect)*1.47);
   camera.fov=lim(2*Math.atan(Math.tan(23*PI/180)/scale)*180/PI,42,79);
   if(ground&&view==='group'){
-   const len=(narrow?4.85:4.24)*distance*(n===1?.77:n===2?.91:1);
-   const a=rotation+(station?-.08:.153),p=party.position;
+   const len=(narrow?4.85:4.24)*distance*(n===1?.77:n===2?.91:following?1.08:1);
+   const a=rotation+(station?-.08:.153),p=tmp.copy(party.position);
+   if(following){
+    p.x+=(parents.x-p.x)*.42;p.z+=(parents.z-p.z)*.42
+   }
    let h=station===3?2.35:station===1?2.07:1.59;
-   eye.set(p.x-len*cos(a),p.y+h+tilt,p.z+len*sin(a));
+   eye.set(p.x-len*cos(a),p.y+h+tilt+(following?.25:0),p.z+len*sin(a));
    gaze.set(p.x,p.y+(n===1&&ids[0]==='girl'?.72:1.08),p.z)
   }else if(ground){
    const p=party.position,x=station?5.18:4.95,y=[1.74,2.87,2.15,3.87,1.93][station];
@@ -17949,7 +18020,7 @@ function openTravelAlbum(){
   host.innerHTML='<div class="folio"><div class="leaves"><div class="verse">'+
     '<div class="number">家 庭 相 册　 /　'+String(page+1).padStart(2,'0')+'</div>'+
     '<h2>'+(valley?'九寨沟<em>川<br>西</em>':first?'山塘街<em>姑<br>苏</em>':'时光剪影')+'</h2>'+
-    '<p>'+(valley?'从山脚坐车出发，<br>在海子旁牵着手走走，<br>最后去长海看雪山。':first?'灯笼亮了，河里也亮了。<br>我们仨坐上乌篷船，<br>把月亮轻轻摇碎。':'一家人的相册里，<br>又多了一段好时光。')+'</p>'+
+    '<p>'+(valley?'从山脚坐车出发，<br>跟着女儿逛逛栈道，<br>最后去长海看雪山。':first?'灯笼亮了，河里也亮了。<br>我们仨坐上乌篷船，<br>把月亮轻轻摇碎。':'一家人的相册里，<br>又多了一段好时光。')+'</p>'+
     (valley?'<svg class="inkBridge" viewBox="0 0 240 76" aria-hidden="true"><path d="M7 53h226M18 53l58-38 25 16L138 4l69 49M52 31l24-3 12 6 12-3m10-7 16 1 10-7 13 10 13-6M23 60h116m8 0h56M62 68h55m21 0h38"/><circle fill="#b5422e" stroke="none" cx="186" cy="14" r="8"/></svg>':'<svg class="inkBridge" viewBox="0 0 240 76" aria-hidden="true"><path d="M3 54h68a49 43 0 0 1 98 0h68M18 49Q120 -36 222 49M36 35v-9m17-2v-9m18 1V8m21 2V3m28 4V1m28 9V3m21 13V8m18 16v-9m17 20v-9M67 60h42m10 0h50m-84 7h65m-40 6h23"/><g fill="#b5422e" stroke="none"><ellipse cx="49" cy="36" rx="5" ry="6"/><ellipse cx="191" cy="36" rx="5" ry="6"/></g></svg>')+
     tag('enter',first?'走进照片'+albumGlyph('arrow'):'查看照片')+'</div>'+
     '<div class="printPage">'+tag('image','<img draggable="false" alt="'+(valley?'九寨沟的雪山与冰湖':first?'苏州山塘街的灯火与游船':'相册照片')+'">')+'</div></div>'+
@@ -18084,7 +18155,7 @@ function openTravelAlbum(){
    btn.onclick=e=>{if(!e.detail&&a.trip){a.trip.rudder(d);a.trip.rudder(0);sync()}}
   }
   commonUI();el('pause').focus({preventScroll:true});
-  notice('左下角摇杆控制脚步，也可以点「一起逛街」。',3200)
+  notice('摇杆控制女儿，爸爸妈妈牵手跟在后面。',3200)
  }
  function valleyUI(){
   host.className='onRiver inValley';
@@ -18101,7 +18172,7 @@ function openTravelAlbum(){
   for(let i=0;i<5;i++)set('visit'+i,()=>{a.trip.select('visit'+i);sync()});
   set('look',()=>{a.trip.select('look');sync()});
   commonUI();el('travelBus').focus({preventScroll:true});
-  notice('女儿　爸爸妈妈，我们坐大巴去看雪山吧！')
+  notice('女儿　我来带路，爸爸妈妈跟我走！')
  }
  let highest=0;
  function syncValley(state){
@@ -18125,7 +18196,7 @@ function openTravelAlbum(){
  }
  function commonUI(){
   const stick=document.createElement('div');stick.className='tripStick';stick.setAttribute('role','group');
-  stick.setAttribute('aria-label','行走摇杆');stick.innerHTML='<svg viewBox="0 0 100 100"><path d="M44 14l6-6 6 6M44 86l6 6 6-6M14 44l-6 6 6 6M86 44l6 6-6 6"/></svg><i></i>';host.append(stick);
+  stick.setAttribute('aria-label','女儿的行走摇杆');stick.innerHTML='<svg viewBox="0 0 100 100"><path d="M44 14l6-6 6 6M44 86l6 6 6-6M14 44l-6 6 6 6M86 44l6 6-6 6"/></svg><i></i>';host.append(stick);
   let pointer=null;
   function steer(e){
    if(e.pointerId!==pointer||!a.trip||stick.hidden)return;
