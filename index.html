@@ -601,13 +601,17 @@ body.travelling:after{display:none}
  border:1px solid #d99b6e;padding-inline:11px}
 @media(max-width:600px){
  #travel [data-travel=crowd]{left:13px;top:calc(max(19px,env(safe-area-inset-top)) + 58px);padding:6px 9px;font-size:12px}
- #travel.onRiver:not(.inValley) .littleTrip{top:calc(max(19px,env(safe-area-inset-top)) + 58px)}
+ #travel.onRiver:not(.inValley) .littleTrip{top:calc(max(19px,env(safe-area-inset-top)) + 58px);flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 130px)}
+ #travel.onRiver:not(.inValley) .littleTrip button{padding-inline:8px;gap:4px}
+ #travel.onRiver:not(.inValley) .upperTools button{padding-inline:8px}
  #travel .stallTalk{width:min(95vw,410px);padding:13px 15px}
  #travel .stallTalk article{font-size:14px;gap:7px}
  #travel .stallTalk button{padding:8px 11px;font-size:13px}
  #travel .stallTalk div{margin-top:9px}
 }
 @media(max-width:360px){
+ #travel.onRiver:not(.inValley) .upperTools button{padding-inline:6px;gap:3px}
+ #travel.onRiver:not(.inValley) .upperTools [data-travel=home] svg{display:none}
  #travel.onRiver:not(.inValley) .littleTrip button{padding-inline:6px;gap:4px}
  #travel .stallTalk article svg{display:none}
 }
@@ -1784,7 +1788,7 @@ window.HomeJournal=(()=>{
    message.textContent=started?'首次绘制用时较长，可以先看效果图。':'下载较慢，可以继续等待或重试。';
    retry.hidden=false;
  },12000);
- app=document.createElement('script');app.src='home-snowbook.js?home=nightmarket1'+(attempt?'&retry='+Date.now():'');
+ app=document.createElement('script');app.src='home-snowbook.js?home=bothbanks1'+(attempt?'&retry='+Date.now():'');
  app.onerror=function(){boot.fail('小屋文件下载中断，请检查网络后重试。')};
  app.onload=function(){if(!started)boot.fail('浏览器不支持当前 3D 脚本，请换用系统浏览器。')};
  document.body.appendChild(app);

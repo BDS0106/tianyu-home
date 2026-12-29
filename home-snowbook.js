@@ -14358,7 +14358,7 @@ function shantangHouses(T,world){
  const east=[-34,-29.3,-23.5,-18,-14,-9.2,-4.1,1.7,6,11.7,15.8,20.6,24.7,29.4,34];
  const shops=[
   ['松风阁','评弹书场','云水客栈','山塘茶馆','扇庄','桃花坞','苏绣','茉莉茶铺','桂花糕','灯笼铺','听雨轩','糖粥','吴门客栈','月白'],
-  ['照水楼','碧螺春','吴门人家','','枕河居','山塘书院','水巷茶楼','醉月楼','胥江春','藕香阁','姑苏小院','清和堂','听橹','江南春']
+  ['照水楼','碧螺春','吴门人家','山塘书院','枕河居','山塘糖坊','水巷茶楼','醉月楼','胥江春','藕香阁','姑苏小院','清和堂','听橹','江南春']
  ];
  const canvas=(w,h,fn)=>{
   const el=document.createElement('canvas');el.width=w;el.height=h;
@@ -14579,7 +14579,7 @@ function shantangHouses(T,world){
    const idx=14*bank+i,seed=13*idx+Math.floor(idx/3);
    const w=lot[i+1]-lot[i],plinth=3.11+seed%3*.122;
    mid=(lot[i+1]+lot[i])/2;
-   origin=(bank===0?-2.5:12.55)-side*(seed%4)*.067;
+   origin=(bank===0?-2.5:15.55)-side*(seed%4)*.067;
    const height=plinth+1.92+(seed%5)*.26,rise=.927+(seed%3)*.137;
    const white=['#f5e0bd','#e4d4c6','#ead7ba','#efdecc'][seed%4];
    box(0,height*.5-.083,-2.53,w-.012,height+.16,3.46,white);
@@ -14617,7 +14617,8 @@ function shantangHouses(T,world){
     box(s*bay,1.34,0,.116,2.651,.153,wood);
     box(s*bay,2.271,.024,.157,.084,.206,bronze)
    }
-   if(seed%4!==1||name==='桂花糕'||name==='苏绣'||name==='扇庄')stall(w,idx,name);
+   // Leave the sugar shop recessed behind the street cart and its vendor.
+   if(name!=='山塘糖坊'&&(seed%4!==1||name==='桂花糕'||name==='苏绣'||name==='扇庄'))stall(w,idx,name);
    else{
     box(0,.105,-.054,bay*2,.169,.688,'#c9a182');
     box(0,1.085,-.607,bay*2,.19,.215,timber);
@@ -14690,6 +14691,12 @@ function shantangHouses(T,world){
  finish(names,glowing(signs));
  finish(roofs,glowing(tiles));
  finish(plaster,new T.MeshLambertMaterial({color:'#eedec2',side:T.DoubleSide}));
+ district.userData.setDay=day=>{
+  kinds.haze[1].opacity=1-day;
+  lit.color.setRGB(1-.83*day,1-.74*day,1-.58*day);
+  kinds.paper[1].color.setRGB(1-.78*day,1-.68*day,1-.47*day);
+  kinds.lantern[1].color.setScalar(1-.28*day)
+ };
  return district
 }
 
@@ -14708,11 +14715,14 @@ function shantangLane(T,world){
   draw(canvas.getContext('2d'));
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map
  }
- const paving=texture(512,4096,g=>{
+ const paving=texture(1024,4096,g=>{
   for(let side=0;side<2;side++){
-   const width=side?1.1:4.75,off=side?416:0,pixels=side?96:416;
-   g.save();g.beginPath();g.rect(off,0,pixels,4096);g.clip();
-   g.translate(off,2048);g.scale(pixels/width,4096/76);
+   const width=side?4.15:4.75,off=side?274:0,pixels=side?238:274;
+   function beginStrip(x){
+    g.save();g.beginPath();g.rect(x,0,pixels,4096);g.clip();
+    g.translate(x,2048);g.scale(pixels/width,4096/76)
+   }
+   beginStrip(off);
    const fill=(x,z,w,h,c)=>{g.fillStyle=c;g.fillRect(x,z,w,h)};
    function pool(x,z,w,h,c){
     g.save();g.translate(x,z);g.scale(w,h);
@@ -14738,7 +14748,7 @@ function shantangLane(T,world){
    };
    const curb=side?0:width-.276;
    for(let z=-38;z<38;z+=1.16)row(curb,z,.276,1.16,true);
-   const start=side?.276:0,span=width-.276,cols=side?1:4,w=span/cols;
+   const start=side?.276:0,span=width-.276,cols=4,w=span/cols;
    for(let i=-80;i<80;i++){
     const z=i*.477;
     for(let j=i%2?-1:0;j<cols;j++){
@@ -14746,12 +14756,25 @@ function shantangLane(T,world){
      row(start+Math.max(0,x),z,end-Math.max(0,x),.477,false)
     }
    }
+   // Duplicate the actual stone courses before baking daylight and lamplight.
+   g.restore();
+   g.drawImage(g.canvas,off,0,pixels,4096,512+off,0,pixels,4096);
+   beginStrip(off+512);
+   fill(0,-38,width,76,'rgba(223,220,205,.28)');
+   const shade=g.createLinearGradient(side?width:0,0,side?0:width,0);
+   shade.addColorStop(0,'rgba(14,23,44,.57)');
+   shade.addColorStop(.34,'rgba(32,42,66,.1)');
+   shade.addColorStop(.75,'rgba(32,42,66,0)');
+   shade.addColorStop(1,'rgba(27,33,48,.19)');
+   fill(0,-38,width,76,shade);
+   for(const z of lamps[side].concat(pots[side]))pool(side?.2:width-.2,z,.58,.64,'rgba(23,29,38,.6)');
+   g.restore();
+   beginStrip(off);
    // Indigo gaps between the warm light pools on the blue stone.
    fill(0,-38,width,76,'rgba(7,19,52,.72)');
    g.globalCompositeOperation='screen';
    const lots=doors[side];
    for(let i=0;i<lots.length-1;i++){
-    if(side===1&&i===3)continue;
     const a=lots[i],b=lots[i+1],z=(a+b)/2,x=side?width:0;
     pool(x,z,3.67,(b-a)*.74,'rgba(255,127,42,.48)');
     pool(x,z,2.57,(b-a)*.31,'rgba(255,183,78,.52)');
@@ -14771,14 +14794,18 @@ function shantangLane(T,world){
  });
  const p=[],uv=[],index=[];
  for(let side=0;side<2;side++){
-  const a=side?11.6:-2.65,b=side?12.7:2.1,u=side?418/512:0,v=side?1:414/512,k=side*4;
+  const a=side?11.6:-2.65,b=side?15.75:2.1,u=side?276/1024:2/1024,v=side?510/1024:272/1024,k=side*4;
   p.push(a,0,-38,a,0,38,b,0,38,b,0,-38);
   uv.push(u,1,u,0,v,0,v,1);index.push(k,k+1,k+2,k,k+2,k+3)
  }
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(index);
- lane.add(new T.Mesh(geo,new T.MeshBasicMaterial({map:paving})));
+ const stonePath=new T.Mesh(geo,new T.MeshBasicMaterial({map:paving}));
+ const dayGeo=geo.clone();
+ dayGeo.setAttribute('uv',new T.Float32BufferAttribute(uv.map((v,i)=>i%2?v:v+.5),2));
+ const fade=new T.Mesh(dayGeo,new T.MeshBasicMaterial({map:paving,transparent:true,opacity:0,depthWrite:false}));
+ fade.visible=false;fade.renderOrder=-10;lane.add(stonePath,fade);
 
  const aura=texture(64,64,g=>{
   const f=g.createRadialGradient(32,32,0,32,32,32);
@@ -14856,7 +14883,7 @@ function shantangLane(T,world){
   for(const z of pots[side])planter(side?11.863:1.897,z)
  }
  // Silhouettes above the rooftops, kept entirely outside the walkable lane.
- for(const [x,z] of [[-5.9,-24],[-5.6,-6],[-6.1,17],[15.85,-27],[15.7,-11],[15.6,4],[15.71,22]]){
+ for(const [x,z] of [[-5.9,-24],[-5.6,-6],[-6.1,17],[18.85,-27],[18.7,-11],[18.6,4],[18.71,22]]){
   const h=7.22+rnd()*1.48;
   put('branch',x,h/2,z,.253,h,.253,'#513839');
   for(let j=0;j<22;j++){
@@ -14871,6 +14898,14 @@ function shantangLane(T,world){
   items.forEach(([matrix,c],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,tint.set(c))});
   mesh.name='山塘石径 '+key;lane.add(mesh)
  }
+ lane.userData.setDay=day=>{
+  // The second pass is needed only while changing the time of day.
+  stonePath.geometry=day>=1?dayGeo:geo;
+  fade.geometry=day>=1?geo:dayGeo; // Keep both geometries in the disposal traversal.
+  fade.visible=day>0&&day<1;fade.material.opacity=day;
+  pieces.aura[1].opacity=1-day;
+  lit.color.setRGB(1-.36*day,1-.19*day,1)
+ };
  return lane
 }
 
@@ -14901,7 +14936,6 @@ function shantangRiver(T,world){
    g.setTransform(2048/72,0,0,-32,1024,512-side*256);
    rect(-36,0,72,8,'#395784');
    for(let i=0;i<lots.length-1;i++){
-    if(side===1&&i===3)continue;
     const a=lots[i],w=lots[i+1]-a,k=i+side*14,code=13*k+Math.floor(k/3),
      h=3.11+code%3*.122,top=h+1.92+code%5*.26;
     rect(a,0,w,top,'#563342');
@@ -14964,7 +14998,8 @@ function shantangRiver(T,world){
  const uniforms=T.UniformsUtils.clone(T.UniformsLib.fog);
  uniforms.facades={value:banks()};uniforms.ripples={value:waves()};
  uniforms.clockSec={value:0};uniforms.skiff={value:new T.Vector2(6.8,100)};
- const water=new T.Mesh(new T.PlaneGeometry(9.5,80).rotateX(-PI/2).translate(6.85,-.75,0),
+ uniforms.daylight={value:0};
+ const water=new T.Mesh(new T.PlaneGeometry(9.5,136).rotateX(-PI/2).translate(6.85,-.75,0),
   new T.ShaderMaterial({uniforms,fog:true,
    vertexShader:`
     #include <fog_pars_vertex>
@@ -14983,7 +15018,7 @@ function shantangRiver(T,world){
     varying vec2 canal;
     varying vec3 eye;
     uniform sampler2D facades,ripples;
-    uniform float clockSec;
+    uniform float clockSec,daylight;
     uniform vec2 skiff;
     float hull(vec2 d,vec2 scale){
      d/=scale;
@@ -15001,12 +15036,19 @@ function shantangRiver(T,world){
      ray.xy+=n*vec2(.086,.074);
      ray.z=max(.001,ray.z+dot(n,vec2(.22,.18)));
      float bank=step(0.,ray.x);
-     float sideDistance=abs(mix(-2.48,12.57,bank)-p.x)/max(.0001,abs(ray.x));
+     float sideDistance=abs(mix(-2.48,15.57,bank)-p.x)/max(.0001,abs(ray.x));
      float z=p.y+sideDistance*ray.y;
      float h=ray.z*sideDistance-.75;
      vec2 uv=vec2(z/72.+.5,.5*bank+clamp(h/16.,.005,.495));
      vec3 facade=texture2D(facades,uv,-.87).rgb;
      vec3 sky=mix(vec3(.095,.167,.34),vec3(.027,.048,.137),min(ray.z*1.6,1.));
+     // Use the same window atlas as a daylight mask. Pale plaster and
+     // cool dark openings replace the orange shop lights in the ripples.
+     vec3 dayWall=mix(vec3(.21,.265,.31),vec3(.78,.82,.81),
+      smoothstep(.22,.43,facade.g)*(1.-smoothstep(.475,.67,facade.g)));
+     dayWall=mix(dayWall,vec3(.81,.19,.12),smoothstep(.66,.82,facade.r-facade.g));
+     sky=mix(sky,mix(vec3(.81,.91,1.),vec3(.44,.73,.95),min(ray.z*1.3,1.)),daylight);
+     facade=mix(facade,dayWall,daylight);
      float outside=max(smoothstep(6.4,7.9,h),smoothstep(33.,36.,abs(z)));
      vec3 reflection=mix(facade,sky,outside);
      float edge=min(p.x-2.1,11.6-p.x);
@@ -15014,29 +15056,37 @@ function shantangRiver(T,world){
      reflection*=.43+.57*smoothstep(.59,.93,wall*ray.z);
      // Mirror the nearest arch in the direction of the reflected ray.
      float spanZ=ray.y>0.?(p.y<-16.?-16.:25.):(p.y>25.?25.:-16.);
-     float d=(spanZ-p.y)*sign(ray.y)-1.39;
+     if(ray.y<0.&&p.y<-16.)spanZ=-34.;
+     if(ray.y>0.&&p.y>25.)spanZ=39.;
+     bool high=abs(spanZ)>30.;
+     float d=(spanZ-p.y)*sign(ray.y)-(high?1.09:1.39);
      float dist=d/max(.001,abs(ray.y));
      float x=abs(p.x+dist*ray.x-6.85);
      float y=dist*ray.z;
-     float crown=.75+1.4*cos(.330694*min(x,4.75));
-     float vault=2.62*sqrt(max(0.,1.-x*x/17.4724))-.85;
+     float crown=.75+(high?2.65:1.4)*cos(.330694*min(x,4.75));
+     float vault=high?3.19*sqrt(max(0.,1.-x*x/13.9129))-.40:2.62*sqrt(max(0.,1.-x*x/17.4724))-.85;
      if(d>0.&&dist<wall&&y<crown+.72&&y>vault){
       reflection=mix(vec3(.26,.22,.22),vec3(.62,.50,.37),smoothstep(crown-.41,crown,y));
-      reflection+=vec3(.84,.53,.18)*(1.-smoothstep(.0,.16,abs(y-vault-.044)));
+      reflection+=mix(vec3(.84,.53,.18),vec3(.26,.28,.25),daylight)*(1.-smoothstep(.0,.16,abs(y-vault-.044)));
      }
      float under=min(abs(p.y+16.),abs(p.y-25.));
+     under=min(under,min(abs(p.y+34.),abs(p.y-39.)));
      float shine=clamp(.61+.37*grazing+.56*n.x+.28*c.y,.13,1.45);
      vec3 color=vec3(.003,.008,.025)+reflection*reflection*shine*vec3(1.,.72,.66);
      // Rippling trail below the moon, seen in the direction of the arch.
      float moonPath=1.-smoothstep(.012,.14,abs(ray.x-.22+n.x*.082));
      color+=vec3(.45,.46,.52)*moonPath*smoothstep(.63,.94,-ray.y)*
       (1.-smoothstep(.035,.23,abs(ray.z-.14)))*smoothstep(.05,.36,b.x+a.y*.62);
+     vec3 jade=mix(vec3(.019,.156,.176),vec3(.027,.084,.108),grazing);
+     jade+=reflection*reflection*(.29+.44*grazing)*(.88+.15*n.y+.13*b.x);
+     jade+=vec3(1.,.95,.76)*smoothstep(.61,.82,b.x+c.y*.84+.24*a.y);
+     color=mix(color,jade,daylight);
      color*=.56+.44*smoothstep(0.,.85,edge);
      color*=.28+.72*smoothstep(.85,2.14,under);
-     color+=vec3(.098,.044,.007)*(1.-smoothstep(0.,.51,abs(under-1.46)))*shine;
+     color+=vec3(.098,.044,.007)*(1.-smoothstep(0.,.51,abs(under-1.46)))*shine*(1.-daylight);
      color+=vec3(.018,.037,.065)*smoothstep(.39,.75,b.x+c.y*.62+a.y*.57);
-     vec2 boatDelta=p-vec2(10.25,-7.);
-     color+=vec3(.34,.115,.017)*hull(boatDelta+vec2(.92,0.),vec2(.94,1.94))*shine;
+     vec2 boatDelta=p-vec2(10.25,-10.55);
+     color+=vec3(.34,.115,.017)*hull(boatDelta+vec2(.92,0.),vec2(.94,1.94))*shine*(1.-daylight);
      color*=1.-.84*max(hull(boatDelta+n*.069,vec2(1.,3.06)),hull(p-skiff+n*.073,vec2(1.13,3.1)));
      gl_FragColor=vec4(color,1.);
      #include <tonemapping_fragment>
@@ -15155,29 +15205,96 @@ function shantangRiver(T,world){
  }
  bridge(-16);bridge(25);
 
- // Close both vistas with a distant bend, tiled eaves and small
- // pools of light, in the same two static batches as the shore and bridge.
- for(const faceDir of [1,-1])for(let i=0;i<7;i++){
-  const x=6.85+(i-3)*3.9,z=-41.2*faceDir-.45*cos(i*2.2),h=3.45+.54*sin(i*3.5)+.58*cos(i*1.72*faceDir+i);
-  box(stone,x,-.35,z,3.92,1,2.1,'#353347');
-  box(stone,x,h/2,z,3.85,h,2,'#675056');
-  for(const y of [1.52,h]){
-   for(let k=-3;k<=3;k++){
-    box(light,x+k*.45,y-.65,z+faceDir*1.01,.31,.68,.042,(i+k)%3?'#ffc15d':'#7c5049');
-    box(stone,x+k*.45,y-.65,z+faceDir*1.04,.037,.68,.022,'#35252a')
+ // The canal continues through a high moon gate at either end. These
+ // distant spans use their own steeper profile, leaving both walking
+ // bridges and the playable deck coordinates untouched.
+ function moonBridge(z){
+  const c=6.85,front=z<0?1:-1;
+  const rise=x=>2.65*cos((x-c)*PI/9.5);
+  const arch=(a,r=0)=>[c+(3.73+r)*sin(a),-1.15+(3.19+r)*cos(a)];
+  const section=a=>{
+   const [x,y]=arch(a);
+   return [[x,y],[x,rise(x)]]
+  };
+  for(let i=0;i<29;i++){
+   const a=PI*(i/29-.5),b=a+PI/29,[l,u]=section(a),[r,v]=section(b);
+   const wedge=t=>[[...l,t],[...r,t],[...v,t],[...u,t]];
+   solid(stone,wedge(z-1),wedge(z+1),i%2?'#877a70':'#91857a');
+   const stoneRing=t=>[[...arch(a+.002),t],[...arch(b-.002),t],
+    [...arch(b-.002,.308),t],[...arch(a+.002,.308),t]];
+   solid(stone,stoneRing(z+front*.99),stoneRing(z+front*1.085),
+     i===14?'#edd3a8':i%2?'#c4b6a1':'#b8a892');
+   const lip=z+front*1.09;
+   face(light,[...arch(a,.012),lip],[...arch(b,.012),lip],
+    [...arch(b,.059),lip],[...arch(a,.059),lip],'#ffcf83')
+  }
+  for(const s of [-1,1]){
+   const [l,r]=s===-1?[2.1,c-3.73]:[c+3.73,11.6];
+   const edge=t=>[[l,-1,t],[r,-1,t],[r,rise(r),t],[l,rise(l),t]];
+   solid(stone,edge(z-1),edge(z+1),'#887d73');
+   box(stone,c+s*4.39,-.08,z,.77,1.395,2.28,'#ada292')
+  }
+  for(let j=0;j<=10;j++){
+   const x=2.1+.95*j,y=rise(x),t=z+front*.979;
+   if(j<10){
+    const b=x+.95,h=rise(b);
+    slab(stone,x,b,y-.03,h-.03,.14,z,2.29,'#d4c4a9');
+    slab(stone,x,b,y+.68,h+.68,.112,t,.164,'#e6d6b9');
+    slab(stone,x,b,y+.135,h+.135,.125,t,.121,'#a39888');
+    for(const u of [.27,.5,.73])box(stone,x+u*.95,y+(h-y)*u+.474,t,.068,.5,.082,'#d1bfa5')
    }
-   for(const s of [-1,1]){
-    slab(stone,x,x+2*s,y,y+.13,.12,z,2.77,'#282940');
-    slab(light,x,x+2*s,y-.037,y+.093,.032,z+faceDir*1.38,.02,'#ffbf56');
-    plinth(light,x+1.64*s,y-.64,z+faceDir*1.28,.42,.24,.29,'#f94a21')
+   box(stone,x,y+.48,t,.178,.92,.171,'#d1bda5');
+   plinth(stone,x,y+.90,t,.13,.22,.083,'#ecddc6');
+   if(j===2||j===8){
+    plinth(stone,x,y+1.01,t,.085,.31,.254,'#693c29');
+    box(light,x,y+1.288,t,.23,.39,.23,'#ffb457');
+    plinth(stone,x,y+1.49,t,.13,.43,.089,'#42393d');
+    plinth(stone,x,y+1.62,t,.123,.09,.017,'#cb8531')
    }
   }
-  plinth(stone,x,h+.12,z,.94,3.95,1.4,'#292942')
+ }
+ moonBridge(-34);moonBridge(39);
+
+ // Overlapping, irregular riverbanks give the arches depth. The narrow
+ // water strip runs beyond the low wooded skyline, out of sight.
+ function willow(x,z,size){
+  const h=size*2.38;
+  plinth(stone,x,-.04,z,h,.28*size,.158*size,'#554337');
+  for(let j=0;j<8;j++){
+   const a=j*2.4,r=size*sqrt(j/7),u=x+r*cos(a),v=z+r*sin(a);
+   const y=h+size*(1.2+random()-.89*r/size),w=size*(.94+.61*random());
+   const leaf=['#315243','#34624a','#477754','#587c4e'][j%4];
+   plinth(stone,u,y-size*.76,v,.76*size,w*.46,w,leaf);
+   plinth(stone,u,y,v,.72*size,w,w*.28,leaf);
+   for(let k=0;k<3;k++){
+    const px=u+.43*w*cos(a+k*.43),pz=v+.43*w*sin(a+k*.43);
+    const low=y-size*(1.14+random()*1.34);
+    face(stone,[px-.08,y,pz],[px+.08,y,pz],[px+.12,low,pz+.06],[px+.09,low,pz+.06],leaf)
+   }
+  }
+ }
+ for(const d of [-1,1]){
+  for(const side of [-1,1]){
+   box(stone,6.85+side*10,-.68,d*53,10.6,1.34,30,'#516451');
+   for(let k=0;k<7;k++){
+    const z=d*(35.45+k*3.57+random()),x=6.85+side*(5.38+random()*2.41);
+    willow(x,z,1.03+random()*.83)
+   }
+  }
+  for(let j=0;j<3;j++){
+   const h=x=>2.3+3.2*j+1.44*sin(x*.22+j*2.7)+.95*cos(x*.38+j*1.97)+.39*random();
+   let last=h(-58);
+   for(let x=-58;x<70;x+=2){
+    const y=h(x+2),z=d*(56+j*6);
+    face(stone,[x,-1,z],[x+2,-1,z],[x+2,y,z],[x,last,z],['#385948','#476766','#637e88'][j]);
+    last=y
+   }
+  }
  }
 
  // A moored, lantern-lit pleasure boat. The curved chines taper and sweep up
  // towards both ends. Its hull, canopy and lights move together as one group.
- boat.position.set(10.25,-.75,-7);
+ boat.position.set(10.25,-.75,-10.55);
  const teak='#723c28',dark='#462729',red='#ab4930',brass='#ce8b45';
  const rim=(s,k,h,w)=>[s*w*(1-.74*k*k),h+.266*k*k*k*k,k*2.87];
  for(let i=0;i<20;i++){
@@ -15233,8 +15350,8 @@ function shantangRiver(T,world){
  }
  finish(river,stone,false);finish(river,light,true);
  finish(boat,wood,false);finish(boat,glow,true);
- return function update(seconds,mainBoatX,mainBoatZ){
-  uniforms.clockSec.value=seconds;
+ return function update(seconds,mainBoatX,mainBoatZ,day=0){
+  uniforms.clockSec.value=seconds;uniforms.daylight.value=day;
   if(Number.isFinite(mainBoatX)&&Number.isFinite(mainBoatZ))uniforms.skiff.value.set(mainBoatX,mainBoatZ);
   boat.position.y=-.75+.012*sin(seconds*1.29);
   boat.rotation.z=.008*sin(seconds*.94)
@@ -15802,6 +15919,178 @@ function shantangStalls(T,world){
  return stalls
 }
 
+;// A pushcart on the eastern bank. In cart space +Z faces the water.
+function shantangHawthorn(T,world){
+ const {sin,cos,PI}=Math;
+ const cart=new T.Group(),stick=new T.Group();
+ cart.name='山塘 · 冰糖葫芦摊';cart.position.set(14.48,0,-6);cart.rotation.y=-PI/2;
+ stick.name='山楂糖葫芦';stick.visible=false;world.add(cart,stick);
+ const boxGeo=new T.BoxGeometry(),rodGeo=new T.CylinderGeometry(1,1,1,9);
+ const tiny=new T.SphereGeometry(1,5,3),small=new T.SphereGeometry(1,8,5);
+ const fruit=new T.SphereGeometry(1,14,9),wheel=new T.TorusGeometry(.217,.022,6,24);
+ const V=T.Vector3,p=new V(),n=new V(),scale=new V(),up=new V(0,1,0);
+ const m=new T.Matrix4(),normal=new T.Matrix3(),q=new T.Quaternion(),col=new T.Color();
+ const batch=()=>({v:[],n:[],c:[],ix:[]}),wood=batch(),sweets=batch(),held=batch();
+ function put(out,geo,color,x,y,z,w,h,d,rot){
+  const a=geo.attributes,k=out.v.length/3;
+  m.compose(p.set(x,y,z),rot||q.identity(),scale.set(w,h,d));
+  normal.getNormalMatrix(m);
+  const shade=typeof color==='function';
+  if(!shade)col.set(color);
+  for(let i=0;i<a.position.count;i++){
+   p.fromBufferAttribute(a.position,i).applyMatrix4(m);
+   n.fromBufferAttribute(a.normal,i).applyNormalMatrix(normal);
+   if(shade)col.set(color(n));
+   out.v.push(p.x,p.y,p.z);out.n.push(n.x,n.y,n.z);out.c.push(col.r,col.g,col.b)
+  }
+  for(const i of geo.index.array)out.ix.push(i+k)
+ }
+ function finish(parent,out,material,name){
+  const g=new T.BufferGeometry();
+  for(const [key,values] of [['position',out.v],['normal',out.n],['color',out.c]]){
+   g.setAttribute(key,new T.Float32BufferAttribute(values,3))
+  }
+  g.setIndex(out.ix);
+  const mesh=new T.Mesh(g,material);mesh.name=name;parent.add(mesh)
+ }
+ const block=(c,x,y,z,w,h,d)=>put(wood,boxGeo,c,x,y,z,w,h,d);
+ const pin=(c,x,y,z,r,h)=>put(wood,rodGeo,c,x,y,z,r,h,r);
+ function rod(out,c,r,a,b){
+  n.subVectors(b,a);const h=n.length();
+  q.setFromUnitVectors(up,n.normalize());
+  put(out,rodGeo,c,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,r,h,r,q)
+ }
+ const brass='#dfa24b',oak='#9d5330',dark='#4a211d',wine='#8e201e',red='#d93021',gold='#ffce6c';
+ const berry=['#a60719','#e90f22','#fc3923'],tangerine=['#d44d0b','#ffa21d','#ffcd57'];
+ const grape=['#557523','#96bc39','#cee677'],honey='#ffb44a';
+ // The display and the take-away skewer use the same glazed fruit.
+ // Bamboo passes through the centre, with a thin arc of spun sugar on the gift.
+ function skewer(out,base,axis,r,count,mixed=false){
+  const hand=out===held,step=1.88*r,first=hand?.097:.112;
+  const at=t=>base.clone().addScaledVector(axis,t);
+  rod(out,'#ecb866',hand?.005:.004,at(hand?-.046:0),at(first+step*(count-1)+r*.89));
+  for(let i=0;i<count;i++){
+   const b=at(first+step*i),R=r*(1+.027*sin(i*3.3));
+   const colors=mixed?[grape,tangerine,berry][i%3]:berry;
+   put(out,hand?fruit:small,v=>{
+    const t=v.y*.7-v.x*.37+v.z*.38;return t<-.32?colors[0]:t<.47?colors[1]:colors[2]
+   },b.x,b.y,b.z,R,R*.98,R);
+   put(out,tiny,'#fff5c3',b.x-.36*R,b.y+.48*R,b.z+.773*R,R*.20,R*.14,R*.15);
+   if(hand){
+    put(out,tiny,'#ffe296',b.x+.42*R,b.y+.26*R,b.z-.81*R,R*.13,R*.22,R*.14);
+    put(out,tiny,'#fff6dc',b.x-.65*R,b.y+.18*R,b.z+.73*R,R*.085,R*.085,R*.085);
+    let prev;
+    for(let j=0;j<=10;j++){
+     const a=.69*i+.24*j,t=(j-5)/5,off=R*Math.sqrt(1-.8*t*t);
+     const v=new V(b.x+sin(a)*off,b.y+t*R*.89,b.z+cos(a)*off);
+     if(prev)rod(out,honey,.00074,prev,v);prev=v
+    }
+   }
+  }
+ }
+ skewer(held,new V(),up,.025,6);
+ // Two brass-rimmed wheels, inset lacquer and a skewer emblem.
+ block(dark,0,.486,0,2.13,.65,.51);
+ block(wine,0,.528,.259,2.036,.503,.025);
+ block('#b83823',0,.524,.28,1.06,.416,.037);
+ for(const s of [-1,1]){
+  const x=.804*s;
+  block(brass,.505*s,.524,.302,.017,.392,.01);
+  block(brass,0,.523+s*.187,.302,1.021,.016,.01);
+  block(oak,.994*s,.477,.287,.096,.592,.071);
+  put(wood,wheel,dark,x,.24,.309,1,1,1);
+  for(let i=0;i<8;i++){
+   const a=PI*i/4;
+   rod(wood,oak,.014,new V(x,.24,.309),new V(x+.214*cos(a),.24+.214*sin(a),.309))
+  }
+  rod(wood,brass,.061,new V(x,.24,.28),new V(x,.24,.353));
+  put(wood,small,dark,x,.24,.356,.038,.038,.017);
+  for(const u of [-1,1])put(wood,small,brass,s*.453,.524+u*.135,.308,.017,.017,.008);
+  pin(dark,s*1.073,1.46,-.146,.039,1.63);
+  for(const h of [.893,1.01,1.97,2.1])pin(brass,s*1.073,h,-.146,.046,.042)
+ }
+ for(let i=-1;i<=1;i++){
+  const x=.258*i;
+  rod(wood,gold,.011,new V(x-.055,.38,.312),new V(x+.047,.656,.312));
+  for(let k=0;k<3;k++)put(wood,small,'#ffd787',x+.026*(k-.5),.5+.066*k,.316,.04,.04,.013)
+ }
+ block(oak,0,.812,0,2.314,.071,.645);
+ block(brass,0,.851,0,2.32,.019,.65);
+ block(wine,0,.867,0,2.269,.017,.613);
+ // Reed sheaf, tied twice, with a fan of skewers planted in the straw.
+ const X=-.793;
+ pin(dark,X,.913,0,.176,.086);pin(brass,X,.956,0,.161,.024);
+ for(let i=0;i<18;i++){
+  const a=i*PI/9,r=.129+.008*sin(4*a);
+  rod(wood,['#bd7932','#db994a','#edbc68'][i%3],.024,
+   new V(X+.075*cos(a),.963,.075*sin(a)),new V(X+r*cos(a),1.451+.026*sin(5*a),r*sin(a)))
+ }
+ pin('#c99442',X,1.235,0,.101,.427);
+ for(const y of [1.046,1.331]){
+  const r=y>1.1?.144:.113;
+  pin(wine,X,y,0,r,.061);pin(brass,X,y,0,r+.002,.014)
+ }
+ for(let i=-3;i<=3;i++){
+  const a=.273*i;
+  skewer(sweets,new V(X+.037*i,1.402,.028*(i%2)),new V(sin(a),cos(a),.048*i).normalize(),.033,6)
+ }
+ for(const s of [-1,1]){
+  skewer(sweets,new V(X+s*.057,1.346,.12),new V(.41*s,.86,.25).normalize(),.03,5)
+ }
+ // Slanted bamboo display tray and a separate selection of mixed fruit.
+ block(oak,-.035,.902,.029,.719,.054,.487);
+ block('#fff0c6',-.035,.933,.029,.679,.014,.432);
+ block(oak,-.035,.972,-.153,.698,.099,.043);
+ for(let i=0;i<6;i++){
+  skewer(sweets,new V(-.319+i*.111,.954,.288),new V(0,.224,-.975),.033,6,i===1||i===4)
+ }
+ pin('#b64b2c',.737,1.013,0,.184,.274);
+ for(const y of [.905,1.111])pin(brass,.737,y,0,.19,.029);
+ for(let i=-2;i<=2;i++){
+  const a=i*.267;
+  skewer(sweets,new V(.737+.049*i,1.089,.04*(i%2)),new V(sin(a),cos(a),.08).normalize(),.033,5,i%2===0)
+ }
+ // A silk canopy, scalloped valance, hanging tassels and backlit sign.
+ block(dark,0,2.269,-.025,2.35,.091,.729);
+ for(let i=-6;i<=6;i++){
+  const x=i*.181,c=i%2?red:wine;
+  block(c,x,2.331,-.025,.182,.054,.738);
+  block(c,x,2.204,.324,.182,.211,.03);
+  put(wood,small,c,x,2.102,.324,.092,.076,.016);
+  put(sweets,small,gold,x,2.056,.346,.014,.014,.007)
+ }
+ for(const s of [-1,1]){
+  const x=s*.99;
+  pin(brass,x,1.991,.249,.009,.196);
+  put(sweets,small,n=>n.y<-.4?wine:n.z>.55?'#ff582c':red,x,1.902,.249,.083,.098,.083);
+  pin(brass,x,1.82,.249,.05,.021);pin(red,x,1.743,.249,.016,.155)
+ }
+ block(dark,0,2.16,.351,1.615,.461,.046);
+ const canvas=document.createElement('canvas');canvas.width=960;canvas.height=256;
+ const g=canvas.getContext('2d');
+ g.fillStyle='#85211d';g.fillRect(0,0,960,256);
+ g.strokeStyle='#efb964';g.lineWidth=7;g.strokeRect(10,10,940,236);
+ g.lineWidth=2;g.strokeRect(22,22,916,212);
+ g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffedbe';
+ g.font='bold 170px "STKaiti","KaiTi","Songti SC","SimSun",serif';
+ Array.from('冰糖葫芦').forEach((v,i)=>g.fillText(v,207+182*i,138));
+ for(const x of [78,882]){
+  g.fillStyle='#ffe398';g.fillRect(x-3,57,6,145);
+  for(let i=0;i<3;i++){
+   g.beginPath();g.arc(x,77+39*i,18,0,2*PI);g.fill()
+  }
+ }
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ const board=new T.Mesh(new T.PlaneGeometry(1.565,.414),new T.MeshBasicMaterial({map}));
+ board.name='冰糖葫芦 · 金字招牌';board.position.set(0,2.16,.376);cart.add(board);
+ const glaze=new T.MeshBasicMaterial({vertexColors:true});
+ finish(cart,wood,new T.MeshLambertMaterial({vertexColors:true}),'漆面糖车与稻草靶');
+ finish(cart,sweets,glaze,'山楂串与什锦果串');
+ finish(stick,held,glaze,'山楂与糖丝');
+ for(const geo of [boxGeo,rodGeo,tiny,small,fruit,wheel])geo.dispose();
+ return {stick}
+}
+
 ;// Small articulated residents of the riverside. A whole crowd shares one
 // instanced draw per shape, including the moving eyes, sleeves and shoes.
 function shantangPeople(T,world){
@@ -15840,15 +16129,15 @@ function shantangPeople(T,world){
   ['#68afbd','#f4d097','#455974'],['#9e795a','#fff1be','#3e3d49']
  ];
  function add(kind,index=crowd.length){
-  const cake=kind==='cake',artisan=kind==='lantern',boat=kind==='boatman',seller=artisan||cake;
+  const cake=kind==='cake',artisan=kind==='lantern',boat=kind==='boatman',fruit=kind==='hawthorn',seller=artisan||cake||fruit;
   const job=seller||boat,baby=kind==='child',n=Math.abs(index|0);
   const woman=cake||(!job&&n%2===0),style=Math.floor(n/2)%4;
   const elder=boat||(!job&&!baby&&n%12===9);
   const skin=boat?'#edb28a':['#ffddbd','#f3bd98','#ffcfb2','#ffd5ab','#ecb792'][n%5];
   const hair=elder?'#554a48':['#392533','#25253a','#5d3025','#292232','#402629','#4c2c25','#241e2e'][n%7];
-  const [top,trim,trouser]=cake?['#ffd590','#bd3931','#63313a']:artisan?['#30736c','#ffe5a2','#1e3940']:boat?['#30517b','#daece9','#26324b']:colors[(n+(kind==='queue'?3:0))%colors.length];
+  const [top,trim,trouser]=fruit?['#b83131','#ffce6d','#302940']:cake?['#ffd590','#bd3931','#63313a']:artisan?['#30736c','#ffe5a2','#1e3940']:boat?['#30517b','#daece9','#26324b']:colors[(n+(kind==='queue'?3:0))%colors.length];
   const root=joint(world),frame=joint(root),hip=joint(frame),body=joint(hip),head=joint(body,0,.704,.012);
-  root.name=({cake:'桂花糕摊主',lantern:'制灯师傅',boatman:'摇橹船夫',child:'赏灯小朋友',queue:'排队的游客'})[kind]||'夜游的行人';
+  root.name=({hawthorn:'糖葫芦摊主',cake:'桂花糕摊主',lantern:'制灯师傅',boatman:'摇橹船夫',child:'赏灯小朋友',queue:'排队的游客'})[kind]||'夜游的行人';
   const rig={root,items:[]};crowd.push(rig);
   frame.scale.setScalar(baby?.628+.017*(n%3):cake?.956:boat?.961:artisan?.994:(woman?.947:.981)+.017*(n%4));
   head.scale.setScalar(baby?1.35:1);
@@ -16055,6 +16344,9 @@ function shantangMarket(T,world,shadow){
   root.position.set(x,.009,z);root.rotation.y=yaw;
   all.push({kind,id,root,pose,x,z,yaw,extra,route})
  }
+ add('hawthorn',7,14.99,-6,-1.57);
+ add('queue',12,14.66,-4.28,-2.95,true);
+ add('child',14,14.49,-3.68,-3.1,true);
  add('cake',2,-2.276,5.97,1.44);
  add('lantern',1,-2.285,10.445,1.35);
  add('boatman',3,1.72,10.48,-1.5);
@@ -16087,7 +16379,10 @@ function shantangMarket(T,world,shadow){
  stroll(17,12.09,6.68,14.96,4.07,.86,true);
  stroll(25,-1.39,14.64,23.87,2.61,.81,true);
  stroll(16,1.43,15.95,23.97,10,.96);
- stroll(24,12.04,-21.55,-11.72,8,.73,true);
+ stroll(24,14.71,-21.55,-11.72,8,.73,true);
+ stroll(28,14.77,1.46,11.72,3,.74,true);
+ stroll(29,12.19,16.94,23.3,4,.8);
+ add('visitor',30,14.73,15.6,1.22,true);
  stroll(19,-.4,-28,-18.25,5.6,.77,true);
  stroll(23,1.42,7.86,9.33,1.81,.46,true);
  const shade=new T.InstancedMesh(new T.PlaneGeometry(.81,.53).rotateX(-PI/2),shadow,all.length);
@@ -16112,7 +16407,7 @@ function shantangMarket(T,world,shadow){
    if(!busy&&n.extra){root.visible=false;continue}
    const movement=route&&track(t,route,root);
    const p=root.position;
-   const host=kind==='lantern'||kind==='cake'||kind==='boatman';
+   const host=kind==='lantern'||kind==='cake'||kind==='hawthorn'||kind==='boatman';
    const greet=kind===asking||kind==='boatman'&&asking==='dock';
    // Leave clear sight lines when rotating the camera or taking portraits.
    pos.subVectors(p,cam.position);pos.y+=.95;
@@ -16139,7 +16434,7 @@ function shantangHelm(){
  const {PI,sin,cos,atan2,abs,min,max}=Math;
  const clamp=(x,l,h)=>min(h,max(l,x)),angle=a=>atan2(sin(a),cos(a));
  // Allow the entire hull to swing about its centre between the stone bridges.
- // The opposite bank narrows where the lantern boat is moored at (10.25,-7).
+ // The opposite bank narrows where the lantern boat is moored at (10.25,-10.55).
  const left=4.86,north=-10.37,south=19.34;
  function right(z){
   const t=clamp((z+2)/8,0,1);
@@ -16483,7 +16778,8 @@ function bridgeWish(T,world,family,actors,spots){
   h:[.064,.061504,.06016][i],target:new T.Vector3(),axis:new T.Vector3(),elbow:new T.Vector3(),q:new T.Quaternion()
  }));
  let started=null;
- function ready(){
+ function ready(z=-16){
+  base.z=z;stage.position.copy(base);
   started=null;stage.visible=true;lamp.write('心愿')
  }
  function send(line,time){lamp.write(line);started=time}
@@ -16671,10 +16967,11 @@ function makeRiverTrip(notice){
  world.background=new T.Color('#0d1736');
  world.fog=new T.FogExp2('#172444',.036);
  const sky=new T.Mesh(new T.SphereGeometry(91,36,22),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,
+  side:T.BackSide,depthWrite:false,uniforms:{daylight:{value:0}},
   vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`
    varying vec3 dir;
+   uniform float daylight;
    float hash(vec2 p){return fract(sin(dot(p,vec2(34.21,65.85)))*28734.71);}
    float noise(vec2 p){
     vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -16696,12 +16993,23 @@ function makeRiverTrip(notice){
     col+=vec3(.11,.132,.18)*exp(-12.*r)+vec3(.55,.41,.26)*exp(-51.*r);
     float shade=.81+.19*noise(d.xy*126.);
     col=mix(col,vec3(1.,.88,.61)*shade,1.-smoothstep(.027,.029,r));
-    gl_FragColor=vec4(col,1.);
+    vec3 blue=mix(vec3(.79,.91,1.),vec3(.118,.425,.875),smoothstep(.005,.65,d.y));
+    float haze=smoothstep(.42,.79,n)*smoothstep(.03,.3,d.y);
+    blue=mix(blue,vec3(.987,.979,.94),haze*.84);
+    float sunDist=length(d-normalize(vec3(-.25,.38,-1.)));
+    blue+=vec3(.49,.36,.2)*exp(-8.*sunDist);
+    blue=mix(blue,vec3(1.,.994,.908),1.-smoothstep(.031,.036,sunDist));
+    gl_FragColor=vec4(mix(col,blue,daylight),1.);
     #include <colorspace_fragment>
    }`
  }));
  sky.frustumCulled=false;world.add(sky);
- shantangHouses(T,world);shantangLane(T,world);shantangStalls(T,world);
+ const streets=[shantangHouses(T,world),shantangLane(T,world)];
+ shantangStalls(T,world);
+ const {stick}=shantangHawthorn(T,world);
+ const palm=life.actors.girl.limbs.find(l=>l.s===-1).hand;
+ const grip=new T.Quaternion(),upright=new T.Quaternion(),tip=new T.Euler();
+ palm.add(stick);stick.visible=false;stick.position.set(0,.005,.045);
  const helm=shantangHelm();
  const water=shantangRiver(T,world),craft=shantangBoat(T,world);
  const family=new T.Group();world.add(family);
@@ -16710,10 +17018,14 @@ function makeRiverTrip(notice){
  let souvenir='',started=0,lantern=false,lotus=0;
  // Souvenirs stay with the family until this outing ends. Only an explicit
  // yes awards an item. Visiting either stall again is always possible.
- const stalls={lantern:2.35,cake:7.35},visited=new Set();
- let asking='',ownsLamp=false,hasCake=false,atStall='',replied=-10;
+ const stalls={lantern:2.35,cake:7.35,hawthorn:52.25},visited=new Set();
+ let asking='',ownsLamp=false,hasCake=false,hasHawthorn=false,atStall='',replied=-10;
  const carry=new T.Vector3();
- function showGift(k){souvenir=k;started=time;keepsakes.show(k)}
+ const walkingGift=()=>hasHawthorn?'hawthorn':lantern?'lantern':'';
+ function showGift(k){
+  souvenir=k;started=time;keepsakes.show(k);
+  stick.visible=k==='hawthorn'||k==='bite'
+ }
  const before=actors.map(a=>[a.root.position.clone(),a.root.quaternion.clone(),a.root.visible]);
  const shade=new T.MeshBasicMaterial({map:life.shadow.material.map,transparent:true,opacity:.94,depthWrite:false});
  const market=shantangMarket(T,world,shade);
@@ -16722,7 +17034,7 @@ function makeRiverTrip(notice){
   // The warm key follows the subject, so even a backlit face stays readable.
   bounce.position.copy(camera.position).sub(center);bounce.position.y=0;
   bounce.position.normalize().multiplyScalar(1.54).add(center);bounce.position.y=center.y+2.38;
-  if(asking&&asking!=='dock')bounce.position.x=-.81;
+  if(asking&&asking!=='dock')bounce.position.x=asking==='hawthorn'?14:-.81;
   market.render(time,camera,center,busyMarket,asking,time-greeted,boarding,!!composition)
  }
  for(let i=0;i<3;i++){
@@ -16734,20 +17046,46 @@ function makeRiverTrip(notice){
  fireflies.setAttribute('position',new T.Float32BufferAttribute(dust,3));
  const glow=new T.Points(fireflies,new T.PointsMaterial({color:0xffdf82,size:.026,opacity:.57,transparent:true,depthWrite:false}));
  world.add(glow);
- const stop=[0,7,16,29,35.75];
- const chats=['女儿　河里的灯笼怎么也会跑呀？','妈妈　闻到了吗？这边有桂花香。','女儿　妈妈，这朵花是用线绣出来的呀！','爸爸　慢一点，我们跟着你上桥。','女儿　爸爸妈妈，我们在桥上放一盏孔明灯吧！'];
+ let daytime=false,day=0;
+ const palette=[
+  [white.color,0xc6e1ff],[white.groundColor,0xf0d6ae],[sun.color,0xfff1d6],[moon.color,0xcbe2ff],
+  [world.fog.color,0xb8d4e3],[world.background,0xb7daf7]
+ ].map(([color,tint])=>[color,color.clone(),new T.Color(tint)]);
+ function daylight(dt){
+  if(day===Number(daytime))return;
+  day+=lim(Number(daytime)-day,-dt*1.45,dt*1.45);
+  for(const [color,night,light] of palette)color.lerpColors(night,light,day);
+  sky.material.uniforms.daylight.value=day;
+  world.fog.density=.036-.014*day;
+  white.intensity=.96+.88*day;sun.intensity=.69+1.18*day;
+  moon.intensity=1.08-.64*day;bounce.intensity=7.4-6.25*day;
+  glow.material.opacity=.57*(1-day);
+  for(const group of streets)if(group&&group.userData.setDay)group.userData.setDay(day)
+ }
+ const stop=[0,7,16,29,35.75,42.25,68,89.65];
+ const chats=['女儿　河里的灯笼怎么也会跑呀？','妈妈　闻到了吗？这边有桂花香。','女儿　妈妈，这朵花是用线绣出来的呀！','爸爸　慢一点，我们跟着你上桥。','女儿　爸爸妈妈，我们在桥上放一盏孔明灯吧！','女儿　快看，前面有红彤彤的糖葫芦！','妈妈　看那边，乌篷船从桥洞里钻出来啦。','爸爸　从这座桥走回去，就到码头了。'];
  let road=0,aim=0,time=0,stamp=0,rotation=0,tilt=0,distance=1,portrait=true;
  const phases=[0,1.18,2.4],strideRate=[5.56,10.12,5.99];
  let formation=0,pace=0,lateral=0,sideSpeed=0,faceFamily=true;
  const joinHands=tripHands(T,actors),parents=tripParents();
  const approachAngle=(v,to,step)=>v+lim(atan2(sin(to-v),cos(to-v)),-step,step);
- // A round corner from the quay (-Z) to the bridge (+X). At every
- // point the local positive Z of a walking actor follows the tangent.
+ // Four tangent turns connect both quays and both walkable stone arches.
+ // Parameter distances refer to the intersections, even along rounded turns.
+ const loop=108.5,corners=[[29,0,-16],[42.25,13.25,-16],[83.25,13.25,25],[96.50,0,25]];
  function routePose(s){
-  const r=1.8,phi=lim((s-29+r)/(2*r),0,1)*PI/2;
-  const x=s<=29-r?0:s>=29+r?s-29:r*(1-cos(phi));
-  const z=s<=29-r?13-s:s>=29+r?-16:-16+r*(1-sin(phi));
-  const across=lateral*cos(phi);return {p:new T.Vector3(x+across,shantangDeck(x+across),z+lateral*sin(phi)),phi}
+  const r=1.55;
+  let phi=2*PI,x=0,z=13+loop-s;
+  for(let i=0;i<4;i++){
+   const [at,cx,cz]=corners[i],gap=s-at;
+   if(gap>r)continue;
+   const a=i*PI/2;
+   phi=a+lim((gap+r)/(2*r),0,1)*PI/2;
+   x=cx+Math.min(-r,gap)*sin(a)+r*(cos(a)-cos(phi));
+   z=cz-Math.min(-r,gap)*cos(a)+r*(sin(a)-sin(phi));
+   break
+  }
+  x+=lateral*cos(phi);z+=lateral*sin(phi);
+  return {p:new T.Vector3(x,shantangDeck(x),z),phi}
  }
  let composition=null,savedPose=null,skyWish=null,wishing=false;
  function posePhoto(v){
@@ -16756,7 +17094,7 @@ function makeRiverTrip(notice){
   composition=v;
   if(v){
    aim=road;auto=steering=sideSpeed=pace=speed=0;paused=true;
-   portrait=faceFamily=true;formation=atStall?.71:0;rotation=tilt=0;distance=boarding?1:v.ids.length===1?.77:v.ids.length===2?.88:1
+   portrait=faceFamily=true;formation=atStall?(eastern()?-.71:.71):0;rotation=tilt=0;distance=boarding?1:v.ids.length===1?.77:v.ids.length===2?.88:1
   }else if(savedPose){
    patch();waveEnd=-1;
    ({portrait,rotation,tilt,distance,paused,formation,faceFamily,auto,aim}=savedPose);savedPose=null
@@ -16766,21 +17104,23 @@ function makeRiverTrip(notice){
  const faceTo=new T.Vector3(),eye=new T.Vector3();
  let mode='lane',speed=0,lastArea=-1;
  const patch=()=>{if(photo)photo(null);photo=null};
- const onBridge=()=>!boarding&&road>=31.35&&!asking;
+ const southern=()=>road>=85.08&&road<=94.22;
+ const eastern=()=>road>40.6&&road<84.9;
+ const onBridge=()=>!boarding&&!asking&&((road>=31.28&&road<=40.42)||southern());
  const status=()=>({boat:boarding,paused,mode,souvenir,asking,ownsLamp,hasCake,lantern,manual:helm.manual,
-  busyMarket,chatting,onBridge:onBridge(),wish:wishing?skyWish.phase(time):'',
+  busyMarket,chatting,daytime,hasHawthorn,east:eastern(),onBridge:onBridge(),wish:wishing?skyWish.phase(time):'',
   walking:!!sideSpeed||!!steering||auto!==0||abs(aim-road)>.02,portrait});
  let shopHeading=PI;
  function stall(k){
   if(boarding||asking||composition)return;
-  const dock=k==='dock';
-  parents.reset();shopHeading=dock?2.44:-.73;
+  const dock=k==='dock',east=k==='hawthorn';
+  parents.reset();shopHeading=east?-.52:dock?2.44:-.73;
   if(!dock)visited.add(k);
   asking=atStall=k;chatting=false;greeted=time;
-  aim=road=dock?2.2:stalls[k];auto=steering=sideSpeed=pace=speed=0;lateral=dock?0:-.27;
-  formation=dock?1.78:-1.40;faceFamily=true;
+  aim=road=dock?2.2:stalls[k];auto=steering=sideSpeed=pace=speed=0;lateral=east?-.11:dock?0:-.27;
+  formation=east?1.40:dock?1.78:-1.40;faceFamily=true;
   portrait=true;rotation=tilt=0;distance=1;lastArea=k==='cake'?1:0;
-  showGift(lantern?'lantern':'')
+  showGift(walkingGift())
  }
  function answer(yes){
   const k=asking;if(!k)return;
@@ -16791,11 +17131,14 @@ function makeRiverTrip(notice){
    else notice('船夫　好嘞，逛完了再来，我就在这儿。');
    return
   }
-  shopHeading=.62;parents.reset();
+  shopHeading=k==='hawthorn'?-.52:.62;parents.reset();
   if(!yes){notice('妈妈　我们先逛逛，想好了再回来。');return}
   if(k==='lantern'){
    lantern=ownsLamp=true;showGift('lantern');
    notice('爸爸　当然可以！　女儿　谢谢师傅，我要提着它去看石桥！',4400)
+  }else if(k==='hawthorn'){
+   hasHawthorn=true;showGift('hawthorn');
+   notice('爸爸　好呀，挑一串最红的吧。　女儿　谢谢伯伯！',3900)
   }else{
    hasCake=true;showGift('parcel');
    notice('妈妈　好呀。　女儿　谢谢阿姨，我们一人一块！',4100)
@@ -16816,7 +17159,7 @@ function makeRiverTrip(notice){
    showGift('');atStall='';helm.reset();craft.root.add(family);
    notice('船夫　坐稳喽，开船啦！左右转向就能自己掌舵。',4600)
   }else{
-   showGift(lantern?'lantern':'');world.add(family);road=aim=3;lastArea=0;
+   showGift(walkingGift());world.add(family);road=aim=3;lastArea=0;
    notice('妈妈　靠岸啦，我们再沿河走走。')
   }
  }
@@ -16825,14 +17168,14 @@ function makeRiverTrip(notice){
    if(!onBridge()||composition||photo||(wishing&&skyWish.phase(time)!=='done'))return false;
    if(!skyWish)skyWish=bridgeWish(T,world,family,actors,spots);
    aim=road;auto=steering=sideSpeed=pace=speed=0;waveEnd=-1;
-   showGift('');skyWish.ready();wishing=true;return true
+   showGift('');skyWish.ready(southern()?25:-16);wishing=true;return true
   }
   if(wishing){
    if(action==='releaseWish'&&skyWish.phase(time)==='write'&&typeof value==='string'&&value.trim()){
     skyWish.send(Array.from(value.trim().replace(/\s+/g,' ')).slice(0,60).join(''),time);return true
    }
    if(action==='leaveWish'){
-    wishing=false;skyWish.hide();showGift(lantern?'lantern':'');return true
+    wishing=false;skyWish.hide();showGift(walkingGift());return true
    }
    return false
   }
@@ -16841,9 +17184,13 @@ function makeRiverTrip(notice){
    if(action==='yes'||action==='no')answer(action==='yes');
    return
   }
+  if(action==='time'){
+   daytime=!daytime;
+   return
+  }
   if(action==='crowd'){
    busyMarket=!busyMarket;
-   notice(busyMarket?'热闹夜市 · 一起去看灯、逛小摊':'悠闲夜游 · 沿河散步，慢慢看灯',2200);
+   notice(daytime?(busyMarket?'热闹街市 · 去河边逛逛吧':'悠闲漫步 · 沿着河岸晒晒太阳'):busyMarket?'热闹夜市 · 一起去看灯、逛小摊':'悠闲夜游 · 沿河散步，慢慢看灯',2200);
    return
   }
   if(action==='dock'&&!boarding)return stall('dock');
@@ -16856,9 +17203,16 @@ function makeRiverTrip(notice){
   }
   if(action==='lantern'&&!boarding){
    if(!ownsLamp)return stall('lantern');
-   lantern=!lantern;
-   if(!['cake','parcel'].includes(souvenir))showGift(lantern?'lantern':'');
+   lantern=souvenir!=='lantern';
+   if(!['cake','parcel','bite'].includes(souvenir))showGift(lantern?'lantern':walkingGift());
    notice(lantern?'女儿　小兔子，跟我们一起逛灯市吧！':'女儿　我把小兔灯收好啦。')
+  }
+  if(action==='hawthorn'&&!boarding){
+   if(souvenir==='bite')return;
+   if(!hasHawthorn)return stall('hawthorn');
+   hasHawthorn=false;aim=road;steering=sideSpeed=auto=speed=pace=0;
+   faceFamily=portrait=true;rotation=tilt=0;distance=.91;
+   showGift('bite');notice('女儿　咔嚓！外面脆脆的，里面酸酸甜甜。')
   }
   if(action==='cake'&&!boarding){
    if(!hasCake)return stall('cake');
@@ -16873,10 +17227,10 @@ function makeRiverTrip(notice){
   if(action==='pause'){
    if(boarding){paused=!paused;helm.turn(0)}
    else if(steering||sideSpeed||auto!==0||abs(aim-road)>.02){aim=road;auto=steering=sideSpeed=0}
-   else{auto=road>=35.7?-1:1;aim=auto>0?35.75:0}
+   else{if(road>=loop-.001)road=0;auto=1;aim=road<35.74?35.75:loop}
   }
   if(action==='bridge'||action==='walk'){
-   atStall='';if(!boarding&&['cake','parcel'].includes(souvenir))showGift(lantern?'lantern':'');
+   atStall='';if(!boarding&&['cake','parcel','bite'].includes(souvenir))showGift(walkingGift());
    if(boarding)ride();
    parents.reset();road=aim=action==='bridge'?35.75:0;auto=steering=sideSpeed=lateral=pace=speed=formation=0;rotation=0;portrait=faceFamily=true;tilt=0;distance=1;
    lastArea=action==='bridge'?4:0;notice(chats[lastArea])
@@ -16895,10 +17249,10 @@ function makeRiverTrip(notice){
   waveEnd=time+1.09;photo=cb
  }
  function render(now,aspect){
-  const dt=stamp?lim((now-stamp)*.001,0,.082):0;stamp=now;time+=dt;
+  const dt=stamp?lim((now-stamp)*.001,0,.082):0;stamp=now;time+=dt;daylight(dt);
   if(wishing){
    const b=craft.root;
-   craft.update(time,0);water(time,b.position.x,b.position.z);
+   craft.update(time,0);water(time,b.position.x,b.position.z,day);
    skyWish.render(time,camera,aspect);sky.position.copy(camera.position);
    showMarket(family.position);
    renderer.render(world,camera);return
@@ -16906,25 +17260,32 @@ function makeRiverTrip(notice){
   const narrow=aspect<.88,wide=Math.max(.46,aspect);
   const current=road,prev=routePose(current);
   const manual=!!(steering||sideSpeed),dash=dt*(manual?1.58:1.22);
-  const across=road<25?sideSpeed:0;
-  const forward=road>=26&&abs(sideSpeed)>abs(steering)?sideSpeed:steering;
-  const advance=manual?lim(road+forward*dash,0,35.75)-road:lim(aim-road,-dash,dash);
-  const sideTarget=!manual&&!auto?lateral:road>=24||!manual?0:lim(lateral+across*dash,-.46,.62);
-  const shift=lim(sideTarget-lateral,-dash*(manual&&road<24?1:.28),dash*(manual&&road<24?1:.28));
+  const crossing=road>=26&&road<=44?1:road>=81.5&&road<=98?-1:0;
+  const across=crossing?0:eastern()?-sideSpeed:sideSpeed;
+  const forward=crossing&&abs(sideSpeed)>abs(steering)?crossing*sideSpeed:steering;
+  const advance=manual?forward*dash:lim(aim-road,-dash,dash);
+  const returning=!manual&&auto||!!crossing;
+  const sideTarget=returning?0:manual?lim(lateral+across*dash,-.46,.62):lateral;
+  const correction=dash*(returning?.4:1);
+  const shift=lim(sideTarget-lateral,-correction,correction);
   const dir=boarding?0:Math.sign(advance)||Math.sign(shift);
   const oldAngle=formation;
   if(!boarding){
    if(dir&&atStall){atStall='';rotation=tilt=0;distance=1}
    if(dir)faceFamily=false;
-   const desired=dir?atan2(shift,-advance)-prev.phi:asking?formation:atStall?.71:faceFamily?(portrait?0:PI):formation;
+   const desired=dir?atan2(shift,-advance)-prev.phi:asking?formation:atStall?(eastern()?-.71:.71):faceFamily?(portrait?0:PI):formation;
    formation=approachAngle(formation,desired,dt*5.8);
    const aligned=abs(sin((desired-formation)/2))<.062;
    pace=dir&&aligned?Math.min(1,pace+dt*5.6):0;
    if(pace){road+=advance*pace;lateral+=shift*pace}
-   if(manual)aim=road;
+   if(manual){
+    if(road>loop)road-=loop;
+    if(road<0)road+=loop;
+    aim=road
+   }
    // Stop once at each display on the way past. Refusing won't trap
    // the player at the stall, and a tap on the sign lets them return.
-   if(road!==current)for(const k of ['lantern','cake']){
+   if(road!==current&&abs(road-current)<1)for(const k of ['lantern','cake','hawthorn']){
     if(!visited.has(k)&&(current-stalls[k])*(road-stalls[k])<=0){stall(k);break}
    }
    if(auto&&abs(road-aim)<.00001){auto=0;faceFamily=true}
@@ -16942,13 +17303,13 @@ function makeRiverTrip(notice){
    b.position.set(helm.x,-.75+.009*sin(time*1.73),helm.z);
    b.rotation.set(.0035*sin(time),helm.yaw,.006*sin(time*1.57),'YXZ')
   }else{b.position.set(3.32,-.75+.008*sin(time*1.7),10.35);b.rotation.set(0,0,.006*sin(time*1.7))}
-  if((souvenir==='cake'&&(time-started>6.4||step))||(souvenir==='parcel'&&step)){
-   if(!step)notice('女儿　好香呀，明年还想和你们一起来。');
-   rotation=0;distance=1;showGift(lantern?'lantern':'')
+  if((souvenir==='bite'&&(time-started>3||step))||(souvenir==='cake'&&(time-started>6.4||step))||(souvenir==='parcel'&&step)){
+   if(!step&&souvenir==='cake')notice('女儿　好香呀，明年还想和你们一起来。');
+   rotation=0;distance=1;showGift(walkingGift())
   }
-  craft.update(time,boarding?helm.flow:0);water(time,b.position.x,b.position.z);
+  craft.update(time,boarding?helm.flow:0);water(time,b.position.x,b.position.z,day);
   glow.position.y=.064*sin(time*1.3);glow.position.z=.17*sin(time*.71);
-  const {p,phi}=routePose(road),bridge=phi*2/PI,look=b.rotation.y;
+  const {p,phi}=routePose(road),bridge=abs(sin(phi)),look=b.rotation.y;
   const sea=boarding,smile=waveEnd>time,lift=smile?lim((waveEnd-time)*3,0,1):0;
   if(step)formation-=phi-prev.phi;
   const pivot=!sea&&!step&&!asking?abs(formation-oldAngle):0;
@@ -16956,8 +17317,10 @@ function makeRiverTrip(notice){
   family.rotation.y=sea?PI:formation;
   const following=!sea&&!composition&&souvenir!=='cake';
   if(following){
-   const limits=p.x>1.25||road>=29.4?[-.75,9.5,-16.78,-15.22]:
-    [p.z>4&&p.z<12?-.62:-1.18,road>26?1.94:1.05,-16.8,15.2];
+   const limits=road>=29.6&&road<=41.65?[-.75,14,-16.78,-15.22]:
+    road>=83.85&&road<=95.9?[-.75,14,24.22,25.78]:
+    eastern()?[12.36,abs(p.z+6)<2?13.55:14.28,-16.82,25.82]:
+    [p.z>4&&p.z<12?-.62:-1.18,1.12,-16.82,25.82];
    parents.update(p,atStall?shopHeading:formation,dt,limits)
   }
   for(let i=0;i<3;i++){
@@ -16983,12 +17346,19 @@ function makeRiverTrip(notice){
     if(pivot>.0001)phases[i]-=pivot*.13*strideRate[i]
    }
    const food=souvenir==='cake'||(souvenir==='parcel'&&child),lamp=souvenir==='lantern'&&child;
-   if(food){
+   const fruit=child&&stick.visible;
+   const taste=souvenir==='bite'?lim((time-started)*1.8,0,1)*lim((2.8-time+started)*1.44,0,1):0;
+   if(fruit)carry.set(-.213+.166*taste,.237+.07*taste,.322+.055*taste);
+   else if(food){
     const bite=souvenir==='parcel'?0:lim((time-started-.52-.52*i)*1.65,0,1)*lim((4.1+.39*i-time+started)*1.24,0,1);
     carry.set((child?-.154:-.23)*(1-.88*bite),.26+bite*(child?.195:i===0?.29:.25),.316-(child?.084:.137)*bite)
    }else if(lamp)carry.set(-.206,.262+.018*sin(time*2.6),.327);
-   a.pose({carry:food||lamp?carry:null,time:time+i*.43,sit:sea?1:0,walk:sea||composition?0:trailing?parents.pace[i]:pivot>.0001?.48:speed,stride:phases[i],
+   a.pose({carry:food||lamp||fruit?carry:null,time:time+i*.43,sit:sea?1:0,walk:sea||composition?0:trailing?parents.pace[i]:pivot>.0001?.48:speed,stride:phases[i],
     laugh:smile,wave:lift*(child?.96:.68)});
+   if(fruit){
+    tip.set(.11-.76*taste,0,.21-.31*taste+.026*sin(time*3.31));
+    stick.quaternion.copy(palm.getWorldQuaternion(grip)).invert().multiply(o.getWorldQuaternion(upright)).multiply(grip.setFromEuler(tip))
+   }
    const head=o.getObjectByName('head');
    head.rotation.y+=.075*sin(time*.89+i)-side*(sea?.15:.035);
    if(child)head.rotation.x-=.085+.05*sin(time*1.61);
@@ -17015,25 +17385,25 @@ function makeRiverTrip(notice){
    eye.x=lim(eye.x,2.44,11.28);eye.z=lim(eye.z,-13.81,22.8);
    const pull=Math.hypot(eye.x-view.x,eye.z-view.z);
    if(pull<3.65)eye.y+=1.33*(3.65-pull);
-   if(eye.x>8.2&&abs(eye.z+7)<3.7)eye.y=Math.max(eye.y,3.45);
+   if(eye.x>8.2&&abs(eye.z+10.55)<3.7)eye.y=Math.max(eye.y,3.45);
    faceTo.set(view.x,view.y+(portrait?.94:1.02),view.z)
   }else if(asking){
    const dock=asking==='dock',len=narrow?6.93:4.94;
-   const x=dock?.65:-.79,z=p.z+(dock?.25:-.18);
-   const a=dock?PI-.052:.475;
-   eye.set(x+sin(a)*len,1.89,z+cos(a)*len);
+   const east=asking==='hawthorn',x=east?13.87:dock?.65:-.79,z=p.z+(dock?.25:-.18);
+   const a=east?-1.24:dock?PI-.052:.475;
+   eye.set(x+sin(a)*len,east?2.23:1.89,z+cos(a)*len);
    faceTo.set(x,narrow?.60:.84,z)
   }else if(atStall&&portrait){
-   const a=1.31+rotation,len=(narrow?5.42:4.24)*distance;
-   eye.set(lim(-.48+sin(a)*len,-1.25,6),2.07+tilt,p.z+cos(a)*len);
-   faceTo.set(composition?-.18:-.44,1.08,composition?p.z:p.z+(parents.z-p.z)*.4)
+   const east=atStall==='hawthorn',a=(east?-1.24:1.31)+rotation,len=(narrow?5.42:4.24)*distance;
+   eye.set(lim((east?13.58:-.48)+sin(a)*len,east?8:-1.25,east?14.88:6),2.07+tilt,p.z+cos(a)*len);
+   faceTo.set(east?(composition?13.37:13.66):composition?-.18:-.44,1.08,composition?p.z:p.z+(parents.z-p.z)*.4)
   }else{
    const a=rotation+(portrait?-.185+.15*bridge:PI-.16),len=(narrow?5.56:4.45)*distance*(following?1.08:1);
    const cx=following?p.x+(parents.x-p.x)*.42:p.x,cz=following?p.z+(parents.z-p.z)*.42:p.z;
    const level=shantangDeck(cx);
-   eye.set(lim(cx+sin(a)*len,-1.35,10.95),level+1.91+tilt+.41*bridge+(following?.41:0),cz+cos(a)*len);
+   eye.set(lim(cx+sin(a)*len,-1.35,14.44),level+1.91+tilt+.41*bridge+(following?.41:0),cz+cos(a)*len);
    if(eye.distanceTo(p)<2.45)eye.y=Math.max(eye.y,p.y+2.64);
-   faceTo.set(cx+(narrow?0:.4*(1-bridge)),level+(narrow?1.10:1.21),cz)
+   faceTo.set(cx+(narrow?0:(eastern()?-.38:.4)*(1-bridge)),level+(narrow?1.10:1.21),cz)
   }
   if(composition&&!sea&&composition.ids.length===1&&composition.ids[0]==='girl')faceTo.y=p.y+.68;
   camera.position.copy(eye);camera.lookAt(faceTo);camera.aspect=aspect;
@@ -17044,7 +17414,7 @@ function makeRiverTrip(notice){
   if(photo&&waveEnd-time<.8){const done=photo;photo=null;renderer.domElement.toBlob(done,'image/jpeg',.92)}
  }
  function close(){
-  patch();keepsakes.dispose();
+  patch();keepsakes.dispose();world.add(stick);
   actors.forEach((a,i)=>{
    const o=a.root;scene.add(o);o.position.copy(before[i][0]);o.quaternion.copy(before[i][1]);o.visible=before[i][2]
   });
@@ -18743,6 +19113,9 @@ function tripPhoto(host,onPose,onShoot,onExit){
 
 ;let travelSession=null;
 const albumIcon={
+ sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5',
+ moon:'M20.9 14A9.3 9.3 0 0 1 10 3.1 9.2 9.2 0 1 0 20.9 14Z',
+ hawthorn:'M3 21l5-5M12 14a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM16.4 9.6a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM20.8 5.2a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
  crowd:'M4 7h16l-4-4M20 17H4l4 4',
  kongming:'M5 5Q12 1 19 5L16 18H8ZM6 8q6-3 12 0M8 16h8m-4 2v4m0-12v3',
  bus:'M4 19V6Q4 3 7 3h10q3 0 3 3v13H4Zm0-7h16M6 19v2m12-2v2M8 15h.1m8 0h.1M4 7h16',
@@ -18895,6 +19268,7 @@ function openTravelAlbum(){
  }
  const streetLines={
   lantern:['兔灯师傅','小囡，你瞧，兔耳朵也透着光呢。','爸爸妈妈，可以买一盏小兔灯吗？','问做法','师傅，小兔子是怎么做的呀？','先弯竹篾扎骨架，再糊上绵纸，最后点一双红眼睛。'],
+  hawthorn:['糖葫芦伯伯','刚蘸好的糖葫芦，山楂去了核，挑一串吧！','爸爸妈妈，可以买一串冰糖葫芦吗？','问糖衣','伯伯，外面这层亮晶晶的是什么呀？','把山楂放进熬好的糖浆里转一圈，凉了就结成脆糖衣啦。'],
   cake:['糕点阿姨','刚出笼的桂花糕，闻到花香了吗？','好香呀！爸爸妈妈，能买一份一起吃吗？','问花香','阿姨，糕里真的藏着花吗？','是呀，秋天摘下金桂，用糖腌起来，冬天吃也香。'],
   dock:['船夫','一家三口坐船吗？来，慢慢上船。','爸爸妈妈，我们去看水里的灯笼吧！','问船篷','伯伯，为什么叫乌篷船呢？','抬头看看，船篷乌黑发亮。下起雨来，坐在篷里还能听雨呢。']
  };
@@ -18903,32 +19277,38 @@ function openTravelAlbum(){
   const state=a.trip.status(),running=state.boat?!state.paused:state.walking;
   if(state.valley){syncValley(state);return}
   if(a.wishBox){a.wishBox.update(state.wish);return}
-  const key=[state.boat,running,state.onBridge,state.portrait,state.souvenir,state.asking,state.manual,state.ownsLamp,state.hasCake,state.lantern,state.busyMarket,state.chatting].join();
+  const key=[state.boat,running,state.onBridge,state.portrait,state.souvenir,state.asking,state.manual,state.ownsLamp,state.hasCake,state.hasHawthorn,state.daytime,state.east,state.lantern,state.busyMarket,state.chatting].join();
   if(key===lastStatus)return;
   lastStatus=key;
   el('boat').innerHTML=albumGlyph('boat')+(state.boat?'下船靠岸':'坐乌篷船');
   el('pause').innerHTML=albumGlyph(running?'pause':state.boat?'boat':'walk')+
-   (state.boat?(running?'停船':'继续游船'):(running?'停下':'一起逛街'));
+   (state.boat?(running?'停船':'继续游船'):(running?'停下':state.onBridge?'过桥逛街':'一起逛街'));
   el('look').innerHTML=albumGlyph('look')+(state.portrait?'看风景':'看家人');
-  el('bridge').hidden=el('cake').hidden=el('lantern').hidden=state.boat;
+  el('hawthorn').hidden=el('cake').hidden=el('lantern').hidden=state.boat;
+  el('hawthorn').innerHTML=albumGlyph('hawthorn')+(state.hasHawthorn||state.souvenir==='bite'?'尝糖葫芦':'冰糖葫芦');
+  el('hawthorn').disabled=state.souvenir==='bite';
+  const timeButton=el('time');
+  timeButton.innerHTML=albumGlyph(state.daytime?'moon':'sun')+(state.daytime?'夜晚':'白天');
+  timeButton.title=state.daytime?'切换到夜晚':'切换到白天';
   el('kongming').hidden=!state.onBridge;
   el('bridge').hidden=state.boat||state.onBridge;
   el('lotus').hidden=!state.boat;
   const shop=host.querySelector('.stallTalk'),k=state.asking;
   const returning=!shop.hidden&&!k;
-  el('lantern').innerHTML=albumGlyph('lantern')+(!state.ownsLamp?'兔灯摊':state.lantern?'收起灯':'提兔灯');
-  el('lantern').disabled=['cake','parcel'].includes(state.souvenir)&&state.ownsLamp;
+  el('lantern').innerHTML=albumGlyph('lantern')+(!state.ownsLamp?'兔灯摊':state.lantern&&state.souvenir==='lantern'?'收起灯':'提兔灯');
+  el('lantern').disabled=['cake','parcel','bite'].includes(state.souvenir)&&state.ownsLamp;
   el('cake').innerHTML=albumGlyph('cake')+(state.hasCake?'分享桂花糕':state.souvenir==='cake'?'尝桂花糕':'桂花糕摊');
   el('cake').disabled=state.souvenir==='cake';
   host.querySelector('.helm').hidden=!state.boat;
   host.classList.toggle('sailing',state.boat);
   el('follow').disabled=!state.manual;
   el('follow').setAttribute('aria-pressed',String(!state.manual));
-  host.querySelector('.tripName small').textContent=state.boat?(state.manual?'乌篷船 · 自己掌舵':'乌篷船 · 自动游船'):state.onBridge?'苏州 · 石桥上':'苏州 · 山塘河畔';
+  host.querySelector('.tripName small').textContent=state.boat?(state.manual?'乌篷船 · 自己掌舵':'乌篷船 · 自动游船'):state.onBridge?'苏州 · 石桥上':state.east?'苏州 · 山塘东岸':'苏州 · 山塘西岸';
   const crowd=el('crowd');
-  crowd.hidden=!!k;
-  crowd.innerHTML=albumGlyph('crowd')+(state.busyMarket?'热闹夜市':'悠闲夜游');
-  crowd.title=state.busyMarket?'切换到悠闲夜游，减少游客':'切换到热闹夜市，增加游客';
+  crowd.hidden=timeButton.hidden=!!k;
+  const busy=state.daytime?'热闹街市':'热闹夜市',quiet=state.daytime?'悠闲漫步':'悠闲夜游';
+  crowd.innerHTML=albumGlyph('crowd')+(state.busyMarket?busy:quiet);
+  crowd.title=state.busyMarket?'切换到'+quiet+'，减少游客':'切换到'+busy+'，增加游客';
   crowd.setAttribute('aria-pressed',String(state.busyMarket));
   shop.hidden=!k;
   host.querySelector('.tripStick').hidden=!!k||state.boat;
@@ -18949,12 +19329,12 @@ function openTravelAlbum(){
  a.sync=sync;
  function streetUI(){
   host.className='onRiver';
-  host.innerHTML='<div class="tripName">山塘街<small></small></div>'+tag('crowd','')+'<div class="upperTools">'+
+  host.innerHTML='<div class="tripName">山塘街<small></small></div>'+tag('crowd','')+'<div class="upperTools">'+tag('time','')+
    tag('book',albumGlyph('book')+'相册')+tag('home',albumGlyph('home')+'回家')+'</div>'+
    '<div class="travelNotice" role="status" hidden></div><div class="riverBar">'+
    tag('pause','')+tag('boat','')+tag('bridge',albumGlyph('bridge')+'上石桥')+tag('kongming',albumGlyph('kongming')+'放孔明灯')+tag('look','')+
    tag('camera',albumGlyph('camera')+'拍照')+'</div><div class="littleTrip">'+
-   tag('cake','')+tag('lantern','')+tag('lotus',albumGlyph('lotus')+'放莲花灯')+'</div>'+
+   tag('cake','')+tag('lantern','')+tag('hawthorn','')+tag('lotus',albumGlyph('lotus')+'放莲花灯')+'</div>'+
    '<div class="helm" role="group" aria-label="乌篷船方向" hidden>'+
    tag('left',albumGlyph('left')+'左转')+tag('reverse',albumGlyph('reverse')+'掉头')+
    tag('follow','自动游船')+tag('right','右转'+albumGlyph('right'))+'</div>'+
@@ -18962,7 +19342,7 @@ function openTravelAlbum(){
    '<strong></strong><p></p><b></b><span id="askChild"></span></article><div>'+tag('askMore','')+tag('no','先逛逛')+tag('yes','可以买')+'</div></section>';
   set('home',quit);set('book',back);
   set('boat',()=>{a.trip.select(a.trip.status().boat?'boat':'dock');sync()});
-  for(const k of ['pause','bridge','crowd','askMore','look','cake','lantern','lotus','reverse','follow','yes','no']){
+  for(const k of ['pause','bridge','crowd','time','hawthorn','askMore','look','cake','lantern','lotus','reverse','follow','yes','no']){
    set(k,()=>{a.trip.select(k);sync()})
   }
   for(const [k,d] of [['left',-1],['right',1]]){
