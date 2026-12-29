@@ -583,6 +583,127 @@ body.travelling:after{display:none}
  #travel .stallTalk div{grid-row:1/3;grid-column:2}
  #travel .stallTalk button{font-size:13px;padding:5px 9px;min-width:75px}
 }
+
+#travel.shooting>:not(.tripPhoto){display:none!important}
+#travel .tripStick{position:absolute;left:max(28px,env(safe-area-inset-left));bottom:max(84px,calc(71px + env(safe-area-inset-bottom)));width:112px;height:112px;border:1px solid #ffefd38c;border-radius:50%;background:radial-gradient(#12242655,#18272a9e);backdrop-filter:blur(5px);box-shadow:0 3px 16px #16222230;cursor:move;touch-action:none;-webkit-touch-callout:none;display:grid;place-items:center}
+#travel .tripStick svg{width:100%;height:100%;position:absolute;inset:0;color:#fff4d8;stroke-width:2.5}
+#travel .tripStick i{border-radius:50%;width:40%;height:40%;background:linear-gradient(140deg,#fff9eb,#edc88e);border:2px solid #fff4d7;box-shadow:0 3px 12px #0e191c50;pointer-events:none}
+#travel .inValley{color:#fff}
+#travel .valleyRoute{position:absolute;top:max(24px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(48vw,560px);padding:4px 12px;display:flex;align-items:center;border-radius:16px;background:#102e34cf;box-shadow:0 3px 15px #1425262b;backdrop-filter:blur(9px)}
+#travel .busTrack{position:absolute;left:calc(10% + 9px);right:calc(10% + 9px);top:16px;height:2px;background:linear-gradient(to right,#ffe3ac var(--route),#eae7d450 var(--route))}
+#travel .valleyRoute button{flex:1 1 0;position:relative;display:grid;place-items:center;padding:6px 0;font-size:12px;gap:6px;min-height:0;color:white;border-radius:10px}
+#travel .valleyRoute button:disabled{opacity:.89;color:#d6e4eb}
+#travel .valleyRoute button.here{color:#ffdfa8;opacity:1}
+#travel .valleyRoute button:before{content:'';display:block;width:9px;height:9px;background:#6a858b;border:2px solid #2a4a4f;border-radius:50%;box-sizing:content-box}
+#travel .valleyRoute button.passed:before{background:#ffe3aa}
+#travel .valleyRoute button.here:before{box-shadow:0 0 0 1px #ffe3aa;background:#ffca6c}
+#travel.inValley [data-travel=travelBus]{background:#ffebc8;color:#332316}
+#travel.inValley .tripName{font-weight:bold;text-shadow:0 1px 6px #122127}
+#travel.onRiver:not(.sailing) .travelNotice{bottom:max(132px,calc(100px + env(safe-area-inset-bottom)));max-width:min(56vw,400px)}
+@media(max-width:910px){
+ #travel .valleyRoute{width:min(95vw,460px);top:max(79px,calc(59px + env(safe-area-inset-top)));padding:3px 6px}
+ #travel .valleyRoute button{font-size:11px}
+ #travel .tripStick{left:max(13px,env(safe-area-inset-left));bottom:max(94px,calc(84px + env(safe-area-inset-bottom)));width:95px;height:95px}
+ #travel.onRiver:not(.sailing) .travelNotice{left:auto;right:12px;transform:none;bottom:max(98px,calc(86px + env(safe-area-inset-bottom)));font-size:13px;max-width:calc(100vw - 132px)}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #travel .valleyRoute{top:9px;width:45vw;left:47%;padding:1px}
+ #travel .valleyRoute button{font-size:10px;gap:2px}
+ #travel .busTrack{top:12px}
+ #travel .tripStick{bottom:55px;width:79px;height:79px}
+ #travel.onRiver:not(.sailing) .travelNotice{max-width:49vw;bottom:59px;left:50%;right:auto;transform:translateX(-50%)}
+}
+@media(max-height:510px) and (max-width:700px) and (orientation:landscape){#travel .valleyRoute{display:none}}
+
+#travel .tripPhoto{
+ position:absolute;inset:0;z-index:8;pointer-events:none;--photoGlass:#192529ec;--photoGold:#ffebc1;--photoLine:#ffe9bb54;
+ color:#fff8e9;font-family:'Microsoft YaHei UI','PingFang SC',sans-serif
+}
+#travel .tripPhoto .photoPad,#travel .tripPhoto .photoClose,#travel .tripPhoto .photoCount{
+ position:absolute;background:var(--photoGlass);border:1px solid var(--photoLine);border-radius:23px;
+ box-shadow:0 4px 24px #060b172b;backdrop-filter:blur(13px);pointer-events:auto;cursor:default
+}
+#travel .tripPhoto .photoPad{
+ left:50%;bottom:max(15px,env(safe-area-inset-bottom));transform:translateX(-50%);
+ width:min(460px,calc(100% - 16px));display:grid;grid-template-columns:1fr auto;align-items:center;
+ padding:9px 14px 9px 11px;gap:4px 16px
+}
+#travel .tripPhoto .photoClose{
+ top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));cursor:pointer;
+ z-index:2;width:42px;height:42px;min-height:42px;padding:0
+}
+#travel .tripPhoto .photoRow{display:flex;align-items:center;gap:5px;grid-column:1}
+#travel .tripPhoto .photoRow span{font-size:13px;color:#eddbbf;width:46px;padding-left:3px;white-space:nowrap}
+#travel .tripPhoto .photoRow b{line-height:1.5;font-weight:400;font-size:14px;letter-spacing:.035em;padding-left:8px}
+#travel .tripPhoto .photoRow button{
+ flex:1 0 auto;font-size:14px;min-height:38px;gap:4px;padding:6px 8px;
+ color:#fff8eb;background:#ffffff0d;border:1px solid #fff2
+}
+#travel .tripPhoto .photoRow button[aria-pressed=true]{background:var(--photoGold);border-color:transparent;color:#4c301d}
+#travel .tripPhoto [data-who][aria-pressed=true]:before{content:'';width:4px;height:8px;border:solid #744722;border-width:0 1.7px 1.7px 0;transform:rotate(45deg);margin:-2px 4px 0 0}
+#travel .tripPhoto .photoShutter{
+ grid-column:2;grid-row:1/3;width:58px;height:58px;min-height:0;padding:0;border-radius:50%;
+ color:#35291d;background:#fff0d4;border:3px solid #243337;box-shadow:0 0 0 2px var(--photoGold)
+}
+#travel .tripPhoto .photoShutter svg{width:26px;height:26px}
+#travel .tripPhoto .photoShutter:active{background:#f8c97c;transform:scale(.94)}
+#travel .tripPhoto .photoError{grid-column:1/-1;font-size:13px;color:#ffcfac;text-align:center;line-height:1.5}
+#travel .tripPhoto .photoCount{
+ bottom:max(36px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;
+ color:var(--photoGold);font-size:20px;line-height:1.5;padding:10px 17px;min-width:50px;border-radius:32px
+}
+#travel .tripPhoto .photoReview{
+ position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;cursor:auto;
+ padding:12px;background:#121516db;backdrop-filter:blur(15px);touch-action:auto
+}
+#travel .tripPhoto .photoSheet{
+ background:#fff9ee;color:#533d2a;box-shadow:0 12px 44px #0006;display:grid;gap:12px;
+ padding:10px 10px 13px;border-radius:10px;width:fit-content;max-width:100%;justify-items:center
+}
+#travel .tripPhoto .photoSheet img{
+ width:auto;height:auto;max-width:min(820px,calc(100vw - 48px));max-height:calc(100vh - 194px);max-height:calc(100dvh - 194px);
+ object-fit:contain;display:block;border-radius:4px;touch-action:auto;-webkit-touch-callout:default;
+ -webkit-user-select:auto;user-select:auto;pointer-events:auto
+}
+#travel .tripPhoto .photoCaption{font-size:13px;text-align:center;line-height:1.5;color:#715641}
+#travel .tripPhoto .photoActions{display:flex;align-items:center;justify-content:center;gap:8px}
+#travel .tripPhoto .photoActions button,#travel .tripPhoto .photoActions a{
+ font-size:14px;padding:8px 15px;min-height:42px;border-radius:24px;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ text-decoration:none;white-space:nowrap;background:#f2e7d4;color:#513a27
+}
+#travel .tripPhoto .photoActions a{background:#195b55;color:#fff6de}
+@media(max-width:440px){
+ #travel .tripPhoto .photoPad{gap:4px 8px;padding:7px 11px 7px 7px}
+ #travel .tripPhoto .photoShutter{width:48px;height:48px}
+ #travel .tripPhoto .photoRow{gap:3px}
+ #travel .tripPhoto .photoRow button{font-size:12px;padding:7px 5px;gap:2px}
+ #travel .tripPhoto .photoRow span{font-size:12px;width:40px;padding:0}
+ #travel .tripPhoto .photoRow b{font-size:13px}
+ #travel .tripPhoto .photoRow svg{width:15px;height:15px}
+ #travel .tripPhoto .photoActions button,#travel .tripPhoto .photoActions a{font-size:13px;padding:8px 11px;gap:3px}
+ #travel .tripPhoto .photoActions{gap:5px}
+ #travel .tripPhoto .photoCaption{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #travel .tripPhoto .photoPad{display:flex;gap:9px;bottom:max(7px,env(safe-area-inset-bottom));width:max-content;
+ max-width:98%;padding:6px 10px 6px 7px}
+ #travel .tripPhoto .photoRow{gap:3px}
+ #travel .tripPhoto .photoRow span{font-size:12px;width:auto;padding:0 3px}
+ #travel .tripPhoto .photoRow b{font-size:12px;white-space:nowrap;padding:0 4px}
+ #travel .tripPhoto .photoRow button{min-height:34px;font-size:12px;padding:6px 8px;gap:3px}
+ #travel .tripPhoto .photoShutter{width:41px;height:41px;flex-shrink:0}
+ #travel .tripPhoto .photoShutter svg{width:21px;height:21px}
+ #travel .tripPhoto .photoError{position:absolute;bottom:110%;background:var(--photoGlass);border-radius:12px;padding:5px 12px;max-width:100%}
+ #travel .tripPhoto .photoSheet{gap:6px;padding:7px}
+ #travel .tripPhoto .photoSheet img{max-height:calc(100vh - 114px);max-height:calc(100dvh - 114px)}
+ #travel .tripPhoto .photoCaption{font-size:12px}
+ #travel .tripPhoto .photoActions button,#travel .tripPhoto .photoActions a{min-height:36px;font-size:13px}
+}
+@media(orientation:landscape) and (max-height:540px) and (max-width:552px){
+ #travel .tripPhoto .photoRow span,#travel .tripPhoto .photoRow svg{display:none}
+ #travel .tripPhoto .photoPad{gap:6px}
+ #travel .tripPhoto .photoRow button{padding:5px 7px}
+}
 </style>
 <div id="memory" hidden role="dialog" aria-modal="true" aria-labelledby="entryTitle">
   <section id="entryScene">
@@ -1544,7 +1665,7 @@ window.HomeJournal=(()=>{
    message.textContent=started?'首次绘制用时较长，可以先看效果图。':'下载较慢，可以继续等待或重试。';
    retry.hidden=false;
  },12000);
- app=document.createElement('script');app.src='home-snowbook.js?home=shantang2'+(attempt?'&retry='+Date.now():'');
+ app=document.createElement('script');app.src='home-snowbook.js?home=valley1'+(attempt?'&retry='+Date.now():'');
  app.onerror=function(){boot.fail('小屋文件下载中断，请检查网络后重试。')};
  app.onload=function(){if(!started)boot.fail('浏览器不支持当前 3D 脚本，请换用系统浏览器。')};
  document.body.appendChild(app);
