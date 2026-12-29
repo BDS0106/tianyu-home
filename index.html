@@ -704,6 +704,89 @@ body.travelling:after{display:none}
  #travel .tripPhoto .photoPad{gap:6px}
  #travel .tripPhoto .photoRow button{padding:5px 7px}
 }
+
+#travel.lighting>:not(.bridgeWish),#travel .bridgeWish [hidden]{display:none!important}
+#travel .riverBar [data-travel=kongming]{
+ color:#fff4d9;background:linear-gradient(145deg,#c64b27,#91321f);
+ box-shadow:inset 0 0 0 1px #ffcd88b0,0 0 17px #f888313b
+}
+#travel.lighting{touch-action:pan-y;cursor:default}
+#travel .bridgeWish{
+ position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+ overflow:auto;touch-action:pan-y;overscroll-behavior:contain;
+ padding:12px max(12px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-bottom));
+ background:linear-gradient(transparent 57%,#1d101431 76%,#17080a80)
+}
+#travel .lightNote{
+ width:min(100%,420px);margin-top:auto;border-radius:19px;
+ background:linear-gradient(135deg,#fffaf0 30%,#f7e8cd);color:#4d2d20;
+ padding:15px 20px 17px;border:1px solid #fff2c9;
+ box-shadow:0 12px 50px #17090266,inset 0 0 0 5px #fffbf0,inset 0 0 0 6px #c894504f
+}
+#travel .lightHeading,#travel .lightActions{display:flex;align-items:center;gap:9px}
+#travel .lightHeading svg{width:34px;height:36px}
+#travel .lightHeading label{font:600 22px/1.32 STKaiti,KaiTi,serif;letter-spacing:.04em}
+#travel .lightHeading button{color:#9c3b1f;font-size:13px;padding:3px 2px;min-height:34px;margin-left:auto;background:none}
+#travel .lightPaper{position:relative;margin:9px 0 7px}
+#travel .lightPaper textarea{
+ display:block;box-sizing:border-box;resize:none;width:100%;height:84px;padding:9px 13px 20px;
+ border-radius:10px;border:1px solid #cfac7f;background:#fffdf6;outline:none;
+ line-height:1.58;font:16px/1.58 "Microsoft YaHei",sans-serif;color:#4d2419;
+ touch-action:pan-y;user-select:text;-webkit-user-select:text;caret-color:#af3620
+}
+#travel .lightPaper textarea::placeholder{color:#9d8069}
+#travel .lightPaper textarea:focus{border-color:#b54924;box-shadow:0 0 0 2px #b5492414}
+#travel .lightPaper small{position:absolute;bottom:5px;right:11px;font-size:11px;color:#8b644d;pointer-events:none}
+#travel #lightPrivacy{font:12px/1.55 "Microsoft YaHei",sans-serif;color:#76543c}
+#travel .lightActions{justify-content:flex-end;margin-top:13px}
+#travel .lightActions button{padding:9px 19px;background:#ecdcc0;color:#634230}
+#travel .lightActions button:last-child{background:#a23421;color:#fffaf0}
+#travel .lightActions button:last-child:disabled{opacity:.55}
+#travel .lightStory{display:flex;align-items:center;flex-direction:column;margin-top:auto;max-width:100%}
+#travel [data-back]{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;background:#161822bb;color:#fff7e9;border:1px solid #fff3d955}
+#travel .lightMessage{
+ max-width:min(95vw,510px);text-align:center;border-radius:17px;
+ padding:14px 22px 16px;background:#271616e6;border:1px solid #ffdc9e70;
+ box-shadow:0 6px 32px #0c010232;color:#ffdea2
+}
+#travel .lightMessage strong{font:500 16px/1.5 STKaiti,KaiTi,serif;letter-spacing:.07em}
+#travel .bridgeWish p{display:block}
+#travel .lightMessage p{color:#fff8e6;font:18px/1.52 STKaiti,KaiTi,serif;overflow-wrap:anywhere;margin-top:3px}
+#travel .lightMessage .lightActions{justify-content:center}
+#travel .lightMessage button{background:#563b32;color:#ffedd9;padding:8px 14px;min-height:37px}
+#travel .lightMessage button:last-child{background:#ffdfac;color:#682813}
+@media(max-width:370px){
+ #travel .lightHeading label{font-size:19px}
+ #travel .lightHeading svg{width:28px}
+ #travel .lightNote{padding:14px}
+ #travel .riverBar:has([data-travel=kongming]:not([hidden])) button{padding-inline:5px}
+}
+@media(min-width:860px) and (min-height:530px){
+ #travel .bridgeWish{align-items:flex-end;padding:32px}
+ #travel .lightNote{width:min(37vw,398px);margin-block:auto}
+ #travel .lightStory{align-self:flex-end;max-width:min(37vw,398px)}
+ #travel .lightMessage{max-width:100%}
+}
+@media(max-height:530px){
+ #travel .bridgeWish{padding:8px 13px 9px}
+ #travel .lightNote{width:min(100%,380px);padding:11px 16px;margin:auto 0 0}
+ #travel .lightPaper{margin-block:5px}
+ #travel .lightPaper textarea{height:66px;padding-top:5px;line-height:1.28}
+ #travel .lightActions{margin-top:6px}
+ #travel .lightActions button{min-height:34px;padding:7px 14px}
+ #travel .lightMessage{padding:7px 14px}
+ #travel .lightMessage p{font-size:15px}
+}
+@media(min-aspect-ratio:34/25) and (max-height:530px) and (min-width:560px){
+ #travel .lightStory{align-self:flex-end;max-width:min(48vw,380px)}
+ #travel .lightMessage{max-width:100%}
+ #travel .lightMessage .lightActions button{padding-inline:10px}
+ #travel .lightHeading{gap:4px}
+ #travel .lightHeading svg{width:25px}
+ #travel .lightHeading button{font-size:12px}
+ #travel .lightNote{width:min(48vw,380px);align-self:flex-end;margin-block:auto}
+ #travel .lightHeading label{font-size:18px}
+}
 </style>
 <div id="memory" hidden role="dialog" aria-modal="true" aria-labelledby="entryTitle">
   <section id="entryScene">
@@ -1665,7 +1748,7 @@ window.HomeJournal=(()=>{
    message.textContent=started?'首次绘制用时较长，可以先看效果图。':'下载较慢，可以继续等待或重试。';
    retry.hidden=false;
  },12000);
- app=document.createElement('script');app.src='home-snowbook.js?home=familywalk2'+(attempt?'&retry='+Date.now():'');
+ app=document.createElement('script');app.src='home-snowbook.js?home=lantern3'+(attempt?'&retry='+Date.now():'');
  app.onerror=function(){boot.fail('小屋文件下载中断，请检查网络后重试。')};
  app.onload=function(){if(!started)boot.fail('浏览器不支持当前 3D 脚本，请换用系统浏览器。')};
  document.body.appendChild(app);

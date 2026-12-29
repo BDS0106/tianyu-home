@@ -15071,7 +15071,8 @@ function shantangRiver(T,world){
     box(stone,x,y+.074,f,.202,.18,.202,'#a19182');
     box(stone,x,y+.806,f,.191,.085,.191,'#d7c2aa');
     plinth(stone,x,y+.848,f,.091,.192,.106,'#c5ae93');
-    if(i%4===0){
+    // Keep the crown of the arch clear for the family. Flank it with lights.
+    if(z===-16?i!==4&&i%2===0:i%4===0){
      box(stone,x,y+.945,f,.21,.069,.21,'#583739');
      box(light,x,y+1.098,f,.169,.26,.169,'#ffbc57');
      for(const u of [-1,1])for(const v of [-1,1])
@@ -15097,6 +15098,26 @@ function shantangRiver(T,world){
   }
  }
  bridge(-16);bridge(25);
+
+ // Close the upstream vista with a distant bend, tiled eaves and small
+ // pools of light, in the same two static batches as the shore and bridge.
+ for(let i=0;i<7;i++){
+  const x=6.85+(i-3)*3.9,z=-41.6-.55*cos(i*2.2),h=3.05+.54*sin(i*3.5)+.58*cos(i*1.72);
+  box(stone,x,-.35,z,3.92,1,2.1,'#353347');
+  box(stone,x,h/2,z,3.85,h,2,'#675056');
+  for(const y of [1.52,h]){
+   for(let k=-3;k<=3;k++){
+    box(light,x+k*.45,y-.65,z+1.01,.31,.68,.042,(i+k)%3?'#ffc15d':'#7c5049');
+    box(stone,x+k*.45,y-.65,z+1.04,.037,.68,.022,'#35252a')
+   }
+   for(const s of [-1,1]){
+    slab(stone,x,x+2*s,y,y+.13,.12,z,2.77,'#282940');
+    slab(light,x,x+2*s,y-.037,y+.093,.032,z+1.38,.02,'#ffbf56');
+    plinth(light,x+1.64*s,y-.64,z+1.28,.42,.24,.29,'#f94a21')
+   }
+  }
+  plinth(stone,x,h+.12,z,.94,3.95,1.4,'#292942')
+ }
 
  // A moored, lantern-lit pleasure boat. The curved chines taper and sweep up
  // towards both ends. Its hull, canopy and lights move together as one group.
@@ -15929,6 +15950,323 @@ function tripParents(){
  return pair
 }
 
+;// One shared paper lantern. The bamboo rim, centred on the local origin,
+// stays still relative to the hands. Only the light and wick flicker here.
+function makeSkyLantern(T,world){
+ const {PI,sin,cos,abs,min,max}=Math,tau=2*PI;
+ const root=new T.Group();root.name='山塘街 · 一盏心愿';world.add(root);
+ const paper=document.createElement('canvas'),w=paper.width=1536,h=paper.height=640;
+ const ctx=paper.getContext('2d'),map=new T.CanvasTexture(paper);
+ map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;
+ function cloud(x,y,scale){
+  ctx.save();ctx.translate(x,y);ctx.scale(scale,abs(scale));
+  ctx.beginPath();ctx.moveTo(-113,15);ctx.lineTo(-43,15);
+  ctx.bezierCurveTo(-79,8,-59,-35,-25,-20);
+  ctx.bezierCurveTo(-18,-60,50,-54,38,-9);
+  ctx.bezierCurveTo(78,-27,87,15,55,15);ctx.lineTo(-2,15);
+  ctx.bezierCurveTo(-38,15,-25,-27,6,-24);
+  ctx.bezierCurveTo(30,-21,21,2,6,-2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-55,28);ctx.lineTo(105,28);
+  ctx.moveTo(-84,28);ctx.lineTo(-70,28);ctx.stroke();ctx.restore()
+ }
+ let last=null;
+ function write(text){
+  const value=Array.from(String(text||'').replace(/\s+/g,' ').trim()).slice(0,60);
+  const key=value.join('');if(key===last)return;last=key;
+  const wash=ctx.createLinearGradient(0,0,0,h);
+  for(const [p,c] of [[0,'#b91e17'],[.14,'#e43419'],[.42,'#ff7429'],[.68,'#ffbd45'],[.88,'#ff931d'],[1,'#d03712']])wash.addColorStop(p,c);
+  ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
+  ctx.lineCap='round';ctx.lineJoin='round';
+  for(let i=0;i<=4;i++){
+   const x=i*w/4;
+   const light=ctx.createRadialGradient(x,408,0,x,408,254);
+   light.addColorStop(0,'#fffccd');light.addColorStop(.46,'rgba(255,225,120,.74)');light.addColorStop(1,'rgba(255,191,36,0)');
+   ctx.fillStyle=light;ctx.fillRect(x-260,0,520,h);
+  }
+  // Fine seams and the miniature gold clouds are baked into the same map.
+  for(let i=0;i<8;i++){
+   const x=i*w/8;
+   if(i%2){
+    ctx.fillStyle='rgba(144,24,8,.17)';ctx.fillRect(x-5,0,7,h);
+    ctx.fillStyle='rgba(255,231,136,.58)';ctx.fillRect(x+2,0,3,h)
+   }
+   ctx.strokeStyle='#ffe69e';ctx.lineWidth=4;
+   cloud(x+62,99,.76);cloud(x+132,552,-.54);
+   ctx.fillStyle='#fff0a9';
+   for(const [u,v,r] of [[159,79,8],[142,105,4],[48,548,7],[34,529,3]]){
+    ctx.beginPath();ctx.moveTo(x+u,v-r*1.6);ctx.lineTo(x+u+r,v);
+    ctx.lineTo(x+u,v+r*1.6);ctx.lineTo(x+u-r,v);ctx.fill()
+   }
+  }
+  ctx.fillStyle='#ffdf78';
+  for(const y of [45,56,587,600])ctx.fillRect(0,y,w,y%2?5:2);
+  // Two vertical columns at most, read right to left. Long wishes keep
+  // their opening words legible at the small size of the 3D prop.
+  const chars=value.length>12?value.slice(0,11).concat('…'):value;
+  const cols=chars.length>5?2:1,rows=Math.ceil(chars.length/cols);
+  const pitch=min(128,358/max(1,rows)),size=Math.floor(pitch*.94);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='bold '+size+'px STKaiti,KaiTi,"Kaiti SC","Songti SC",serif';
+  ctx.fillStyle='#99200e';
+  for(let col=0;col<cols;col++){
+   const stack=chars.slice(col*rows,(col+1)*rows);
+   const x=w/2+(cols-1-2*col)*pitch*.6;
+   stack.forEach((letter,i)=>ctx.fillText(letter,x,331+(i-(stack.length-1)/2)*pitch,size))
+  }
+  map.needsUpdate=true
+ }
+ write('');
+ // Rounded-square folds grow from a circular mouth. The end cap shares
+ // the side mesh, with the UV seam tucked behind the lamp.
+ const paperMat=new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide,toneMapped:false});
+ const bambooMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
+ function surface(name,material,segments,profiles,point){
+  const pos=[],rgb=[],uv=[],idx=[];
+  for(const profile of profiles){
+   const start=pos.length/3;
+   for(let j=0;j<profile.length;j++)for(let i=0;i<=segments;i++){
+    const u=i/segments,a=tau*(u-.5);
+    const [x,y,z,c,v]=point(profile[j],a,i);
+    pos.push(x,y,z);rgb.push(c.r,c.g,c.b);uv.push(u,v);
+    if(i&&j){
+     const k=start+j*(segments+1)+i;
+     idx.push(k-segments-2,k-segments-1,k,k-segments-2,k,k-1)
+    }
+   }
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  if(material.map)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  g.setIndex(idx);const mesh=new T.Mesh(g,material);mesh.name=name;root.add(mesh);return mesh
+ }
+ const tint=new T.Color();
+ surface('折纸灯身',paperMat,48,[[[.265,.005,0],[.271,.031,.05],[.298,.19,.37],[.32,.42,.85],
+  [.324,.704,1],[.316,.779,1],[.281,.813,1],[.205,.828,1],[0,.84,0]]],([r,y,f],a,i)=>{
+  const sx=sin(a),cz=cos(a);
+  const scale=(abs(sx)**3+abs(cz)**3)**(-1/3);
+  const radius=r*(1+f*(scale-1+(i%2?.007:-.007)));
+  tint.setScalar((.92+.08*cos(4*a))*(i%2?.945:1));
+  return [radius*sx,y,radius*cz,tint,y/.84]
+ });
+ const rim=[[.251,-.006,'#8e3812'],[.255,-.014,'#ba5519'],[.27,-.013,'#ffc252'],
+  [.273,-.004,'#ffed9f'],[.272,.008,'#ffa120'],[.265,.015,'#ffefa5'],[.254,.011,'#a14c20'],[.251,-.006,'#8e3812']];
+ const frame=[rim,[[0,-.016,'#9b350a'],[.061,-.016,'#b6420d'],[.058,.015,'#ffb21c'],[0,.018,'#fff0ad']]];
+ for(const a of [PI/4,-PI/4])frame.push([[-.26,0,'#db771f',a],[.26,0,'#db771f',a]]);
+ surface('竹圈与灯托',bambooMat,32,frame,([r,y,c,axis],a)=>{
+  if(axis!=null)return [r*sin(axis)+.003*cos(axis)*cos(a),y+.003*sin(a),r*cos(axis)-.003*sin(axis)*cos(a),tint.set(c),0];
+  return [r*sin(a),y,r*cos(a),tint.set(c),0]
+ });
+ const flame=surface('灯芯',bambooMat,10,[[[0,.012,'#fff9d5'],[.042,.038,'#fff7b6'],[.028,.097,'#fff674'],[0,.178,'#ff6a14']]],
+  ([r,y,c],a)=>[r*sin(a)+y*y*.63,y,r*cos(a),tint.set(c),0]);
+ const glow=document.createElement('canvas');glow.width=glow.height=96;
+ const g=glow.getContext('2d'),rad=g.createRadialGradient(48,48,0,48,48,48);
+ rad.addColorStop(0,'rgba(255,207,87,1)');rad.addColorStop(.38,'rgba(255,140,25,.52)');
+ rad.addColorStop(.68,'rgba(246,70,8,.16)');rad.addColorStop(1,'rgba(235,36,0,0)');
+ g.fillStyle=rad;g.fillRect(0,0,96,96);
+ const glowMap=new T.CanvasTexture(glow);glowMap.colorSpace=T.SRGBColorSpace;
+ const halo=new T.Sprite(new T.SpriteMaterial({map:glowMap,blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false}));
+ halo.name='纸灯光晕';halo.position.y=.35;root.add(halo);
+ function animate(time,brightness=1,flight=0){
+  const pulse=.048*sin(time*6.6)+.023*sin(time*12.7+1.6);
+  const light=brightness*(1+pulse);
+  paperMat.color.setRGB(.48+.57*light,.32+.71*light,.22+.73*light);
+  flame.scale.y=.04+brightness*(.94+2.45*pulse);flame.rotation.z=.12*sin(time*6.6);
+  halo.material.opacity=light*(.69+.2*flight);halo.scale.setScalar(1.65+.55*flight+pulse)
+ }
+ animate(0);
+ return {root,write,animate}
+}
+
+;// Stage one lantern over the centre of the arch. All four supporting
+// palms share the same moving bamboo ring in the family's local space.
+function bridgeWish(T,world,family,actors,spots){
+ const {PI,sin,cos,sqrt,min,max,exp}=Math;
+ const lamp=makeSkyLantern(T,world);
+ const base=new T.Vector3(6.85,shantangDeck(6.85),-16);
+ const light=new T.PointLight(0xffa349,0,3.55,1.8);
+ const stage=new T.Group();stage.name='石桥 · 一家人的心愿';stage.position.copy(base);
+ world.add(stage);stage.add(lamp.root,light);
+ const scratch=new T.Vector3(),down=new T.Vector3(0,-1,0);
+ const smooth=(a,b,t)=>{const u=min(1,max(0,(t-a)/(b-a)));return u*u*(3-2*u)};
+ const grips=[[0,1,-.265,0],[1,-1,.103,.244],[1,1,-.103,.244],[2,-1,.265,0]].map(([i,s,x,z])=>({
+  i,x,z,limb:actors[i].limbs.find(l=>l.s===s),u:[.291,.217,.277][i],v:[.259,.197,.246][i],
+  h:[.064,.061504,.06016][i],target:new T.Vector3(),axis:new T.Vector3(),elbow:new T.Vector3(),q:new T.Quaternion()
+ }));
+ let started=null;
+ function ready(){
+  started=null;stage.visible=true;lamp.write('心愿')
+ }
+ function send(line,time){lamp.write(line);started=time}
+ function hide(){stage.visible=false;started=null;lamp.write('')}
+ function phase(time){
+  if(started===null)return 'write';
+  const t=time-started;
+  return t<.8?'hold':t<1.55?'lift':t<6.9?'fly':'done'
+ }
+ function support(g,level,reach,blend){
+  const {limb:{s,upper,lower,hand},u,v,h,axis,elbow,target,q}=g;
+  const start=upper.position;
+  // Transform the edge of the ring into each character's own spine space.
+  // The wrist is behind the palm, so the contact is at the fingers.
+  target.set(g.x*(1+reach*.32),level+reach*(g.i===1?.052:.37),g.z+reach*.065);
+  target.applyMatrix4(family.matrixWorld);upper.parent.worldToLocal(target);
+  axis.subVectors(target,start);
+  const d=min(u+v-.0002,max(.06,axis.length()-h));
+  axis.normalize();target.copy(start).addScaledVector(axis,d);
+  hand.position.lerp(target,blend);
+  axis.subVectors(hand.position,start);
+  const span=max(.001,axis.length());axis.multiplyScalar(1/span);
+  const a=(u*u-v*v+span*span)/(2*span);
+  elbow.set(.53*s,-1,-.36);
+  elbow.addScaledVector(axis,-axis.dot(elbow)).normalize();
+  lower.position.copy(start).addScaledVector(axis,a).addScaledVector(elbow,sqrt(max(0,u*u-a*a)));
+  upper.quaternion.setFromUnitVectors(down,scratch.subVectors(lower.position,start).normalize());
+  lower.quaternion.setFromUnitVectors(down,scratch.subVectors(hand.position,lower.position).normalize());
+  hand.quaternion.slerp(q.setFromUnitVectors(scratch.set(0,0,1),axis),blend)
+ }
+ const focus=new T.Vector3();
+ function render(time,camera,aspect){
+  const t=started===null?0:max(0,time-started),lift=smooth(.28,1.55,t),rise=max(0,t-1.55);
+  const advance=min(rise,13),flight=smooth(0,5.55,rise),reach=smooth(0,.62,rise),relax=smooth(.64,1.95,rise);
+  const level=.986+.064*lift+.004*sin(time*1.97);
+  const weight=1-exp(-advance*1.35);
+  const height=level+.57*advance+.18*advance*weight;
+  lamp.root.position.set((.22*sin(advance*1.61)+.22*advance)*weight,height,-(.27*advance+.111*advance*advance)*weight);
+  lamp.root.rotation.set(.047*sin(advance*2.61)*weight,.11*sin(advance*1.28)*weight,.084*sin(advance*2.01)*weight);
+  const fire=.68+.32*smooth(.02,.97,t);
+  lamp.animate(time,fire,flight);light.position.copy(lamp.root.position);light.position.y+=.11;
+  light.intensity=(.44+.024*sin(time*7.5))*fire*(1-flight);
+  family.position.copy(base);family.rotation.set(0,0,0);
+  family.updateWorldMatrix(true,false);
+  const watch=smooth(0,2.58,rise),wave=smooth(1.15,2,rise)*(1-smooth(3,4.4,rise));
+  for(let i=0;i<3;i++){
+   const a=actors[i],o=a.root,side=i-1,child=i===1;
+   const x=side*.615,z=child?.50:-.12;
+   const y=shantangDeck(base.x+x)-base.y+.014;
+   o.visible=true;o.position.set(x,y+(child?(.021+.065*lift)*(1-relax):0),z);
+   o.rotation.set(0,child?PI-.11*watch:-side*(.71+watch*.69),0,'YXZ');
+   a.pose({time:time+i*.4,still:false,laugh:t>.95&&t<2.42,wave:child?wave*.83:0});
+   const head=o.getObjectByName('head');
+   head.rotation.x+=(child?-.31:.108)-(child?.51:.73)*watch;
+   head.rotation.y+=child?-.09*watch:-side*(.19+.26*watch);
+   spots[i].visible=true;spots[i].position.set(x,y+.005,z);
+   spots[i].rotation.set(-PI/2,0,Math.atan(.46*cos((base.x+x-2.1)*PI/9.5)),'ZXY')
+  }
+  if(relax<1)for(const g of grips)support(g,level,reach,1-relax);
+  const narrow=aspect<.86,pan=smooth(.15,5.7,rise),form=started===null?1:1-smooth(0,.87,t);
+  // On wide screens the writing paper sits alongside the family. Keep
+  // both parents and the lantern clear of the wish during the whole flight.
+  const w=typeof window==='undefined'?0:window.innerWidth,h=w?window.innerHeight:0;
+  const side=h>530?w>=860:w>=560&&aspect>=1.36;
+  const reserve=side?(h>530?min(.37*w,398)+32:min(.48*w,380)+13):0;
+  const fit=side?max(0,1.07-(w-reserve)/h):0;
+  const len=(narrow?4.03:3.37)+1.28*pan+fit*3.15*form;
+  const angle=.12-.34*pan,up=2.16-.63*pan;
+  camera.position.set(base.x+len*sin(angle),base.y+up,base.z+len*cos(angle));
+  focus.set(base.x+.21*pan,base.y+1.13+pan*1.12-form*(side?.075:narrow?.67:.49),base.z-.18*pan);
+  camera.lookAt(focus);camera.aspect=aspect;
+  camera.fov=min(82,2*Math.atan(Math.tan(21.6*PI/180)/min(1,max(.39,aspect)*1.34))*180/PI);
+  camera.updateProjectionMatrix();
+  // Make room for the full text below the scene on tall phones.
+  const space=reserve?0:smooth(3.2,6.1,rise)*min(.24,max(0,(.98-aspect)*.53));
+  if(reserve||space){
+   camera.projectionMatrix.elements[8]+=(.83+.17*form)*reserve/(w||1);
+   camera.projectionMatrix.elements[9]-=space;
+   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+  }
+ }
+ return {ready,send,phase,hide,render}
+}
+
+;// A temporary layer over the same live bridge. Only an explicit launch
+// writes to the existing local wish journal. Drafts never leave the form.
+function openBridgeWish(host,trip,finish){
+ const panel=document.createElement('section');
+ panel.className='bridgeWish';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+ panel.setAttribute('aria-label','在山塘街放孔明灯');
+ panel.innerHTML=`
+  <form class="lightNote">
+   <div class="lightHeading">
+    <svg viewBox="0 0 44 46" aria-hidden="true">
+     <path fill="#c53f23" stroke="#972f17" d="M8 10Q22 5 36 10L31 34Q22 36 13 34Z"/>
+     <path fill="#f99232" stroke="none" d="M14 10Q22 8 30 10L27 33H17Z"/>
+     <path stroke="#ffefc4" d="M10 13Q22 10 34 13M14 30Q22 32 30 30M22 17v9m-4-5h8"/>
+     <path stroke="#aa5826" d="M13 35q9 3 18 0M22 36v6M3 4v7M0 7h6M40 20v7m-3-4h6"/>
+    </svg>
+    <label for="bridgeWords">写在孔明灯上</label>
+    <button type="button" data-choose>换个心愿</button>
+   </div>
+   <div class="lightPaper"><textarea id="bridgeWords" rows="2" maxlength="60" autocomplete="off" aria-describedby="lightPrivacy" placeholder="愿我们每年都能牵手看灯……"></textarea><small>0 / 60</small></div>
+   <p id="lightPrivacy"></p>
+   <div class="lightActions"><button type="button" data-cancel>再想想</button>
+    <button type="submit" data-send disabled>一起放飞 ${albumGlyph('kongming')}</button></div>
+  </form>
+  <div class="lightStory" hidden>
+   <button type="button" data-back>回到桥上 ${albumGlyph('close')}</button>
+   <div class="lightMessage" role="status"><strong></strong><p></p>
+    <div class="lightActions" hidden><button type="button" data-again>再放一盏</button><button type="button" data-done>继续逛街</button></div>
+   </div>
+  </div>`;
+ const find=s=>panel.querySelector(s),form=find('form'),field=find('textarea'),send=find('[data-send]'),choose=find('[data-choose]');
+ const story=find('.lightStory'),back=find('[data-back]'),again=find('[data-again]'),done=find('[data-done]');
+ const caption=find('strong'),line=find('.lightMessage p'),after=find('.lightStory .lightActions');
+ const samples=['愿我们一家人，岁岁平安。','希望下次来山塘街，还是我们仨。','愿爸爸妈妈每天都笑得这么开心。','愿我们一起看遍想看的风景。'];
+ let next=0,phase='',closed=false;
+ const clean=()=>field.value.trim().replace(/\s+/g,' ');
+ const count=()=>{find('small').textContent=field.value.length+' / 60';send.disabled=!clean()};
+ const focus=b=>b.focus({preventScroll:true});
+ const fit=()=>{
+  const vv=window.visualViewport;
+  if(!vv)return;
+  panel.style.top=vv.offsetTop+'px';panel.style.height=vv.height+'px'
+ };
+ function update(part){
+  if(phase===part||closed)return;
+  phase=part;
+  if(part==='write'){
+   story.hidden=true;form.hidden=false;field.value='';line.textContent='';count();
+   find('#lightPrivacy').textContent=window.HomeJournal?window.HomeJournal.wishInfo():'心愿只在本次放飞时显示。';
+   focus(field);return
+  }
+  form.hidden=true;story.hidden=false;
+  after.hidden=part!=='done';back.hidden=part==='done';
+  caption.textContent=({hold:'爸爸　我们三个一起托好。',lift:'女儿　一、二、三，放！',fly:'妈妈　看，它飞过屋顶啦！',done:'一盏灯，三个人的心愿'})[part]||'';
+  if(part==='hold')focus(back);
+  if(part==='done')focus(done)
+ }
+ function close(){
+  if(closed)return;closed=true;
+  if(window.visualViewport)window.visualViewport.removeEventListener('resize',fit);
+  field.value='';line.textContent='';trip.select('leaveWish');panel.remove();
+  host.classList.remove('lighting');finish()
+ }
+ field.oninput=count;
+ choose.onclick=()=>{field.value=samples[next++%samples.length];count()};
+ find('[data-cancel]').onclick=back.onclick=done.onclick=close;
+ again.onclick=()=>{if(trip.select('kongming'))update('write')};
+ form.onsubmit=e=>{
+  e.preventDefault();const message=clean();
+  if(!message||closed||phase!=='write'||!trip.select('releaseWish',message))return;
+  line.textContent=message;field.blur();update('hold');
+  if(window.HomeJournal)window.HomeJournal.capture(message,'山塘街 · 孔明灯')
+ };
+ panel.onkeydown=e=>{
+  e.stopPropagation();if(e.isComposing)return;
+  if(e.key==='Escape'){e.preventDefault();close()}
+  else if(e.key==='Tab'){
+   const first=phase==='write'?choose:phase==='done'?again:back;
+   const last=phase==='write'?(send.disabled?find('[data-cancel]'):send):phase==='done'?done:back;
+   if(e.shiftKey&&document.activeElement===first){e.preventDefault();focus(last)}
+   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();focus(first)}
+  }
+ };
+ host.classList.add('lighting');host.append(panel);
+ if(window.visualViewport)window.visualViewport.addEventListener('resize',fit);
+ fit();update('write');
+ return {update,close}
+}
+
 ;// The river and the home share the renderer and the actual dressed actors.
 // This keeps a single WebGL context even on a phone.
 function makeRiverTrip(notice){
@@ -15957,6 +16295,7 @@ function makeRiverTrip(notice){
     vec3 col=mix(vec3(.42,.502,.69),vec3(.035,.095,.29),smoothstep(.0,.56,d.y));
     col=mix(col,vec3(.074,.136,.294),smoothstep(.32,.69,n)*.61);
     col+=vec3(.089,.126,.18)*smoothstep(.49,.87,n);
+    col=mix(vec3(.188,.237,.394),col,smoothstep(-.17,.12,d.y));
     gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>
    }`
@@ -15987,7 +16326,7 @@ function makeRiverTrip(notice){
  const glow=new T.Points(fireflies,new T.PointsMaterial({color:0xffdf82,size:.026,opacity:.57,transparent:true,depthWrite:false}));
  world.add(glow);
  const stop=[0,7,16,29,35.75];
- const chats=['女儿　河里的灯笼怎么也会跑呀？','妈妈　闻到了吗？这边有桂花香。','女儿　妈妈，这朵花是用线绣出来的呀！','爸爸　慢一点，我们跟着你上桥。','女儿　从这儿望过去，整条河都亮啦。'];
+ const chats=['女儿　河里的灯笼怎么也会跑呀？','妈妈　闻到了吗？这边有桂花香。','女儿　妈妈，这朵花是用线绣出来的呀！','爸爸　慢一点，我们跟着你上桥。','女儿　爸爸妈妈，我们在桥上放一盏孔明灯吧！'];
  let road=0,aim=0,time=0,stamp=0,rotation=0,tilt=0,distance=1,portrait=true;
  const phases=[0,1.18,2.4],strideRate=[5.56,10.12,5.99];
  let formation=0,pace=0,lateral=0,sideSpeed=0,faceFamily=true;
@@ -16001,8 +16340,9 @@ function makeRiverTrip(notice){
   const z=s<=29-r?13-s:s>=29+r?-16:-16+r*(1-sin(phi));
   const across=lateral*cos(phi);return {p:new T.Vector3(x+across,shantangDeck(x+across),z+lateral*sin(phi)),phi}
  }
- let composition=null,savedPose=null;
+ let composition=null,savedPose=null,skyWish=null,wishing=false;
  function posePhoto(v){
+  if(wishing)return;
   if(v&&!composition)savedPose={portrait,rotation,tilt,distance,paused,formation,faceFamily,auto,aim};
   composition=v;
   if(v){
@@ -16017,7 +16357,9 @@ function makeRiverTrip(notice){
  const faceTo=new T.Vector3(),eye=new T.Vector3();
  let mode='lane',speed=0,lastArea=-1;
  const patch=()=>{if(photo)photo(null);photo=null};
+ const onBridge=()=>!boarding&&road>=31.35&&!asking;
  const status=()=>({boat:boarding,paused,mode,souvenir,asking,ownsLamp,hasCake,lantern,manual:helm.manual,
+  onBridge:onBridge(),wish:wishing?skyWish.phase(time):'',
   walking:!!sideSpeed||!!steering||auto!==0||abs(aim-road)>.02,portrait});
  let shopHeading=PI;
  function stall(k,arriving=false){
@@ -16059,7 +16401,22 @@ function makeRiverTrip(notice){
    notice('妈妈　靠岸啦，我们再沿河走走。')
   }
  }
- function select(action){
+ function select(action,value){
+  if(action==='kongming'){
+   if(!onBridge()||composition||photo||(wishing&&skyWish.phase(time)!=='done'))return false;
+   if(!skyWish)skyWish=bridgeWish(T,world,family,actors,spots);
+   aim=road;auto=steering=sideSpeed=pace=speed=0;waveEnd=-1;
+   showGift('');skyWish.ready();wishing=true;return true
+  }
+  if(wishing){
+   if(action==='releaseWish'&&skyWish.phase(time)==='write'&&typeof value==='string'&&value.trim()){
+    skyWish.send(Array.from(value.trim().replace(/\s+/g,' ')).slice(0,60).join(''),time);return true
+   }
+   if(action==='leaveWish'){
+    wishing=false;skyWish.hide();showGift(lantern?'lantern':'');return true
+   }
+   return false
+  }
   if(asking){if(action==='yes'||action==='no')answer(action==='yes');return}
   if(action==='boat')ride();
   if(action==='reverse'&&boarding){
@@ -16098,17 +16455,24 @@ function makeRiverTrip(notice){
   if(action==='wave'){waveEnd=time+2.4;notice('女儿　我们一家人，下次还来！')}
  }
  function hold(v,x=0){
-  if(boarding||asking)return;
+  if(boarding||asking||wishing)return;
   steering=lim(v,-1,1);sideSpeed=lim(x,-1,1);auto=0;aim=road
  }
- function orbit(x,y){if(asking)return;rotation+=x*.007;tilt=lim(tilt+y*.006,-.75,1.8)}
- function zoomTrip(k){if(asking)return;distance=lim(distance*k,.71,1.38)}
+ function orbit(x,y){if(asking||wishing)return;rotation+=x*.007;tilt=lim(tilt+y*.006,-.75,1.8)}
+ function zoomTrip(k){if(asking||wishing)return;distance=lim(distance*k,.71,1.38)}
  function snap(cb){
+  if(wishing){cb(null);return}
   if(!boarding){aim=road;steering=sideSpeed=auto=0;portrait=faceFamily=true}
   waveEnd=time+1.09;photo=cb
  }
  function render(now,aspect){
   const dt=stamp?lim((now-stamp)*.001,0,.082):0;stamp=now;time+=dt;
+  if(wishing){
+   const b=craft.root;
+   craft.update(time,0);water(time,b.position.x,b.position.z);
+   skyWish.render(time,camera,aspect);sky.position.copy(camera.position);
+   renderer.render(world,camera);return
+  }
   const narrow=aspect<.88,wide=Math.max(.46,aspect);
   const current=road,prev=routePose(current);
   const manual=!!(steering||sideSpeed),dash=dt*(manual?1.58:1.22);
@@ -17942,6 +18306,7 @@ function tripPhoto(host,onPose,onShoot,onExit){
 
 ;let travelSession=null;
 const albumIcon={
+ kongming:'M5 5Q12 1 19 5L16 18H8ZM6 8q6-3 12 0M8 16h8m-4 2v4m0-12v3',
  bus:'M4 19V6Q4 3 7 3h10q3 0 3 3v13H4Zm0-7h16M6 19v2m12-2v2M8 15h.1m8 0h.1M4 7h16',
  left:'M4 5v7h7M4 12C9 2 21 6 21 19',right:'M20 5v7h-7m7 0C15 2 3 6 3 19',
  reverse:'M4 11v-1a7 7 0 0 1 14 0v11M1 9l3 4 4-4',
@@ -17960,6 +18325,7 @@ const albumIcon={
 const albumGlyph=n=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+albumIcon[n]+'"/></svg>';
 function travelKey(e){
  const a=travelSession;if(!a)return;
+ if(a.wishBox){if(!e.isComposing&&e.key==='Escape')a.wishBox.close();return}
  if(a.closeCamera){if(e.key==='Escape')a.closeCamera();return}
  if(a.trip&&a.trip.status().asking){
   if(e.key==='Escape'){a.trip.select('no');a.sync();e.preventDefault()}
@@ -18063,6 +18429,7 @@ function openTravelAlbum(){
  }
  function quit(){
   if(travelSession!==a)return;
+  if(a.wishBox)a.wishBox.close();
   if(a.closeCamera)a.closeCamera();
   if(a.trip){a.trip.close();a.trip=null}
   clearTimeout(msgTimer);travelSession=null;host.remove();body.classList.remove('travelling');
@@ -18070,6 +18437,7 @@ function openTravelAlbum(){
   if(lastFocus&&lastFocus.isConnected)lastFocus.focus({preventScroll:true})
  }
  function back(){
+  if(a.wishBox){a.wishBox.close();return}
   if(a.trip){a.trip.close();a.trip=null;busy=false;a.repaint=true;book();draw()}
   else if(host.querySelector('.albumZoom'))host.querySelector('.albumZoom').remove();
   else quit()
@@ -18091,7 +18459,8 @@ function openTravelAlbum(){
   if(!a.trip)return;
   const state=a.trip.status(),running=state.boat?!state.paused:state.walking;
   if(state.valley){syncValley(state);return}
-  const key=[state.boat,running,state.portrait,state.souvenir,state.asking,state.manual,state.ownsLamp,state.hasCake,state.lantern].join();
+  if(a.wishBox){a.wishBox.update(state.wish);return}
+  const key=[state.boat,running,state.onBridge,state.portrait,state.souvenir,state.asking,state.manual,state.ownsLamp,state.hasCake,state.lantern].join();
   if(key===lastStatus)return;
   lastStatus=key;
   el('boat').innerHTML=albumGlyph('boat')+(state.boat?'下船靠岸':'坐乌篷船');
@@ -18099,6 +18468,8 @@ function openTravelAlbum(){
    (state.boat?(running?'停船':'继续游船'):(running?'停下':'一起逛街'));
   el('look').innerHTML=albumGlyph('look')+(state.portrait?'看风景':'看家人');
   el('bridge').hidden=el('cake').hidden=el('lantern').hidden=state.boat;
+  el('kongming').hidden=!state.onBridge;
+  el('bridge').hidden=state.boat||state.onBridge;
   el('lotus').hidden=!state.boat;
   const shop=host.querySelector('.stallTalk'),k=state.asking;
   const returning=!shop.hidden&&!k;
@@ -18110,7 +18481,7 @@ function openTravelAlbum(){
   host.classList.toggle('sailing',state.boat);
   el('follow').disabled=!state.manual;
   el('follow').setAttribute('aria-pressed',String(!state.manual));
-  host.querySelector('.tripName small').textContent=state.boat?(state.manual?'乌篷船 · 自己掌舵':'乌篷船 · 自动游船'):'苏州 · 山塘河畔';
+  host.querySelector('.tripName small').textContent=state.boat?(state.manual?'乌篷船 · 自己掌舵':'乌篷船 · 自动游船'):state.onBridge?'苏州 · 石桥上':'苏州 · 山塘河畔';
   shop.hidden=!k;
   host.querySelector('.tripStick').hidden=!!k||state.boat;
   host.querySelector('.riverBar').hidden=host.querySelector('.littleTrip').hidden=!!k;
@@ -18127,7 +18498,7 @@ function openTravelAlbum(){
   host.innerHTML='<div class="tripName">山塘街<small></small></div><div class="upperTools">'+
    tag('book',albumGlyph('book')+'相册')+tag('home',albumGlyph('home')+'回家')+'</div>'+
    '<div class="travelNotice" role="status" hidden></div><div class="riverBar">'+
-   tag('pause','')+tag('boat','')+tag('bridge',albumGlyph('bridge')+'上石桥')+tag('look','')+
+   tag('pause','')+tag('boat','')+tag('bridge',albumGlyph('bridge')+'上石桥')+tag('kongming',albumGlyph('kongming')+'放孔明灯')+tag('look','')+
    tag('camera',albumGlyph('camera')+'拍照')+'</div><div class="littleTrip">'+
    tag('cake','')+tag('lantern','')+tag('lotus',albumGlyph('lotus')+'放莲花灯')+'</div>'+
    '<div class="helm" role="group" aria-label="乌篷船方向" hidden>'+
@@ -18154,6 +18525,13 @@ function openTravelAlbum(){
    btn.oncontextmenu=e=>e.preventDefault();
    btn.onclick=e=>{if(!e.detail&&a.trip){a.trip.rudder(d);a.trip.rudder(0);sync()}}
   }
+  set('kongming',()=>{
+   if(a.wishBox||a.closeCamera||!a.trip.select('kongming'))return;
+   clearTimeout(msgTimer);host.querySelector('.travelNotice').hidden=true;
+   a.wishBox=openBridgeWish(host,a.trip,()=>{
+    a.wishBox=null;lastStatus='';sync();el('kongming').focus({preventScroll:true})
+   })
+  });
   commonUI();el('pause').focus({preventScroll:true});
   notice('摇杆控制女儿，爸爸妈妈牵手跟在后面。',3200)
  }
@@ -18231,7 +18609,7 @@ function openTravelAlbum(){
   });
   let finger=null;
   host.onpointerdown=e=>{
-   if(e.target.closest('button,.tripStick,.tripPhoto')||!a.trip||a.trip.status().asking)return;
+   if(e.target.closest('button,.tripStick,.tripPhoto,.bridgeWish')||!a.trip||a.trip.status().asking)return;
    host.setPointerCapture(e.pointerId);finger=[e.clientX,e.clientY,e.pointerId]
   };
   host.onpointermove=e=>{
@@ -18239,7 +18617,7 @@ function openTravelAlbum(){
    a.trip.orbit(e.clientX-finger[0],e.clientY-finger[1]);finger[0]=e.clientX;finger[1]=e.clientY
   };
   host.onpointerup=host.onpointercancel=()=>{finger=null};
-  host.onwheel=e=>{if(a.trip){e.preventDefault();a.trip.zoomTrip(Math.exp(lim(e.deltaY,-130,130)*.0015))}};
+  host.onwheel=e=>{if(a.trip&&!a.wishBox){e.preventDefault();a.trip.zoomTrip(Math.exp(lim(e.deltaY,-130,130)*.0015))}};
 
  }
  book();draw();
