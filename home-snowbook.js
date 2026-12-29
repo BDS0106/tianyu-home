@@ -4292,7 +4292,7 @@ function familyActions(){
   add('fitting','全家换装','');add('panel',life.panel?'关衣柜':'开衣柜');add('top','旋转上层');add('bottom','旋转下层','top')
  }else if(zone==='厨房'){
   if(life.fridge){add('ice','冰淇淋','');add('cake','草莓蛋糕','')}
-  add('fridge',life.fridge?'关冰箱':'开冰箱');
+  add('grapes','女儿洗葡萄','');add('fridge',life.fridge?'关冰箱':'开冰箱');
   add('both','双灶做饭','');add('coffee','做咖啡','');add('fry','爸爸炒菜','');add('soup','煲汤','');add('salad','妈妈拌沙拉','');
   add('chop','切菜','');add('sink','开水龙头','');add('hob',life.hob?'关闭灶台':'打开灶台')
  }else if(zone==='阳台'){if(life.shot!=='window')add('window','看窗外','');add('watch','全家观星','');add('tea','坐下喝茶','');add('scope','看望远镜','');add('sky','找星座','')}
@@ -7649,7 +7649,7 @@ function familyPrint(){
  let shade;
  try{
   const fitting=life.outing==='fitting';
-  const caption=life.fuDoor?'福到我们家':life.outing==='fuLesson'?'爸爸教我写福字':life.outing==='viewFireworks'?'新年快乐，烟花满天':moonTeaActive()?'一家人，月正圆':life.morning?'早安，我的小星星':fitting?(inShells()?'穿上运动装，一起出发':inGala()?'月光下的婚礼纪念照':inPajamas()?'星月睡衣，晚安啦':inCoats()?'穿上风衣，一起去散步':inFall()?'我们一起过秋天':'今天，我们一起试新衣'):life.outing==='familysleep'?'今晚，我们一起做个好梦':life.outing==='bedplay'?'小熊也想挨着我们坐':life.outing==='party'?(life.birthday==='girl'?'小星星':guestNames[life.birthday])+'，生日快乐！':isStudy()?(life.outing==='office'?'爸爸妈妈的工作日':'和爸妈一起翻开星空'):life.outing==='watch'?'爸爸怀里的小星星':life.outing==='tea'?'阳台上的晚茶':life.workshop?'我们一起造的星星号':life.bedtime?'晚安，我的小星星':life.outing==='viewSnow'?(life.snow?'一家三口看雪':'窗边的风景'):life.meal?({hotpot:'围在一起吃火锅',breakfast:'早安，一家人',dinner:'一家人的晚饭',western:'一起吃西餐',jiaozi:'新春团圆饺子',wrap:'过年包饺子'})[life.mealKind]:life.pose==='hug'?'爸爸的怀抱':'沙发上的一家三口';
+  const caption=life.outing==='grapes'?'我给爸爸妈妈洗葡萄':life.fuDoor?'福到我们家':life.outing==='fuLesson'?'爸爸教我写福字':life.outing==='viewFireworks'?'新年快乐，烟花满天':moonTeaActive()?'一家人，月正圆':life.morning?'早安，我的小星星':fitting?(inShells()?'穿上运动装，一起出发':inGala()?'月光下的婚礼纪念照':inPajamas()?'星月睡衣，晚安啦':inCoats()?'穿上风衣，一起去散步':inFall()?'我们一起过秋天':'今天，我们一起试新衣'):life.outing==='familysleep'?'今晚，我们一起做个好梦':life.outing==='bedplay'?'小熊也想挨着我们坐':life.outing==='party'?(life.birthday==='girl'?'小星星':guestNames[life.birthday])+'，生日快乐！':isStudy()?(life.outing==='office'?'爸爸妈妈的工作日':'和爸妈一起翻开星空'):life.outing==='watch'?'爸爸怀里的小星星':life.outing==='tea'?'阳台上的晚茶':life.workshop?'我们一起造的星星号':life.bedtime?'晚安，我的小星星':life.outing==='viewSnow'?(life.snow?'一家三口看雪':'窗边的风景'):life.meal?({hotpot:'围在一起吃火锅',breakfast:'早安，一家人',dinner:'一家人的晚饭',western:'一起吃西餐',jiaozi:'新春团圆饺子',wrap:'过年包饺子'})[life.mealKind]:life.pose==='hug'?'爸爸的怀抱':'沙发上的一家三口';
   const src=renderer.domElement,card=document.createElement('canvas'),ctx=card.getContext('2d');
   const sw=src.width,sh=src.height;
   const cw=Math.min(sw,sh*1.91),ch=Math.min(sh,sw*(life.fuDoor||moonTeaActive()||life.outing==='viewFireworks'?1.78:fitting?1.52:1.36)),scale=Math.min(2,1780/Math.max(cw,ch));
@@ -9096,7 +9096,7 @@ function snackCamera(){
 }
 
 ;// Coordinates relative to the drain cover, directly under the aerator.
-function startSink(){
+function startSink(grapes=false){
  if(!life.sinkScene){
   const group=new T.Group(),{cos,sin}=Math,tau=PI*2;
   group.position.set(8.64,.917,.399);group.name='给小番茄洗澡';scene.add(group);
@@ -9175,7 +9175,7 @@ function startSink(){
   life.sinkScene={group,jet,pool,basket,shadow,waves,spray,matrix:new T.Matrix4()}
  }
  const q=life.sinkScene;
- q.group.visible=true;
+ q.group.visible=true;q.shadow.visible=q.basket.visible=!grapes;
  q.saved=Object.values(life.actors).map(({root})=>[root,root.visible]);
  q.saved.forEach(([o])=>{o.visible=false});life.shadow.visible=false
 }
@@ -9184,7 +9184,7 @@ function endSink(){
  q.group.visible=false;q.saved.forEach(([o,visible])=>{o.visible=visible})
 }
 function poseSink(t){
- const {jet,pool,basket,shadow,waves,spray,matrix}=life.sinkScene,{sin,cos}=Math;
+ const {basket,shadow}=life.sinkScene,{sin,cos}=Math;
  const secs=Math.max(0,(t-life.sinkStart)*.001),w=(t-life.washStart)*.001;
  const smooth=x=>{x=lim(x,0,1);return x*x*(3-2*x)};
  const flow=smooth(secs/.18),wash=smooth(Math.min(w,4-w)/.8);
@@ -9194,9 +9194,14 @@ function poseSink(t){
  basket.position.set(x,.002+.006*wash,z);
  basket.rotation.set(.051*cos(phase)*wash,.25*sin(phase)*wash,-.053*sin(phase)*wash);
  shadow.position.set(x,-.004,z);
+ sinkWater(secs,flow,impact,over)
+}
+function sinkWater(secs,flow,impact,over){
+ const {jet,pool,waves,spray,matrix}=life.sinkScene,{sin,cos}=Math;
+ jet.visible=pool.visible=spray.visible=flow>0;
  jet.scale.set(flow,(.167-impact)*flow,flow);
- pool.visible=secs>.16;
- const hit=smooth((secs-.16)/.1);
+ pool.visible=secs>.16&&flow>0;
+ const hit=lim((secs-.16)/.1,0,1)*flow;
  waves.forEach((m,i)=>{
   const u=(secs*1.34+i/3)%1,r=.013+.108*u;
   m.scale.set(r*1.18,r*.88,.027);m.material.opacity=(1-u)*.77*hit*(1-.72*over)
@@ -9224,6 +9229,277 @@ function sinkCamera(){
  cam.position.set(8.682+.745*Math.sin(a),1.37,.37+.745*Math.cos(a));
  cam.lookAt(8.682,1.013,.37);
  cam.fov=lim(2*Math.atan(Math.max(.34,.447/cam.aspect))/rad*(fov/89),22,116)
+}
+
+;// Basket coordinates are measured from its base. Each bunch pivots at the
+// cut end of its stem so the same mesh can travel from the sieve to a hand.
+function makeGrapeBasket(){
+ const group=new T.Group(),bunches=[],{sin,cos,PI}=Math;
+ const mint='#68c6b3',cream='#fff4d6',teal='#369d93',stem='#739234';
+ const purple=['#6942a2','#955ab5','#7553c0','#814196','#573690','#9957a4'];
+ const green=['#b1d950','#9ace44','#d3e76d'];
+ group.name='小葡萄篮';
+ function fruit(oval,x,y,z,r,i,lime=false){
+  const palette=lime?green:purple,h=r*(lime?1.17:1.05);
+  oval(palette[i%palette.length],x,y,z,r,h,r);
+  oval(lime?'#ffffc6':'#e8d7ff',x-.4*r,y+.72*h,z+.55*r,r*.19,r*.11,r*.12,.43)
+ }
+ const basket=dessertMesh(({stick,oval})=>{
+  // Open ribs between the base and two rolled bands let the water drain.
+  const ring=(a,y,w,d)=>[w*cos(a),y,d*sin(a)];
+  oval(teal,0,.006,0,.092,.006,.068);
+  oval(mint,0,.014,0,.098,.01,.074);
+  for(let i=0;i<40;i++){
+   const a=i*PI/20,b=a+PI/20;
+   stick(mint,ring(a,.012,.095,.071),ring(a,.066,.122,.098),.009);
+   for(const [color,y,w,d,r] of [[teal,.017,.096,.072,.008],[mint,.054,.117,.093,.009],
+    [teal,.062,.121,.097,.009],[cream,.068,.124,.100,.009]]){
+    stick(color,ring(a-.006,y,w,d),ring(b+.006,y,w,d),r)
+   }
+  }
+  for(const s of [-1,1]){
+   for(const side of [-1,1]){
+    stick(teal,[s*.113,.057,side*.032],[s*.139,.061,side*.032],.01);
+    oval(mint,s*.139,.061,side*.032,.007)
+   }
+   stick(mint,[s*.139,.061,-.032],[s*.139,.061,.032],.014);
+   oval(cream,s*.139,.061,0,.009,.009,.028)
+  }
+  // A second layer stays behind after both bunches have been handed over.
+  oval('#452863',0,.037,0,.097,.022,.074);
+  for(let i=0;i<16;i++){
+   const a=i*PI/8;
+   fruit(oval,.095*cos(a),.069+.005*sin(5*a),.069*sin(a),.017+(i%3)*.001,i,i===3||i===4||i===11)
+  }
+  for(let i=0;i<3;i++)fruit(oval,0,.084+.013*(i%2),.032*(i-1),.018,i,true)
+ });
+ group.add(basket);
+ for(const s of [-1,1]){
+  const bunch=dessertMesh(({stick,oval})=>{
+   stick('#918041',[0,0,0],[s*.004,-.015,0],.004);
+   stick(stem,[s*.004,-.015,0],[0,-.062,0],.004);
+   for(const side of [-1,1]){
+    const size=side===s?1:.68;
+    oval(side===s?'#69ac3c':'#8fc440',side*.019*size,-.016,0,.023*size,.005,.011*size,side*-.27);
+    stick('#c3de65',[0,-.006,0],[side*.034*size,-.016,0],.0016)
+   }
+   for(const [count,radius,y,r] of [[5,.026,-.04,.017],[3,.016,-.066,.016],[1,0,-.089,.014]]){
+    for(let i=0;i<count;i++){
+     const a=i*2*PI/count+count*.39+s*.27;
+     fruit(oval,radius*cos(a),y+.003*sin(2*a),radius*sin(a),r,i+count+s)
+    }
+   }
+  });
+  bunch.name=s<0?'左串紫葡萄':'右串紫葡萄';
+  bunch.position.set(s*.048,.141,s*.008);
+  group.add(bunch);bunches.push(bunch)
+ }
+ return {group,bunches}
+}
+
+;// One continuous trip. The basket starts under the actual kitchen tap,
+// follows the child's hands through the doorway, and stays with her on the rug.
+const grapeDeparture=5.95,grapeArrival=11.95;
+function startGrapes(){
+ if(!life.grapes){
+  const basket=makeGrapeBasket(),group=new T.Group();
+  const gifts=basket.bunches.map(mesh=>mesh.clone());
+  const steps=dessertMesh(({stick,oval})=>{
+   for(const s of [-1,1]){
+    stick('#409e9c',[s*.166,.018,.146],[s*.144,.23,-.096],.04,.045);
+    stick('#5cbeb0',[s*.166,.018,-.107],[s*.144,.23,-.096],.042);
+    stick('#5cbeb0',[s*.166,.018,.20],[s*.144,.12,.18],.042)
+   }
+   stick('#e5be85',[0,.215,-.04],[0,.251,-.04],.418,.252);
+   stick('#e5be85',[0,.103,.165],[0,.132,.165],.41,.146);
+   for(let j=0;j<4;j++)oval('#529d93',0,.251,-.118+.053*j,.166,.002,.009)
+  });
+  steps.position.set(8.64,.01,.899);
+  group.add(steps,basket.group,...gifts);scene.add(group);
+  // Pass through the kitchen doorway, then around the two round tables.
+  const route=new T.CatmullRomCurve3([[8.64,1.39],[8.27,2.90],[8.09,3.25],[7.61,3.48],
+   [6.65,3.93],[6.46,4.19],[6.53,4.61],[6.465,4.96],[6.106,5.237]].map(([x,z])=>new V3(x,0,z)));
+  life.grapes={group,steps,basket,gifts,route}
+ }
+ startSink(true);
+ const g=life.grapes;
+ g.group.visible=true;g.cue=0;g.start=performance.now();g.t=0;
+ g.gifts.forEach(m=>m.visible=false);g.basket.bunches.forEach(m=>m.visible=true);
+ pos.set(8.64,camHeight,.93);setRoom(true)
+}
+function endGrapes(){
+ life.grapes.group.visible=false;
+ endSink();life.shadow.visible=false;
+ life.facing=life.actors.girl.root.rotation.y;
+ yaw=life.facing-PI;pitch=-.18
+}
+function grapeHint(){
+ const t=life.grapes.t;
+ if(t<4)return '轻轻晃一晃，把葡萄冲洗干净';
+ if(t<grapeArrival)return '端稳小篮子，去客厅找爸爸妈妈';
+ if(t<grapeArrival+6)return '给爸爸一串，给妈妈一串';
+ return '点爸爸或妈妈，听听他们怎么说'
+}
+function grapeButtons(add){
+ const t=life.grapes.t;
+ if(t<4)add('rinseGrapes','再冲一遍','');
+ else if(t<grapeArrival)add('skipWalk','直接到客厅','');
+ else if(t>=grapeArrival+6){
+  add('shareAgain','再分一次','');add('photo','合照','')
+ }
+ add('finish',t>=grapeArrival?'回客厅':t<grapeDeparture?'回厨房':'停下走走','')
+}
+function grapePraise(index){
+ say(index?'妈妈':'爸爸',index?'宝贝真棒！谢谢你，也给自己留一串哦。':'宝贝真棒！洗得真干净。')
+}
+function grapeAction(id){
+ const g=life.grapes;
+ if(id==='rinseGrapes'&&g.t<4){
+  g.start=performance.now();g.cue=0;
+  say('女儿','再转一圈，背面也洗一洗。')
+ }else if(id==='skipWalk'||id==='shareAgain'){
+  g.start=performance.now()-1000*grapeArrival;g.cue=2;life.angle=0
+ }
+ draw()
+}
+function grapeHit(ray){
+ if(life.grapes.t>=grapeArrival+6){
+  const {dad,mom}=life.actors;
+  const hit=ray.intersectObjects([dad.root,mom.root],true)[0];
+  if(hit){
+   let o=hit.object;while(o&&!o.userData.role)o=o.parent;
+   if(o)grapePraise(o===mom.root?1:0)
+  }
+ }
+ return true
+}
+function poseGrapes(now){
+ const g=life.grapes,{girl,dad,mom}=life.actors;
+ const t=g.t=Math.max(0,(now-g.start)/1000),u=t-grapeArrival;
+ const ease=(a,b)=>{const v=lim((t-a)/(b-a),0,1);return v*v*(3-2*v)};
+ const wave=(a,b,c,d)=>ease(a,b)-ease(c,d);
+ const step=t<4?0:t<grapeDeparture?1:u<0?2:u<1.68?3:u<4.54?4:u<6?5:6;
+ if(g.cue!==step){
+  g.cue=step;
+  if(step===1)say('女儿','洗好啦！我来送葡萄。');
+  if(step===3)say('女儿','爸爸妈妈，尝尝我洗的葡萄！');
+  if(step===4||step===5)grapePraise(step-4);
+  familyActions();interfaceState()
+ }
+ const basket=g.basket.group,water=life.sinkScene;
+ const {sin,cos}=Math;
+ // Rinse in a shallow arc. Move clear of the spout before lifting the sieve.
+ const rinse=wave(.12,.63,3.46,4),out=ease(3.52,4.22),lift=ease(4.03,4.71);
+ const back=ease(4.16,5.47),down=.5*(ease(4.41,4.86)+ease(4.91,5.34));
+ const turn=ease(5.1,6.03),pour=wave(.1,.42,3.38,3.9);
+ const progress=lim((t-grapeDeparture)/(grapeArrival-grapeDeparture),0,1);
+ const dist=progress<.08?progress*progress/.16:progress>.92?.92-(1-progress)**2/.16:progress-.04;
+ const p=g.route.getPointAt(dist/.92),v=g.route.getTangentAt(dist/.92);
+ const move=wave(grapeDeparture,grapeDeparture+.48,grapeArrival-.48,grapeArrival);
+ const stride=g.route.getLength()*dist/.92*9.35;
+ const share=wave(grapeArrival+.07,grapeArrival+1.1,grapeArrival+2.6,grapeArrival+3.6);
+ const offer=share+wave(grapeArrival+2.92,grapeArrival+4.04,grapeArrival+5.28,grapeArrival+6.1);
+ const settle=ease(grapeArrival-.38,grapeArrival+.17),toMom=ease(grapeArrival+2.46,grapeArrival+3.39);
+ const towards=-.67+.60*toMom-.31*ease(grapeArrival+5.76,grapeArrival+6.7);
+ const heading=Math.atan2(v.x,v.z)*(1-settle)+towards*settle;
+ const dir=PI*(1-turn)+heading*turn;
+ const x=p.x,z=p.z-.54*(1-back),y=.011+.251*(1-down);
+ if(pos.x!==x||pos.z!==Math.max(.93,z)){
+  pos.set(x,camHeight,Math.max(.93,z));setRoom()
+ }
+ g.steps.visible=t<grapeDeparture+.6;
+ if(t<4.2){
+  sinkWater(t,pour,.122+.007*cos(t*6),.95);
+  water.group.visible=true
+ }else if(water.group.visible)endSink();
+ const child=girl.root;child.visible=true;
+ child.position.set(x,y,z);child.rotation.y=dir;
+ girl.pose({time:t,stride:stride+back*PI*3,walk:move+.53*wave(4.18,4.49,5.35,5.63),laugh:u>5.1&&u<6.4});
+ const head=child.getObjectByName('head');
+ head.parent.rotation.x=.302*(1-lift)+.063+.08*offer;
+ head.rotation.x=-.093*(1-lift)-.412*settle+.025*sin(3.8*t);
+ head.rotation.y=-.145*(1-lift)+.015*sin(4.1*t)-.125*share;
+ const hold=.24+.07*offer;
+ const height=y+.62+.14*offer+.009*sin(2*stride)*move;
+ basket.position.set(8.64+.042*rinse*sin(4.13*t),.922+.007*rinse*sin(6*t),
+  .444+.021*rinse*cos(4.13*t)+.116*out);
+ const carrying=new V3(x+hold*sin(dir),height,z+hold*cos(dir));
+ basket.position.lerp(carrying,lift);
+ basket.position.y+=.103*wave(4.02,4.68,5.18,5.86);
+ basket.rotation.set(.034*rinse*cos(t*4),dir+.16*rinse*sin(t*3.5),.028*rinse*sin(t*5)+move*.016*sin(stride),'YXZ');
+ for(const side of [-1,1]){
+  const wrist=basket.localToWorld(new V3(side*.151,.058,-.044));
+  watchArm(girl,side,wrist,new V3(side*.43,-.89,-.29),[-.044,-side*.39,-side*.74])
+ }
+ life.shadow.visible=t>5.35;life.shadow.position.set(x,.032,z);
+ for(const adult of [dad,mom])adult.root.visible=t>grapeDeparture;
+ if(dad.root.visible)grapeParents(t,u,g);
+ if(u<7.25)draw()
+}
+function grapeParents(t,u,g){
+ const {dad,mom}=life.actors;
+ for(let i=0;i<2;i++){
+  const parent=i?mom:dad,side=i?1:-1;
+  const sec=u-(i?2.86:0);
+  const smooth=(a,b)=>{const f=lim((sec-a)/(b-a),0,1);return f*f*(3-2*f)};
+  const reach=smooth(.46,1.35),drawBack=smooth(1.39,2.49),bend=reach-drawBack;
+  const happy=sec>1.7&&sec<2.82,nod=Math.sin((sec-1.66)*6.3)*(smooth(1.66,1.99)-smooth(2.36,2.77));
+  parent.root.position.set(i?6.109:5.467,.51,i?5.952:5.957);
+  parent.root.rotation.y=PI+(i?.19:-.423);
+  parent.pose({time:t+i*.53,sit:1,laugh:happy});
+  const face=parent.root.getObjectByName('head');
+  face.parent.rotation.x=.031+.27*bend;
+  face.rotation.x=.133-.088*bend+.078*nod;
+  face.rotation.y=(i?-.18:-.258)+.03*Math.sin(2*t);
+  face.rotation.z=(i?-.072:.045)*drawBack;
+  // Rest Dad's free hand on top of the coat rather than inside the hem.
+  if(!i)watchArm(parent,1,parent.root.localToWorld(new V3(.184,.257,.255)),
+   new V3(.68,-.82,-.63),[.13,-.41,-.09]);
+  const bunch=g.basket.bunches[i],gift=g.gifts[i];
+  bunch.visible=sec<1.35;gift.visible=!bunch.visible;
+  if(!reach)continue;
+  const {hand}=parent.limbs[i];
+  // Keep the wrist slightly behind the stem. Use the solved palm as the
+  // attachment point after pickup so even shorter sleeves work correctly.
+  const aim=bunch.getWorldPosition(new V3());
+  const rest=parent.root.localToWorld(new V3(side*.16,.461,.328));
+  aim.lerp(rest,drawBack);aim.y+=.084*Math.sin(drawBack*PI);
+  const wrist=hand.getWorldPosition(new V3()).lerp(aim.add(new V3(i?.016:-.037,.017,.052)),reach);
+  watchArm(parent,side,wrist,new V3(side*.64,-.91,-.51),[.18,-side*.357,-side*.68*reach]);
+  if(gift.visible){
+   gift.position.copy(hand.localToWorld(new V3(0,-.011,.057)));
+   gift.rotation.set(.047,.315*side,.16*Math.sin(drawBack*PI)*side)
+  }
+ }
+}
+function grapeCamera(){
+ const {t}=life.grapes,{position:p}=life.actors.girl.root;
+ const angle=life.angle||0;
+ let span;
+ if(t<4.06){
+  cam.position.set(9.43,1.38,.253+angle*.56);
+  cam.lookAt(8.64,1.097,.635);
+  span=Math.max(.456,.427/cam.aspect)
+ }else if(p.z<3.088){
+  // Pull back in front of the doorway as she steps down.
+  cam.position.set(8.17+angle*.76,1.19,Math.min(4.34,2.54+(p.z-.85)*.89));
+  cam.lookAt(p.x,.912-.154*lim((t-4.53),0,1),p.z-.049);
+  span=Math.max(.54,.354/cam.aspect)
+ }else if(p.x>7.14){
+  cam.position.set(6.093,1.32,3.63+angle);
+  cam.lookAt(p.x,.76,p.z);
+  span=Math.max(.359,.282/cam.aspect)*2.01/Math.max(1.32,p.x-6.093)
+ }else if(p.z<4.78){
+  cam.position.set(5.27,1.215,4.527+angle);
+  cam.lookAt(p.x,.776,p.z);
+  span=Math.max(.639,.421/cam.aspect)
+ }else{
+  cam.position.set(4.992+angle,1.36,4.294-angle*.27);
+  const approach=lim((grapeArrival-t)/.98,0,1);
+  cam.lookAt(5.823+.312*approach,1.013-.101*approach,5.671-.31*approach);
+  span=Math.max(.39,.518/cam.aspect)*(1+.36*approach)
+ }
+ cam.fov=lim(2*Math.atan(span)/rad*fov/89,22,117)
 }
 
 ;// The fixture meshes have been merged in world space. Rotate about the pin
@@ -11163,91 +11439,62 @@ function wallMap(canvas){
 function wallCanvas(w,h){
  const c=document.createElement('canvas');c.width=w;c.height=h;return c
 }
-function wallStar(c,x,y,r,n=4){
- c.beginPath();
- for(let k=0;k<2*n;k++){
-  const a=k*PI/n,v=k%2?r*(n===4?.275:.48):r;
-  c[k?'lineTo':'moveTo'](x+v*Math.sin(a),y-v*Math.cos(a))
- }
- c.closePath();c.fill()
-}
-function makeWallBoard(){
- const panel=wallCanvas(1440,1320),c=panel.getContext('2d');
- const g=c.createLinearGradient(0,0,0,1320);
- g.addColorStop(0,'#26395b');g.addColorStop(.45,'#344e73');g.addColorStop(1,'#406587');
- c.fillStyle=g;c.fillRect(0,0,1440,1320);
- for(let i=0;i<370;i++){
-  c.fillStyle=i%3?'#fff9cd78':'#ffe7b2';
-  const x=i*571.31%1440,y=i*i*7.373%1320;
-  if(y<163&&x>351&&x<1089)continue;
-  wallStar(c,x,y,i%9?1.55:6.5)
- }
- c.strokeStyle='#e8bd818c';c.lineWidth=2;c.strokeRect(14,14,1412,1292);
- c.strokeStyle='#ffe3a0';c.lineWidth=3;
- for(const dir of [-1,1]){
-  c.save();c.translate(720,0);c.scale(dir,1);
-  c.beginPath();c.moveTo(317,103);c.bezierCurveTo(447,99,526,188,684,40);c.stroke();
-  for(const [x,y,size] of [[366,106,11],[442,116,18],[525,119,10],[602,100,19],[653,66,11]]){
-   c.fillStyle='#ffe8a5';wallStar(c,x,y,size,5)
-  }
-  c.restore()
- }
- c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff3d6';
- c.font='600 65px "STKaiti","KaiTi","Microsoft YaHei",sans-serif';
- c.fillText('我 们 的 照 片 墙',720,95);
- c.fillStyle='#f6c275';wallStar(c,454,92,20);wallStar(c,986,92,20);
- for(let row=0;row<3;row++){
-  const y=202+row*356;
-  c.strokeStyle='#e7cd95';c.lineWidth=3;c.beginPath();c.moveTo(36,y-18);
-  c.quadraticCurveTo(720,y+27,1404,y-18);c.stroke();
-  for(const x of [36,1404]){c.fillStyle='#efb457';c.beginPath();c.arc(x,y-18,9,0,PI*2);c.fill()}
- }
- return panel
-}
+// The slot's fixed origin keeps the tap target and the family animation in sync.
+// Align every print to the peg at its top, regardless of its aspect ratio.
+const clipHeight=.193;
 function makeWallPrint(i,image){
- const canvas=wallCanvas(350,386),c=canvas.getContext('2d');
- const colors=['#94b5bc','#db9988','#92a4cd','#d1ae76'];
- c.fillStyle='#fff9eb';c.fillRect(0,0,350,386);
- c.fillStyle=image?'#f1ecdf':['#e2ebea','#f6e5df','#e1e8f5','#f7edd8'][(i+Math.floor(i/4))%4];
- c.fillRect(15,17,320,310);
- if(image){
-  const scale=Math.min(320/image.width,310/image.height);
-  const w=image.width*scale,h=image.height*scale;
-  c.imageSmoothingQuality='high';c.drawImage(image,175-w/2,172-h/2,w,h)
- }else{
-  c.fillStyle='#fffef4';c.beginPath();c.arc(175,168,52,0,2*PI);c.fill();
-  c.fillStyle='#536a82';c.fillRect(171,142,8,52);c.fillRect(149,164,52,8);
-  c.fillStyle=colors[(i+Math.floor(i/4))%4];
-  for(const [x,y,r] of [[75,99,14],[264,222,16],[292,78,8],[106,237,8]])wallStar(c,x,y,r)
- }
- c.textAlign='center';c.textBaseline='middle';c.font='bold 27px Georgia,serif';
- c.fillStyle='#786047';c.fillText(('0'+(i+1)).slice(-2),175,356);
- c.fillStyle=colors[i%4];wallStar(c,126,355,9,5);wallStar(c,224,355,9,5);
- const mesh=new T.Mesh(new T.PlaneGeometry(.35,.386),new T.MeshBasicMaterial({map:wallMap(canvas),side:T.DoubleSide}));
- mesh.position.set(0,0,.001);
+ const scale=Math.min(.35/image.width,.386/image.height);
+ const width=image.width*scale,height=image.height*scale;
+ const canvas=wallCanvas(Math.max(1,Math.round(width*1400)),Math.max(1,Math.round(height*1400)));
+ const c=canvas.getContext('2d');c.imageSmoothingQuality='high';
+ c.drawImage(image,0,0,canvas.width,canvas.height);
+ const mesh=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:wallMap(canvas),side:T.DoubleSide}));
+ mesh.position.set(0,clipHeight-height/2,.001);
  const card=new T.Group();card.name='照片 '+(i+1);card.add(mesh);
+ card.userData.print={width,height,top:clipHeight};
  card.position.copy(wallSlot(i));card.rotation.y=-PI/2;
  return card
+}
+function makeWallTargets(){
+ // A shared, small add button appears only when choosing a spot.
+ const canvas=wallCanvas(128,128),c=canvas.getContext('2d');
+ c.fillStyle='#fffaf0';c.beginPath();c.arc(64,64,58,0,PI*2);c.fill();
+ c.strokeStyle='#b9986d';c.lineWidth=3;c.stroke();
+ c.strokeStyle='#52627a';c.lineWidth=7;c.lineCap='round';c.beginPath();
+ c.moveTo(39,64);c.lineTo(89,64);c.moveTo(64,39);c.lineTo(64,89);c.stroke();
+ const material=new T.MeshBasicMaterial({map:wallMap(canvas),transparent:true,depthWrite:false});
+ const geo=new T.PlaneGeometry(.146,.146);
+ return Array.from({length:12},(_,i)=>{
+  const plus=new T.Mesh(geo,material);plus.rotation.y=-PI/2;
+  plus.position.copy(wallSlot(i));plus.position.y+=.074;
+  return plus
+ })
 }
 function prepareWall(){
  const w=wallState,group=w.room=new T.Group();
  group.name='星空儿童房 · 照片墙';group.rotation.y=-PI/2;group.position.set(3.311,1.74,5.93);
  scene.add(group);
- const frame=new T.Mesh(new T.BoxGeometry(1.864,1.716,.052),new T.MeshLambertMaterial({color:0xd4a067}));
- group.add(frame);
- const board=new T.Mesh(new T.PlaneGeometry(1.8,1.65),new T.MeshBasicMaterial({map:wallMap(makeWallBoard())}));
- board.position.z=.028;group.add(board);
  const clips=dessertMesh(({oval,stick})=>{
+  for(let row=0;row<3;row++){
+   const y=wallSlot(row*4).y-group.position.y+clipHeight;
+   const cord=x=>[x,y-.008+.041*x*x,.048];
+   for(let k=-8;k<8;k++)stick('#bd905c',cord(k*.108),cord((k+1)*.108),.009);
+   for(const x of [-.864,.864]){
+    const h=cord(x)[1];
+    stick('#906037',[x,h,-.02],[x,h,.051],.019);
+    oval('#dc9b4c',x,h,.053,.025,.025,.014);
+    oval('#ffe7ad',x-.006,h+.006,.066,.007,.007,.003)
+   }
+  }
   for(let i=0;i<12;i++){
-   const v=wallSlot(i),x=v.z-5.93,y=v.y-1.74;
-   stick('#233c57',[x+.006,y-.206,.031],[x+.006,y+.18,.031],.355,.005);
+   const v=wallSlot(i),x=v.z-group.position.z,y=v.y-group.position.y;
    stick('#9a7951',[x,y+.161,.042],[x,y+.21,.042],.038,.027);
    stick(['#f2b35a','#89bba8','#e99178','#edc995'][i%4],[x-.003,y+.151,.076],[x+.003,y+.214,.076],.033,.019);
    oval('#fff4c4',x,y+.178,.087,.008,.008,.004)
   }
  });
  group.add(clips);
- w.empty=Array.from({length:12},(_,i)=>makeWallPrint(i,null));
+ w.empty=makeWallTargets();
  for(const c of w.empty)scene.add(c);
  w.started=true;
  if(window.addEventListener){
@@ -11263,7 +11510,7 @@ function wallVisibility(){
  w.room.visible=show;
  for(let i=0;i<12;i++){
   const pic=w.pictures[i];
-  w.empty[i].visible=show&&!pic;
+  w.empty[i].visible=show&&!pic&&life.outing==='photoWall'&&!w.playing&&!w.loading;
   if(pic)pic.visible=show
  }
 }
@@ -11496,10 +11743,10 @@ function openWallDialog(slot,immediate=false){
  function show(i){
   index=i;preview=null;
   const src=w.slots[i];
-  page('第 '+(i+1)+' 个相框');
+  page('照片位 '+(i+1));
   if(src)contents.append(img(src));
   else contents.append(button('＋　从相册选一张',pick,'wallPicker'));
-  actions.append(button('全部相框',grid));
+  actions.append(button('全部照片',grid));
   if(src)actions.append(button('取下',remove,'danger'),button('换一张',pick,'primary'));
   else actions.append(button('选择照片',pick,'primary'))
  }
@@ -11517,7 +11764,7 @@ function openWallDialog(slot,immediate=false){
    if(!valid())return;
    preview=url;
    const old=w.slots[index];
-   page((old?'替换':'贴到')+'第 '+(index+1)+' 个相框');
+   page((old?'替换第 '+(index+1)+' 张照片':'挂在第 '+(index+1)+' 个位置'));
    contents.append(img(url));
    if(old)message('确认后替换墙上的原照片。'+info());
    actions.append(button('取消',()=>show(index)),button('重新选',pick),button(old?'确认更换':'一起贴上',()=>save(preview),'primary'))
@@ -11536,7 +11783,7 @@ function openWallDialog(slot,immediate=false){
    putWallPicture(index,url,image);
    w.busy=false;closeWallDialog();
    if(url)beginMount(index);
-   else{if(w.last===index)w.last=null;wallMenu();say('妈妈','相框空出来啦，可以换一张新的。')}
+   else{if(w.last===index)w.last=null;wallMenu();say('妈妈','这里空出来啦，可以换一张新的。')}
   }catch(err){
    if(valid())message(err.message||'没有保存成功，请再试一次。',true)
   }finally{if(valid())w.busy=false}
@@ -11598,15 +11845,17 @@ function posePhotoFamily(t,slot,card){
   const palm=girl.root.localToWorld(W(s*.084,under?.039:.172,-.076));
   watchArm(dad,s,palm,W(s*.65,-1,-.18),[under?-.16:.087,-s*.488,s*(under?1.45:.65)])
  }
- // The print and both hands share the same path until she smooths the
- // lower border, then the print stays anchored as she withdraws her arms.
+ // Follow the visible print even when a landscape photo hangs high on the line.
+ const {width,height:paperHeight,top}=card.userData.print;
  card.position.set(3.25-.082*(1-lift)-.175*(1-reach),y+(1.327-y)*(1-lift)+.027*Math.sin(PI*reach),
   z+side*(.101*(1-lift)+.029*(1-reach)));
  card.rotation.set(-.116*(1-reach),-PI/2+side*.221*(1-reach),side*.101*(1-reach),'YXZ');
  for(const s of [-1,1]){
   const outer=s===side;
-  const wrist=card.localToWorld(W(side*(outer?(low?.085:.031)-.037*press:.157),
-   (low?.004:high?-.131:-.084)+(outer?-.032:.026)+.039*press,low&&outer?.087:.078));
+  const px=side*(outer?(low?.085:.031)-.037*press:.157);
+  const py=(low?.004:high?-.131:-.084)+(outer?-.032:.026)+.039*press;
+  const wrist=card.localToWorld(W(lim(px,-width*.45,width*.45),
+   lim(py,top-.9*paperHeight,top-.1*paperHeight),low&&outer?.087:.078));
   wrist.lerp(girl.root.localToWorld(W(s*.138,.169,.193)),letGo);
   watchArm(girl,s,wrist,W(s*.65,-.96,-.33),[
    (low?.184:high?-.312:-.051)*(1-letGo)+.19*letGo,
@@ -13557,6 +13806,7 @@ const outingModules={
  tea:{enter:startTea,exit:endTea,pose:poseTea,camera:teaCamera},
  brush:{enter:startBrush,exit:endBrush,pose:poseBrush,camera:brushCamera},
  seat:{enter:startSeat,exit:endSeat,pose:poseSeat,camera:seatCamera},
+ grapes:{enter:startGrapes,exit:endGrapes,pose:poseGrapes,camera:grapeCamera},
  sink:{enter:startSink,exit:endSink,pose:poseSink,camera:sinkCamera},
  coffee:{enter:startCoffee,exit:endCoffee,pose:poseCoffee,camera:coffeeCamera},
  office:studyScene,library:studyScene,both:chefScene,fry:chefScene,soup:chefScene,chop:prepScene,salad:prepScene,cake:snackScene,ice:snackScene
@@ -13570,6 +13820,7 @@ const kitchenWords={
  salad:['妈妈','红的、黄的、绿的，拌一碗彩虹沙拉！'],
  ice:['女儿','第一口是草莓味的！妈妈也尝一口。'],
  cake:['女儿','最上面的草莓，我们三个一起分！'],
+ grapes:['女儿','我来洗葡萄，给爸爸妈妈一人一串！'],
  sink:['妈妈','把蔬菜洗干净，再一起做沙拉吧。']
 };
 function updateFixtures(t){
@@ -13664,6 +13915,7 @@ function endOuting(){
  life.outing='';body.classList.remove('outside');body.classList.remove('details')
 }
 function outingReturn(){
+ if(life.outing==='grapes')return life.grapes.t>=grapeArrival?'sofa':activeRoom==='厨房'?'kitchen':null;
  if(life.outing==='viewSnow'||life.outing==='viewFireworks')return 'sofa';
  if(life.outing==='fitting')return 'closet';
  if(life.outing==='ladder')return 'desk';
@@ -13678,6 +13930,7 @@ function outingReturn(){
  return isSnack()?'fridge':'kitchen'
 }
 function outingHint(){
+ if(life.outing==='grapes')return grapeHint();
  if(life.outing==='photoWall')return wallHint();
  if(life.outing==='fuLesson')return life.fuDoor?'新春纳福　·　福字贴好啦':fuHint();
  if(life.outing==='viewFireworks')return '点窗外再放一束烟花　·　拖动换角度';
@@ -13705,6 +13958,7 @@ function outingHint(){
  return '点画面再做一次　·　拖动换角度'
 }
 function outingActions(add){
+ if(life.outing==='grapes')return grapeButtons(add);
  if(life.outing==='photoWall')return wallActions(add);
  if(life.outing==='fuLesson'){
   if(!life.fuDoor)return fuButtons(add);
@@ -13764,7 +14018,7 @@ function outingActions(add){
  }else if(id==='washface'){
   add('washface','再洗一次','');add('brush','刷牙','');exit='洗好了'
  }else if(id==='seat')exit='起身';
- else if(id==='sink'){add('wash','洗菜','');add('chop','切菜','');exit='关水龙头'}
+ else if(id==='sink'){add('grapes','洗葡萄','');add('wash','洗菜','');add('chop','切菜','');exit='关水龙头'}
  else if(isSnack()){
   add('repeat','吃一口','');
   if(id==='ice')add('cake','尝尝蛋糕','');else add('ice','吃冰淇淋','');
@@ -13779,6 +14033,7 @@ function outingActions(add){
  add('finish',exit,'')
 }
 function outingAction(id){
+ if(life.outing==='grapes')return grapeAction(id);
  if(life.outing==='photoWall')return wallAction(id);
  if(life.outing==='tea'&&['teaMoon','moonGaze','moonDetail','sliceMoon'].includes(id))return moonTeaAction(id);
  if(moonTeaActive()&&life.tea.slicing)return;
@@ -13837,6 +14092,7 @@ function outingAction(id){
  familyActions();draw()
 }
 function outingHit(ray){
+ if(life.outing==='grapes')return grapeHit(ray);
  if(life.outing==='photoWall')return wallTouch(ray);
  if(life.outing==='fuLesson'){if(!life.fuDoor)fuTap();return true}
  if(life.outing==='viewFireworks'){doAction('spark');return true}
