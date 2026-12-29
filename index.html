@@ -465,6 +465,124 @@ body.deskWriting #memory.writingPage{background:linear-gradient(180deg,#04102503
 .wallStatus{font-size:12px;color:#68594b;line-height:1.6;text-align:left}.wallStatus.warning{color:#9b3220}
 @media(max-width:400px),(max-height:520px){.wallBook{padding:12px;gap:10px}.wallOptions button{font-size:13px;padding:7px 12px}.wallGrid{gap:6px}.wallTop h2{font-size:18px}.wallShade .wallPicker{height:110px}}
 @media(max-height:500px){.wallPage img{max-height:37vh}.wallShade button.wallCell{height:clamp(35px,12vh,62px)}.wallPage.wallGrid{gap:5px}.wallStatus{font-size:11px}.wallBook{gap:6px;padding:8px 16px}.wallOptions button{min-height:35px}.wallTop,.wallShade button.wallX{height:30px;min-height:30px}}
+
+body.travelling>:not(#stage):not(#travel):not(script){display:none!important}
+body.travelling:after{display:none}
+#travel{position:fixed;z-index:70;inset:0;color:#fff9eb;isolation:isolate;touch-action:none;user-select:none;font-family:"Microsoft YaHei UI","PingFang SC",sans-serif;--tint:#f6c07e38;--ink:#173d3e}
+#travel button{font-size:14px;min-height:42px;cursor:pointer;transition:background .17s,transform .2s;line-height:1.35}
+#travel button:active{transform:scale(.96)}
+#travel button:disabled{opacity:.38;cursor:default}
+#travel svg{stroke-width:1.65;width:18px;height:18px}
+#travel.inBook{display:grid;place-items:center;background:radial-gradient(ellipse at 52% 35%,#3c2e2699,#161317ea);backdrop-filter:blur(10px);overflow:auto;touch-action:pan-y;padding:56px 12px 14px}
+#travel .folio{position:relative;display:grid;justify-items:center;width:min(88vw,880px,122vh);animation:unfoldBook .5s ease-out}
+#travel .leaves{display:grid;grid-template-columns:1fr 1fr;position:relative;color:#533828;border:8px solid #1d5355;border-radius:14px;background:#fbf4df;box-shadow:0 2px #c5b294,0 4px #f5edd8,0 6px #c5b294,0 13px #133b40,0 25px 40px #0007;overflow:visible;width:100%}
+#travel .leaves:after{position:absolute;inset:0 47%;content:"";pointer-events:none;background:linear-gradient(90deg,transparent,#8163412b 45%,#60422267 49%,#fffbedc9 52%,#b9a38335 58%,transparent)}
+#travel .verse,#travel .printPage{padding:8% 10%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(12px,3.1vh,30px);background:linear-gradient(120deg,#fbf5e8,#f2e8cf);border-radius:5px}
+#travel .verse{font:17px/2.1 'STKaiti',KaiTi,serif;text-align:center;background:linear-gradient(80deg,#f7ecd6,#fffaf0)}
+#travel .number{font:12px/1.4 'Microsoft Yahei',sans-serif;color:#917249;letter-spacing:.14em}
+#travel h2{font:500 clamp(34px,5vw,60px)/1.1 'STKaiti',KaiTi,serif;letter-spacing:.15em;color:#213e3c;margin:0;display:flex;align-items:center}
+#travel h2 em{font:normal 12px/1.1 KaiTi,serif;letter-spacing:0;background:#b6402e;color:#fff5d8;border-radius:3px;padding:4px 3px;transform:rotate(4deg)}
+#travel p{margin:0;font-size:clamp(15px,1.6vw,19px)}
+#travel .inkBridge{width:60%;height:auto;color:#98704a;stroke-width:1.25}
+#travel [data-travel=enter]{background:#165552;color:#fff4d7;font:15px 'Microsoft YaHei UI',sans-serif;letter-spacing:.09em;padding:12px 24px;box-shadow:0 3px 10px #19393430}
+#travel [data-travel=image]{display:block;padding:9px 9px 20px;width:100%;background:#fffcf2;box-shadow:1px 4px 12px #592f1a45;border-radius:1px;transform:rotate(2deg);position:relative;transition:transform .56s,filter .45s;min-height:0}
+#travel [data-travel=image]:hover{transform:rotate(0) scale(1.02)}
+#travel [data-travel=image]:after{content:'';position:absolute;top:-8px;left:29%;height:23px;width:42%;background:#d4b47585;transform:rotate(-6deg)}
+#travel [data-travel=image] img{width:100%;aspect-ratio:3/4;display:block;object-fit:contain;max-height:58vh;pointer-events:none}
+#travel.throughPrint [data-travel=image]{transform:translateX(-30%) scale(3.8);filter:brightness(1.18);z-index:6}
+#travel .pageTools,#travel .riverBar,#travel .upperTools,#travel.inBook [data-travel=home]{display:flex;align-items:center;justify-content:center;padding:4px;gap:3px;background:#1d2428df;border:1px solid #fff3d943;backdrop-filter:blur(13px);box-shadow:0 5px 24px #09060a36;border-radius:28px}
+#travel .pageTools{margin-top:33px}
+#travel .pageTools span{font-size:13px;color:#ffedce}
+#travel .pageTools button:nth-of-type(-n+2){font-size:24px;line-height:18px}
+#travel .pageTools button:nth-of-type(3){background:#fff1d7;color:#413329}
+#travel.inBook [data-travel=home],#travel .upperTools{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top))}
+#travel.inBook [data-travel=home]{padding:9px 16px}
+#travel .albumZoom{position:absolute;inset:0;border-radius:0;background:#111d;color:white;z-index:10}
+#travel .albumZoom img{max-width:94vw;max-height:94vh}
+#travel.onRiver{cursor:grab;animation:unfoldView .75s both;background:linear-gradient(#0d13286b,transparent 21%,transparent 74%,#0c12278a)}
+#travel .littleTrip{position:absolute;right:max(18px,env(safe-area-inset-right));top:42%;display:grid;gap:9px;justify-items:end}
+#travel .littleTrip button{background:#34251bd6;border:1px solid #ffe4b470;box-shadow:0 3px 16px #0002;color:#fff2d6}
+#travel .littleTrip button:hover{background:#5b3427}
+#travel .littleTrip svg{color:#ffd78e}
+#travel .tripName{position:absolute;left:max(24px,env(safe-area-inset-left));top:max(19px,env(safe-area-inset-top));font:26px 'STKaiti',KaiTi,serif;letter-spacing:.16em;text-shadow:0 2px 5px #111a}
+#travel .tripName small{display:block;font:12px 'Microsoft YaHei',sans-serif;letter-spacing:.12em;margin-top:5px}
+#travel .riverBar{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:97%;width:max-content}
+#travel [data-travel=boat]{background:#ffedc9;color:#422b1c}
+#travel .travelNotice{position:absolute;max-width:80vw;bottom:max(91px,calc(78px + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);padding:9px 17px;line-height:1.6;border-radius:16px;background:#18191ccd;color:#fff8e5;font-size:14px;width:max-content;pointer-events:none}
+#travel.inBook .travelNotice{top:12px;bottom:auto;max-width:55vw}
+@keyframes unfoldBook{from{transform:perspective(1500px) rotateX(15deg) scale(.92);opacity:.2}}
+@keyframes unfoldView{from{background-color:#fff8e6c9}to{background-color:transparent}}
+@media(max-aspect-ratio:4/5){
+ #travel.inBook{padding-top:65px}
+ #travel .folio{width:min(84vw,45vh)}
+ #travel .leaves{display:flex;flex-direction:column-reverse;border-width:6px}
+ #travel .leaves:after,#travel .inkBridge,#travel p{display:none}
+ #travel .printPage{padding:9% 8% 2%;background:#fff8eb}
+ #travel [data-travel=image]{padding:6px 6px 13px;transform:rotate(1deg)}
+ #travel.throughPrint [data-travel=image]{transform:scale(3.5)}
+ #travel [data-travel=image] img{max-height:46vh}
+ #travel .verse{padding:6% 4%;gap:12px;background:#fff8eb}
+ #travel h2{font-size:32px;line-height:1}
+ #travel .number{font-size:10px}
+ #travel .pageTools{margin-top:24px}
+}
+@media(max-width:600px){
+ #travel .riverBar{gap:0;border-radius:19px;bottom:max(12px,env(safe-area-inset-bottom))}
+ #travel .riverBar button{padding:8px clamp(6px,2.3vw,13px);font-size:12px;flex-direction:column;border-radius:15px;gap:4px}
+ #travel .upperTools,#travel.inBook [data-travel=home]{right:10px;top:max(10px,env(safe-area-inset-top))}
+ #travel .upperTools button,#travel .pageTools button{padding:7px 11px;font-size:13px;min-height:36px}
+ #travel .littleTrip{right:12px;top:13%;display:flex;gap:6px}
+ #travel .littleTrip button{padding:6px 10px;font-size:12px;min-height:34px}
+ #travel .tripName{left:16px;font-size:22px}
+ #travel .tripName small{font-size:11px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #travel .inkBridge,#travel .number{display:none}
+ #travel.inBook{padding:10px}
+ #travel .folio{width:min(66vw,110vh)}
+ #travel .verse,#travel .printPage{gap:6px;padding:6%}
+ #travel .pageTools{margin-top:19px}
+ #travel .verse p{font-size:13px;line-height:1.65}
+ #travel h2{font-size:26px}
+ #travel [data-travel=enter]{min-height:35px;padding:8px 14px}
+ #travel .riverBar{bottom:7px}
+ #travel .riverBar button{font-size:12px;padding:7px 12px;min-height:34px}
+ #travel .travelNotice{bottom:58px;font-size:12px}
+}
+#travel .helm,#travel .stallTalk{
+ position:absolute;bottom:max(91px,calc(68px + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);
+ background:#18282bed;border:1px solid #ffe4ae55;box-shadow:0 7px 30px #0b141935;backdrop-filter:blur(12px);cursor:default
+}
+#travel .helm{display:flex;align-items:center;gap:3px;padding:4px;border-radius:30px;width:max-content}
+#travel .helm button{touch-action:none;-webkit-touch-callout:none;padding:9px 14px;gap:6px}
+#travel .helm button:is([data-travel=left],[data-travel=right]){background:#ffe8b4;color:#382710;min-width:91px}
+#travel .helm button:active{background:#e3ab5c;color:#382710}
+#travel .helm [data-travel=follow]:disabled{opacity:1;color:#ffe3af;background:#ffffff18}
+#travel.sailing .travelNotice{bottom:max(159px,calc(131px + env(safe-area-inset-bottom)))}
+#travel .stallTalk{bottom:max(26px,env(safe-area-inset-bottom));color:#38291e;width:min(90vw,405px);padding:18px 24px;
+ border-radius:20px;background:linear-gradient(125deg,#fffbef,#ffefd7);border:1px solid #fffbe5;box-shadow:0 10px 42px #170d093b}
+#travel .stallTalk strong{color:#a0472e;display:flex;align-items:center;gap:7px;font-size:15px;letter-spacing:.14em}
+#travel .stallTalk p{display:block;line-height:1.72;font-size:16px;margin:7px 0 13px}
+#travel .stallTalk div{display:flex;justify-content:flex-end;gap:9px}
+#travel .stallTalk button{min-width:98px;background:#ebdcc5;color:#61482f}
+#travel .stallTalk [data-travel=yes]{background:#a9402d;color:white}
+@media(max-width:600px){
+ #travel .helm{bottom:max(88px,calc(75px + env(safe-area-inset-bottom)));gap:1px}
+ #travel .helm button{min-height:44px;padding:6px clamp(6px,2.35vw,12px);font-size:12px;gap:3px}
+ #travel .helm button:is([data-travel=left],[data-travel=right]){min-width:clamp(60px,19vw,82px)}
+ #travel .stallTalk{padding:14px 18px}
+ #travel .stallTalk p{font-size:15px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #travel .helm{bottom:57px}
+ #travel .helm button{min-height:35px;font-size:12px;padding:6px 9px}
+ #travel.sailing .travelNotice{bottom:auto;top:8px;max-width:42vw}
+ #travel .stallTalk{bottom:max(9px,env(safe-area-inset-bottom));padding:8px 16px;width:min(87vw,584px);display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
+ #travel .stallTalk strong{font-size:12px}
+ #travel .stallTalk p{font-size:13px;line-height:1.4;margin:2px 0}
+ #travel .stallTalk div{grid-row:1/3;grid-column:2}
+ #travel .stallTalk button{font-size:13px;padding:5px 9px;min-width:75px}
+}
 </style>
 <div id="memory" hidden role="dialog" aria-modal="true" aria-labelledby="entryTitle">
   <section id="entryScene">
@@ -755,28 +873,31 @@ const JournalStore=(()=>{
    }catch(e){await forget(owner);saved=false;throw e}
   }
   async function logout(){await forget(owner);saved=false}
-  const photoKey=slot=>[name,salt,slot];
-  async function readPhoto(box,slot){
+  // Keep the original numeric wall slots intact. Album slots have their
+  // own IndexedDB keys and authenticated labels, even at the same index.
+  const photoKey=(slot,album)=>album?[name,salt,'album',slot]:[name,salt,slot];
+  const photoLabel=(slot,album)=>(album?'album/':'photo/')+slot;
+  async function readPhoto(box,slot,album){
    if(!box)return null;
-   return photoData(await unseal(key,'photo/'+slot,box,'本机照片无法读取，请重新登录后重试。'))
+   return photoData(await unseal(key,photoLabel(slot,album),box,'本机照片无法读取，请重新登录后重试。'))
   }
-  async function photos(){
+  async function photos(album=false){
    const boxes=Array(photoCount).fill(null);
    await access(false,owner,people=>{
     for(let i=0;i<photoCount;i++){
-     const req=people.get(photoKey(i));
+     const req=people.get(photoKey(i,album));
      req.onsuccess=()=>{boxes[i]=req.result}
     }
    });
-   return Promise.all(boxes.map(readPhoto))
+   return Promise.all(boxes.map((box,i)=>readPhoto(box,i,album)))
   }
-  async function setPhoto(slot,data,expected){
-   if(!Number.isInteger(slot)||slot<0||slot>=photoCount)fail('请选择照片墙上的相框。');
+  async function setPhoto(slot,data,expected,album=false){
+   if(!Number.isInteger(slot)||slot<0||slot>=photoCount)fail(album?'请选择相册里的照片。':'请选择照片墙上的相框。');
    photoData(data);
-   const id=photoKey(slot),changed='这张照片已在其他页面更新，请重新打开照片墙。';
+   const id=photoKey(slot,album),changed=album?'这张照片已在其他页面更新，请重新打开相册。':'这张照片已在其他页面更新，请重新打开照片墙。';
    const old=await access(false,owner,people=>people.get(id));
-   if(await readPhoto(old,slot)!==expected)fail(changed);
-   const box=data===null?null:await seal(key,'photo/'+slot,data);
+   if(await readPhoto(old,slot,album)!==expected)fail(changed);
+   const box=data===null?null:await seal(key,photoLabel(slot,album),data);
    // Recheck the ciphertext in the write transaction, including additions
    // to empty slots that raced with encryption in another tab.
    let updated=false;
@@ -971,16 +1092,16 @@ window.HomeJournal=(()=>{
  });
  function changeAccount(next){
   account=next;
-  const check=()=>{if(account!==next)throw new Error('登录账号已变更，请重新打开照片墙。')};
+  const check=album=>{if(account!==next)throw new Error(album?'登录账号已变更，请重新打开相册。':'登录账号已变更，请重新打开照片墙。')};
   photoSession=next&&Object.freeze({
-   name:next.name,
-   async photos(){
-    check();const result=await next.photos();check();return result
+   name:next.name,albumSlots:true,
+   async photos(album=false){
+    check(album);const result=await next.photos(album);check(album);return result
    },
-   async setPhoto(slot,data,expected){
-    check();
+   async setPhoto(slot,data,expected,album=false){
+    check(album);
     if(writing)throw new Error('正在处理手账，请稍后再试。');
-    const saving=next.setPhoto(slot,data,expected);
+    const saving=next.setPhoto(slot,data,expected,album);
     pending.add(saving);
     try{await saving}finally{pending.delete(saving)}
    }
@@ -1423,7 +1544,7 @@ window.HomeJournal=(()=>{
    message.textContent=started?'首次绘制用时较长，可以先看效果图。':'下载较慢，可以继续等待或重试。';
    retry.hidden=false;
  },12000);
- app=document.createElement('script');app.src='home-snowbook.js?home=photoWall2'+(attempt?'&retry='+Date.now():'');
+ app=document.createElement('script');app.src='home-snowbook.js?home=shantang2'+(attempt?'&retry='+Date.now():'');
  app.onerror=function(){boot.fail('小屋文件下载中断，请检查网络后重试。')};
  app.onload=function(){if(!started)boot.fail('浏览器不支持当前 3D 脚本，请换用系统浏览器。')};
  document.body.appendChild(app);
