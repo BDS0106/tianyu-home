@@ -8228,7 +8228,7 @@ function familyPrint(){
  let shade;
  try{
   const fitting=life.outing==='fitting';
-  const caption=life.outing==='cocoa'?'新年快乐，我们碰出了一颗星':life.outing==='grapes'?'我给爸爸妈妈洗葡萄':life.fuDoor?'福到我们家':life.outing==='fuLesson'?'爸爸教我写福字':life.outing==='viewFireworks'?'新年快乐，烟花满天':moonTeaActive()?'一家人，月正圆':life.giftStart!=null?'新年第一份压岁钱':life.morning?'早安，我的小星星':fitting?(inShells()?'穿上运动装，一起出发':inGala()?'月光下的婚礼纪念照':inPajamas()?'星月睡衣，晚安啦':inCoats()?'穿上风衣，一起去散步':inFall()?'我们一起过秋天':'今天，我们一起试新衣'):life.outing==='familysleep'?'今晚，我们一起做个好梦':life.outing==='bedplay'?'小熊也想挨着我们坐':life.outing==='party'?(life.birthday==='girl'?'小星星':guestNames[life.birthday])+'，生日快乐！':isStudy()?(life.outing==='office'?'爸爸妈妈的工作日':'和爸妈一起翻开星空'):life.outing==='watch'?'爸爸怀里的小星星':life.outing==='tea'?'阳台上的晚茶':life.workshop?'我们一起造的星星号':life.bedtime?'晚安，我的小星星':life.outing==='viewSnow'?(life.snow?'一家三口看雪':'窗边的风景'):life.meal&&life.supper.reunion?'团圆年夜饭':life.meal?({hotpot:'围在一起吃火锅',breakfast:'早安，一家人',dinner:'一家人的晚饭',western:'一起吃西餐',jiaozi:'新春团圆饺子',wrap:'过年包饺子'})[life.mealKind]:life.pose==='hug'?'爸爸的怀抱':'沙发上的一家三口';
+  const caption=life.outing==='cocoa'?(life.cocoa.fireTime>5?'新年快乐，烟花里的全家福':'新年快乐，我们碰出了一颗星'):life.outing==='grapes'?'我给爸爸妈妈洗葡萄':life.fuDoor?'福到我们家':life.outing==='fuLesson'?'爸爸教我写福字':life.outing==='viewFireworks'?'新年快乐，烟花满天':moonTeaActive()?'一家人，月正圆':life.giftStart!=null?'新年第一份压岁钱':life.morning?'早安，我的小星星':fitting?(inShells()?'穿上运动装，一起出发':inGala()?'月光下的婚礼纪念照':inPajamas()?'星月睡衣，晚安啦':inCoats()?'穿上风衣，一起去散步':inFall()?'我们一起过秋天':'今天，我们一起试新衣'):life.outing==='familysleep'?'今晚，我们一起做个好梦':life.outing==='bedplay'?'小熊也想挨着我们坐':life.outing==='party'?(life.birthday==='girl'?'小星星':guestNames[life.birthday])+'，生日快乐！':isStudy()?(life.outing==='office'?'爸爸妈妈的工作日':'和爸妈一起翻开星空'):life.outing==='watch'?'爸爸怀里的小星星':life.outing==='tea'?'阳台上的晚茶':life.workshop?'我们一起造的星星号':life.bedtime?'晚安，我的小星星':life.outing==='viewSnow'?(life.snow?'一家三口看雪':'窗边的风景'):life.meal&&life.supper.reunion?'团圆年夜饭':life.meal?({hotpot:'围在一起吃火锅',breakfast:'早安，一家人',dinner:'一家人的晚饭',western:'一起吃西餐',jiaozi:'新春团圆饺子',wrap:'过年包饺子'})[life.mealKind]:life.pose==='hug'?'爸爸的怀抱':'沙发上的一家三口';
   const src=renderer.domElement,card=document.createElement('canvas'),ctx=card.getContext('2d');
   const sw=src.width,sh=src.height;
   const cw=Math.min(sw,sh*1.91),ch=life.outing==='cocoa'?sh:Math.min(sh,sw*(life.fuDoor||moonTeaActive()||life.outing==='viewFireworks'?1.78:fitting?1.52:1.36)),scale=Math.min(2,1780/Math.max(cw,ch));
@@ -9042,7 +9042,7 @@ function makeCocoaCake(T,group){
  update(0);return {update}
 }
 
-;// A single, replayable burst. All trajectories are sampled from the toast
+;// Two volleys, one draw call. All trajectories are sampled from the toast
 // clock, including the history points that draw each comet's tail.
 function makeCocoaStar(T,group){
  const {PI,sin,cos,sqrt}=Math,burst=1.05;
@@ -9120,14 +9120,63 @@ function makeCocoaStar(T,group){
  flower(-1,2.05,.41,57,rose);
  flower(1,2.85,.35,51,cream);
 
+ // 新年快乐 — centerlines on a 100-unit grid, in reading order. Drawing the
+ // strokes with embers also works on phones without a Chinese system font.
+ const greeting=[
+  [[21,5,26,13],[6,18,47,18],[13,24,18,35],[39,23,33,36],
+   [4,40,49,40],[6,55,46,55],[26,41,26,90,24,93,17,92],
+   [15,65,10,76,4,83],[36,65,44,77],[90,7,77,12,56,16,56,50,54,67,49,81,42,90],
+   [56,40,96,40],[78,41,78,94]],
+  [[27,5,20,19,13,29,6,35],[21,17,91,17],[22,40,85,40],[23,40,23,68],
+   [5,68,95,68],[55,17,55,95]],
+  [[11,27,9,39,5,48],[21,6,21,95],[30,25,37,38],
+   [40,25,82,25,82,55],[34,55,96,55],[60,5,60,39,59,54,56,67,49,79,40,87,31,92],
+   [63,56,68,68,76,80,85,87,95,92]],
+  [[84,7,62,13,22,17],[22,17,14,48,91,48],[54,26,54,89,51,93,39,92],
+   [32,61,24,72,15,81,6,87],[71,61,82,71,94,86]]
+ ];
+ const finale=12.5;
+ greeting.forEach((strokes,index)=>{
+  const time=5.58+index*.43,shade=index%2?[1,.51,.15]:gold;
+  // Each shell has a separate ascending fuse, flash and outward spray.
+  for(let j=0;j<76;j++){
+   const k=j/76;
+   dot(jitter()*.052*k,0,0,6,time-.83,.83,k*.28,j?shade:cream,
+    j?.047:.21,j?.69*(1-k):1,index,j?0:1)
+  }
+  dot(0,0,0,7,time,.54,0,shade,.98,.56,index);
+  dot(0,0,0,7,time,.32,0,cream,.59,1,index,1);
+  for(let j=0;j<58;j++){
+   const a=j*2.39996,r=.58+random()*.39;
+   for(let l=0;l<4;l++)dot(r*cos(a),r*sin(a),0,7,time,1.16+.24*random(),l*.046,
+    j%3?shade:rose,.052-.006*l,.86-.19*l,index)
+  }
+  for(const stroke of strokes){
+   for(let j=2;j<stroke.length;j+=2){
+    const x0=stroke[j-2],y0=stroke[j-1],dx=stroke[j]-x0,dy=stroke[j+1]-y0;
+    const n=Math.ceil(Math.hypot(dx,dy)*.56);
+    for(let k=j===2?0:1;k<=n;k++){
+     const x=(x0+k*dx/n-50)*.01,y=(50-y0-k*dy/n)*.01;
+     const birth=time+.065*random(),life=10.48+.29*random()-birth;
+     dot(x+jitter()*.006,y+jitter()*.006,0,5,birth,life,0,
+      k%6?shade:cream,.092+.02*random(),.96,index);
+     if(k%2===0)dot(x,y,0,5,birth,life,0,honey,.213,.17,index);
+     if(k%7===0)dot(x,y,0,5,birth,life,0,cream,.175,.96,index,1);
+     // Fine sparks fall away while the main letter stays in place.
+     if(k%3===0)dot(x,y,0,8,birth+.68+random()*(life-.8),1.06,0,
+      k%4?shade:rose,.032+.025*random(),.86,index)
+    }
+   }
+  }
+ });
  const geometry=new T.BufferGeometry();
  for(const [key,array,n] of [['position',pos,3],['timing',timing,4],['tint',tint,4],['params',params,4]])
   geometry.setAttribute(key,new T.Float32BufferAttribute(array,n));
- const uniforms={elapsed:{value:0},radiusPx:{value:1},spread:{value:1},rise:{value:1}};
+ const uniforms={elapsed:{value:0},radiusPx:{value:1},spread:{value:1},rise:{value:1},letterScale:{value:1}};
  const material=new T.ShaderMaterial({
   transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,uniforms,
   vertexShader:`
-   uniform float elapsed,radiusPx,spread,rise;
+   uniform float elapsed,radiusPx,spread,rise,letterScale;
    attribute vec4 timing,tint,params;
    varying vec4 light;
    varying float glint;
@@ -9167,7 +9216,7 @@ function makeCocoaStar(T,group){
      p.x+=age*(.055+.125*sin(phase));
      p.y+=.08*age-(.19+.022*phase)*age*age;
      alpha*=smoothstep(0.,.09,age)*(1.-smoothstep(.28,1.,age/life))*(.28+.72*blink);
-    }else{
+    }else if(mode<4.5){
      vec3 origin=vec3(side*spread,side==0. ? 0. : -.22-.41*side,-.17*abs(side));
      if(mode<3.5){
       p*=1.-exp(-2.72*age);
@@ -9179,6 +9228,34 @@ function makeCocoaStar(T,group){
       alpha*=1.-smoothstep(0.,life,age);
      }
      p+=origin;
+    }else{
+     float x=(side-1.5)*1.16;
+     if(mode<5.5){
+      float expand=1.-pow(max(0.,1.-age/.61),3.);
+      float drop=max(0.,age-life);
+      p.xy*=expand+.027*sin(expand*3.14159);
+      p.xy+=.005*vec2(sin(phase+age*3.),cos(phase-age*4.));
+      p.x+=(.09+.14*sin(phase))*drop;
+      p.y-=(.31+.064*phase)*drop*drop;
+      alpha*=smoothstep(.015,.22,age)*(1.-smoothstep(.0,1.48,drop));
+      alpha*=glint>.5 ? .04+.96*pow(blink,6.) : .66+.34*blink;
+      col=mix(col,vec3(1.,.24,.045),min(.85,drop));
+     }else if(mode<6.5){
+      float u=clamp(age/life,0.,1.);
+      p.x+=-.55*x*(1.-u)+.034*sin(u*6.283);
+      p.y-=rise*(1.-u)*(1.-.48*u)/letterScale;
+      alpha*=smoothstep(0.,.15,age)*(1.-smoothstep(life-.05,life+.03,age-lag));
+     }else if(mode<7.5){
+      p.xy*=1.-exp(-3.6*age);
+      p.y-=.14*age*age;
+      alpha*=1.-smoothstep(.08,life,age);
+     }else{
+      p.x+=.086*sin(phase)*age;
+      p.y-=.42*age*age;
+      alpha*=smoothstep(0.,.13,age)*(1.-smoothstep(.24,life,age))*(.32+.68*blink);
+     }
+     p.xy=(p.xy+vec2(x,0.))*letterScale;
+     size*=letterScale;
     }
     vec4 eye=modelViewMatrix*vec4(p,1.);
     gl_Position=projectionMatrix*eye;
@@ -9209,7 +9286,7 @@ function makeCocoaStar(T,group){
  sky.matrixAutoUpdate=false;sky.renderOrder=-61;group.add(sky);
  const local=new T.Matrix4();
  function update(seconds,cam,pixelHeight){
-  sky.visible=seconds>=0&&seconds<6.3;
+  sky.visible=seconds>=0&&seconds<finale;
   if(!sky.visible)return;
   // The camera projection is rebuilt later in tour.draw(). Use the new
   // FOV directly. Keep foreground people and railings in the depth test.
@@ -9222,9 +9299,10 @@ function makeCocoaStar(T,group){
   uniforms.elapsed.value=seconds;
   uniforms.radiusPx.value=pixelHeight*.5*diameter;
   uniforms.spread.value=Math.min(1.76,cam.aspect/diameter-.39);
+  uniforms.letterScale.value=Math.min(1.02,.396*cam.aspect/diameter);
   uniforms.rise.value=.64/diameter
  }
- return {update}
+ return {update,finale}
 }
 
 ;// New Year's Eve shares the balcony furniture, but has its own reusable props.
@@ -9240,7 +9318,7 @@ function startCocoa(){
  }
  const q=life.cocoa;
  q.group.visible=true;
- Object.assign(q,{phase:'ready',detail:false,start:performance.now(),drag:null,fraction:0,sip:-10000,digit:0});
+ Object.assign(q,{phase:'ready',letters:false,detail:false,start:performance.now(),drag:null,fraction:0,sip:-10000,digit:0});
  $('cocoaGrip').hidden=true;$('cocoaSky').hidden=true
 }
 function endCocoa(){
@@ -9254,27 +9332,33 @@ function endCocoa(){
 function cocoaHint(){
  if(life.cocoa.detail)return '草莓奶油蛋糕　·　新年快乐';
  const p=life.cocoa.phase;
- return p==='invite'?'向上拖动女儿的杯子，或轻点碰杯':p==='count'?'和爸爸妈妈一起倒数':p==='star'?'新年快乐！':p==='after'?'把星星和全家人的笑脸拍下来':'新春之夜　·　热可可和小毯子'
+ return p==='invite'?'向上拖动女儿的杯子，或轻点碰杯':p==='count'?'和爸爸妈妈一起倒数':p==='star'?'抬头看，烟花里还有一句祝福':p==='after'?'把新年的第一张全家福带回家':'新春之夜　·　热可可和小毯子'
 }
 function cocoaButtons(add){
  if(life.cocoa.detail){add('cakeView','回到全家','');add('finish','回阳台','');return}
  const p=life.cocoa.phase;
  if(p==='ready'||p==='after'){
-  if(p==='after')add('photo','星光合照','');
+  if(p==='after'){add('greetingPhoto','烟花合照','');add('photo','星光合照','')}
   add('countDown',p==='after'?'再倒数一次':'一起倒数','');
   add('warmUp','喝热可可','');add('cakeView','看跨年蛋糕','')
  }else if(p==='invite')add('clink','碰杯','hug');
- else if(p==='star')add('photo','星光合照','');
+ else if(p==='star'){
+  if(life.cocoa.letters)add('greetingPhoto','烟花合照','');
+  else add('photo','星光合照','')
+ }
  add('finish','回阳台','')
 }
 function cocoaPhase(phase,now){
  const q=life.cocoa;
- q.phase=phase;q.start=now;q.drag=null;q.digit=0;
+ q.phase=phase;q.letters=false;q.start=now;q.drag=null;q.digit=0;
  clearSpeech();$('cocoaSky').hidden=true;$('cocoaGrip').hidden=phase!=='invite';
  familyActions();interfaceState();draw()
 }
 function cocoaAction(id){
  const q=life.cocoa,now=performance.now();
+ if(id==='greetingPhoto'&&(q.letters||q.phase==='after')){
+  life.snapshot='greeting';draw();return
+ }
  if(id==='clink'&&q.phase==='invite'){
   // Start the star only when the rims have actually met, even for a tap.
   q.release=q.fraction;
@@ -9333,17 +9417,14 @@ function poseCocoa(t){
  const q=life.cocoa,photo=!!life.snapshot;
  let elapsed=Math.max(0,(t-q.start)*.001);
  if(q.phase==='count'&&elapsed>=5){cocoaPhase('invite',t);elapsed=0}
- if(q.phase==='star'&&t-q.contact>=6350){cocoaPhase('after',t);elapsed=0;say('女儿','爸爸妈妈，我们碰出了一颗星！')}
- const secs=photo?3.35:q.phase==='star'?(t-q.contact)*.001:-10;
+ if(q.phase==='star'&&t-q.contact>=q.star.finale*1000){cocoaPhase('after',t);elapsed=0;say('女儿','爸爸妈妈，新年快乐！')}
+ const secs=photo?(life.snapshot==='greeting'?8.5:3.35):q.phase==='star'?(t-q.contact)*.001:-10;
  q.fireTime=secs;
  const count=q.phase==='count',waiting=q.phase==='invite';
  if(count)cocoaBanner(q,5-Math.floor(elapsed),'一起倒数');
  if(waiting)cocoaBanner(q,0,'举起小杯子，碰一碰');
- if(q.phase==='star'){
-  if(secs>=0&&secs<.94)cocoaBanner(q,0,'新年快乐');
-  else $('cocoaSky').hidden=true
- }
- const show=photo?1:cocoaEase((secs-.05)/.99)-cocoaEase((secs-5.06)/1.22);
+ if(q.phase==='star'&&!photo&&secs>=5.58&&!q.letters){q.letters=true;familyActions()}
+ const show=photo?1:cocoaEase((secs-.05)/.99)-cocoaEase((secs-q.star.finale+1.22)/1.22);
  const pulse=count?Math.pow(Math.sin(PI*elapsed),4):0;
  const raise=count?cocoaEase((elapsed-3.65)/1.35):waiting||q.phase==='star'?1-cocoaEase((secs-.54)/1.22):0;
  const toast=waiting?q.fraction:q.phase==='star'?(q.release+(1-q.release)*cocoaEase((t-q.start)/(q.contact-q.start)))*raise:0;
