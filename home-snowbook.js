@@ -4336,7 +4336,7 @@ function familyActions(){
   else if(life.menu){
    add('nextDish','下一道','');add('serve','爸爸给妈妈夹菜','hug');add('backTable','回餐桌','');add('finish','吃好了','stand')
   }else{
-  add('serve','爸爸给妈妈夹菜','hug');add('menu','看看菜','');add('party','过生日','');add('eat','夹菜','hob');add('toast','碰杯','hug');add('photo','合照','');add('finish','吃好了','stand')
+  add('serve','爸爸给妈妈夹菜','hug');add('menu',life.supper.reunion?'看看年夜饭':'看看菜','');add('party','过生日','');add('eat','夹菜','hob');add('toast','碰杯','hug');add('photo','合照','');add('finish','吃好了','stand')
   }
  }else if(life.bedtime){
   if(life.morning){
@@ -4388,7 +4388,7 @@ function familyActions(){
   add('shower',life[rain]?'关淋浴':'开淋浴','');
   if(main)add('room','回主卧','bed')
  }
- else if(zone==='餐厅'){add('dinner','一起吃饭','hob');add('hotpot','吃火锅','hob');add('breakfast','吃早餐','');add('western','吃西餐','');add('wrap','过年包饺子','');add('party','过生日','')}
+ else if(zone==='餐厅'){add('dinner',life.festival?'年夜饭':'一起吃饭','hob');add('hotpot','吃火锅','hob');add('breakfast','吃早餐','');add('western','吃西餐','');add('wrap','过年包饺子','');add('party','过生日','')}
  else if(zone==='衣帽间'){
   add('fitting','全家换装','');add('panel',life.panel?'关衣柜':'开衣柜');add('top','旋转上层');add('bottom','旋转下层','top')
  }else if(zone==='厨房'){
@@ -4396,12 +4396,14 @@ function familyActions(){
   add('grapes','女儿洗葡萄','');add('fridge',life.fridge?'关冰箱':'开冰箱');
   add('both','双灶做饭','');add('coffee','做咖啡','');add('fry','爸爸炒菜','');add('soup','煲汤','');add('salad','妈妈拌沙拉','');
   add('chop','切菜','');add('sink','开水龙头','');add('hob',life.hob?'关闭灶台':'打开灶台')
- }else if(zone==='阳台'){if(life.shot!=='window')add('window','看窗外','');add('watch','全家观星','');add('tea','坐下喝茶','');add('scope','看望远镜','');add('sky','找星座','')}
+ }else if(zone==='阳台'){if(life.shot!=='window')add('window','看窗外','');add('watch','全家观星','');if(life.festival)add('cocoa','一起跨年','');add('tea','坐下喝茶','');add('scope','看望远镜','');add('sky','找星座','')}
  if((living||life.book)&&life.pose!=='hug')add('book',life.book?'放回绘本':'拿绘本');
  if(life.book)add('read','一起读绘本','book');
  }
  clearPanel(box);
- box.classList.toggle('lunarMenu',life.outing==='fuLesson'||life.outing==='viewFireworks'||life.mealKind==='wrap'||life.mealKind==='jiaozi'||life.outing==='boilDumplings');
+ body.classList.toggle('morningGift',life.giftStart!=null);
+ body.classList.toggle('eveTable',life.outing==='cocoa'||!!(life.mealKind==='dinner'&&life.supper.reunion));
+ box.classList.toggle('lunarMenu',life.mealKind==='dinner'&&life.supper.reunion||life.outing==='fuLesson'||life.outing==='viewFireworks'||life.mealKind==='wrap'||life.mealKind==='jiaozi'||life.outing==='boilDumplings');
  for(const [id,label,key] of a){
   let b=document.createElement('button');b.dataset.action=id;
   if(life.outing==='fitting')styleLook(b,id);
@@ -4922,13 +4924,14 @@ function handBowl(role,kind){
  bowl.name=role+'-'+kind+'-bowl';
  return bowl
 }
-function createFeast(T){
+function createFeast(T,reunion=false){
  const meal=new T.Group(),pi=Math.PI,tau=pi*2,cos=Math.cos,sin=Math.sin;
  const {part,mesh,oval,small,cube,dish}=feastBatch(T);
- meal.name='一家人的晚餐';
+ meal.name=reunion?'除夕 · 六味年夜饭':'一家人的晚餐';
  // The separate hand bowls return to these saucers between bites and toasts.
  for(const [x,z,edge] of [[-.342,-.265,'#265e81'],[.342,-.265,'#c07938'],[.342,.265,'#e36269']])
   dish(x,z,.086,.086,-.002,.018,false,edge);
+ if(!reunion){
  // Steamed sea bass on a long platter with ginger, chives, soy sauce and red pepper.
  const fx=-.127;
  dish(fx,0,.229,.113,0,.031,false);
@@ -4950,6 +4953,7 @@ function createFeast(T){
   part(cube,'#abd150',x,y+.012,-.016,.041,.003,.004,.16)
  }
  for(let j=0;j<13;j++)part(small,j%3?'#60a83a':'#d8432a',fx+cos(j*2.4)*.125,.021,(j%2?1:-1)*(.063+.007*sin(j*3)),.008,.003,.005,j);
+ }
  // Golden broth with corn rounds and carrots.
  const sx=.218;
  dish(sx,0,.122,.122,0,.102,true,'#b75536');
@@ -4993,6 +4997,25 @@ function createFeast(T){
   braisedPrawn((col,x,y,z,w,h,d)=>part(oval,col,x,y,z,w,h,d),-.031+.094*cos(a),.043+(j%2)*.011,-.239+.053*sin(a),-a+.78,.91)
  }
  for(let j=0;j<13;j++)part(small,j%3?'#5ea93f':'#fada88',-.031+.136*cos(j*2.4),.047,-.239+.082*sin(j*2.4),.007,.002,.004,j);
+ if(reunion){
+  // Keep the shared prawn plate at Dad's established pickup point.
+  const {crab,duck}=makeReunionDishes(T);
+  crab.position.x=-.132;crab.scale.setScalar(.94);
+  duck.position.set(-.109,0,.258);duck.scale.setScalar(.96);
+  meal.add(crab,duck);
+  const x=.514,rows=[];
+  dish(x,0,.151,.128,0,.03,false,'#ac2721');
+  for(let i=0;i<8;i++){
+   const a=pi*i/4;
+   rows.push([['鲅鱼','虾仁','玉米猪肉'][i%3],x+.096*sin(a),.015,.077*cos(a),a]);
+   part(small,'#f5b345',x+.143*sin(a),.03,.119*cos(a),.005,.002,.004)
+  }
+  rows.push(['白菜猪肉',x,.015,0,-.24]);
+  meal.add(foldedDough(rows,true));
+  dish(.519,.237,.059,.051,0,.026,false,'#ab2913');
+  part(oval,'#652119',.519,.016,.237,.048,.003,.041);
+  for(let i=0;i<9;i++)part(small,i%2?'#f3d693':'#92b94b',.519+.023*cos(i*2.4),.02,.237+.017*sin(i*2.4),.004,.002,.003,i)
+ }else{
  // Broccoli crowns and halved cherry tomatoes.
  const bx=.514;
  dish(bx,0,.132,.12,0,.035,false);
@@ -5009,19 +5032,266 @@ function createFeast(T){
    part(small,'#ffb48b',u-.004,y+.05,l+.006,.005,.002,.003)
   }
  }
+ }
  meal.add(mesh());return meal
+}
+
+;// Both platters sit on the origin and face +Z. Model the small details
+// in millimetres, then bake each entire dish into one indexed mesh.
+function makeReunionDishes(T){
+ const {PI,sin,cos,sqrt,hypot}=Math,tau=2*PI;
+ const ivory='#fff6de',gold='#e9a748',jade='#17706b',cream='#ffdd88';
+ const colors=new Map(),p=[],rgb=[],idx=[];
+ let X,Y,Z,C,S,K;
+ function frame(x=0,y=0,z=0,a=0,k=1){
+  X=x;Y=y;Z=z;C=k*cos(a);S=k*sin(a);K=k
+ }
+ function vertex(x,y,z,color,light=1){
+  if(!colors.has(color))colors.set(color,new T.Color(color));
+  const c=colors.get(color);
+  p.push(.001*(X+x*C+z*S),.001*(Y+y*K),.001*(Z+z*C-x*S));
+  rgb.push(c.r*light,c.g*light,c.b*light)
+ }
+ // Connect successive closed sections, sharing the normals along each seam.
+ function surface(n,rows,point){
+  const base=p.length/3;
+  for(let j=0;j<rows.length;j++)for(let i=0;i<n;i++){
+   point(rows[j],tau*i/n,i,j);
+   if(j){
+    const a=base+(j-1)*n+i,b=base+(j-1)*n+(i+1)%n;
+    idx.push(a,b,a+n,b,b+n,a+n)
+   }
+  }
+ }
+ function oval(color,x,y,z,w,h=w,d=w,a=0,n=7){
+  const c=cos(a),s=sin(a);
+  // Tiny flecks of glaze, sesame and porcelain inlay only need a cap.
+  if(h<=1.4){
+   const base=p.length/3;
+   vertex(x,y+h,z,color);
+   for(let i=0;i<n;i++){
+    const u=w*sin(tau*i/n),v=d*cos(tau*i/n);
+    vertex(x+c*u+s*v,y-h,z+c*v-s*u,color);
+    idx.push(base,base+1+i,base+1+(i+1)%n)
+   }
+   return
+  }
+  surface(n,[-1.57,-.78,0,.78,1.57],(b,t)=>{
+   const u=w*cos(b)*sin(t),v=d*cos(b)*cos(t);
+   vertex(x+c*u+s*v,y+h*sin(b),z+c*v-s*u,color,.9+.1*sin(b))
+  })
+ }
+ // Swept sections vary in width and height at each knuckle, claw or leaf.
+ function stem(color,path,n=6){
+  surface(n,path,([x,y,z,w,h=w,c=color],a,i,j)=>{
+   const prev=path[j-1]||path[j],next=path[j+1]||path[j];
+   const u=next[0]-prev[0],v=next[1]-prev[1],r=next[2]-prev[2];
+   const len=hypot(u,r),full=hypot(u,v,r),b=w*cos(a)/len,l=h*sin(a)/full;
+   vertex(x+r*b-u*v*l/len,y+len*l,z-u*b-r*v*l/len,c,.79+.21*sin(a))
+  })
+ }
+ function lathe(x,y,z,w,d,rows,n=48){
+  surface(n,rows,([r,h,c],a)=>vertex(x+w*r*sin(a),y+h,z+d*r*cos(a),c))
+ }
+ function platter(w){
+  frame();
+  lathe(0,0,0,w,125,[[0,2,ivory],[.46,2,ivory],[.48,0,jade],[.51,0,jade],[.53,2,ivory],
+   [.76,6,ivory],[.96,17,ivory],[.994,20,jade],[1,22,jade],[.995,23.7,gold],[.986,24,gold],
+   [.975,24,jade],[.945,23,jade],[.934,22.6,ivory],[.872,18.8,ivory],[.865,18.4,gold],
+   [.857,18,gold],[.849,17.5,ivory],[.73,11.5,ivory],[.61,10,ivory],[0,10,ivory]],64);
+  for(let i=0;i<24;i++){
+   const a=tau*i/24;
+   oval(gold,w*.959*sin(a),23.66,119.8*cos(a),2.2,.62,1.25,a,6)
+  }
+ }
+ function finish(name){
+  const g=new T.BufferGeometry(),group=new T.Group();
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
+  const m=new T.Mesh(g,new T.MeshPhongMaterial({vertexColors:true,shininess:32,specular:0x30241b}));
+  group.name=name;m.name=name+' · 金边瓷盘';m.receiveShadow=true;group.add(m);
+  p.length=rgb.length=idx.length=0;
+  return group
+ }
+ function greens(x,y,z,a,k=1){
+  frame(x,y,z,a,k);
+  for(let i=-1;i<=1;i++){
+   const dx=sin(i*.87),dz=cos(i*.87);
+   const leaf=[[0,0,0,.4],[9*dx,2,9*dz,6,1.8],[17*dx,5,17*dz,8,2],[26*dx,10,26*dz,.3]];
+   stem(i===0?'#86be35':'#469831',leaf);
+   stem('#b2d855',[[0,1,0,.8],[11*dx,4,11*dz,.8],[21*dx,9,21*dz,.18]],4)
+  }
+ }
+ function flower(x,y,z){
+  frame(x,y,z);
+  for(let i=0;i<10;i++){
+   const a=i*2.4,r=i<5?9:5;
+   oval(i<5?'#ef4935':'#ff7655',r*sin(a),i<5?3:8,r*cos(a),6,4,8,a)
+  }
+  oval('#ffca32',0,12,0,5,3,5)
+ }
+ const red='#df3610',orange='#ff7017',peach='#ffa640',wine='#952413';
+ function steamed(x,y,z,a,k){
+  frame(x,y,z,a,k);
+  for(const s of [-1,1]){
+   // Four pairs of walking legs fold forwards at the last joint.
+   for(let i=0;i<4;i++){
+    const v=10-11*i,u=(k===1?70:65)-2*i*i,b=14-(k===1?17:21)*i;
+    const X=s*(u+18-3*i),Z=b+1-4*i;
+    stem(red,[[31*s,17,v,6],[s*(u-11),24,b,7,6,orange],
+     [s*u,25,b,5.2,5,red],[s*(u+5),21,b-1,4.4,4,peach],
+     [X,12,Z,4,4,orange],[X+s,10,Z+2,3.3,3.3,cream],
+     [X+3*s,7,Z+7,3,3,red],[X-s*(3+i),4,Z+15,1.8,2,red],
+     [X-s*(8+i),3,Z+19,.16,.16,wine]],7)
+   }
+   // Rounded palms and two well-separated, hooked, dark-tipped fingers.
+   stem(red,[[28*s,16,15,8],[50*s,22,19,9,8,orange],[61*s,22,28,7,7,red],
+    [61*s,22,35,6,6,cream],[56*s,24,42,12,11,red],[47*s,26,48,15,14,orange],
+    [38*s,25,51,12,11,red],[33*s,25,51,5]],10);
+   stem(red,[[43*s,24,55,8],[33*s,24,59,7,7,orange],[23*s,23,63,5,5,red],
+    [15*s,23,62,3.6,3,wine],[9*s,24,57,.35]],8);
+   stem(red,[[40*s,26,46,8],[31*s,28,43,5.8,6,orange],[23*s,28,43,4,4,red],
+    [16*s,27,45,3,3,wine],[11*s,26,51,.3]],8);
+   oval(peach,48*s,38.2,48,7,1.7,2,s*.54);
+   oval('#ffbe65',s*21,22,27,7,6,5);
+   oval('#441f18',19*s,25.5,29,4.4,4.3,4.3);
+   oval(ivory,19*s-1.1,28.1,31.5,1.35)
+  }
+  // A flatter rear edge, serrated shoulders and a raised, lacquered dome.
+  surface(40,[[0,0,1,wine],[.68,.7,3,'#ffbc61'],[.9,.9,14,red],[1,1,20,wine],
+   [1,1,22,orange],[.91,.93,28,red],[.72,.79,37,'#f34a0b'],[.4,.55,43,orange],
+   [.19,.26,45,'#ff8d20'],[0,0,46,peach]],([w,d,h,c],t,i,j)=>{
+   const side=sin(t),front=cos(t);
+   const teeth=(j===3||j===4)&&i%2&&front>-.42&&front<.9?1.115:1;
+   vertex(45*w*side*(1+.16*front)*teeth,h+.9*cos(4*t)*d,
+    33*d*front*(front<0?1+.23*side*side:1),c,.95+.05*cos(5*t))
+  });
+  for(const s of [-1,1]){
+   stem('#de4417',[[s*6,45,9,.45],[s*11,45,4,1.5],[s*10,45,-6,1.3],[s*14,42,-15,.4]],5);
+   oval('#ffad3a',s*24,39.6,10,6,1.3,2.1,s*.83);
+   oval('#ffc861',s*29,39,4,2.7,1.3,1.8)
+  }
+  // Julienne ginger and curls of fresh scallion.
+  for(let j=-2;j<=2;j++){
+   const q=sin(j*5+x),u=j*3.5;
+   stem(j%2?cream:'#f1ab32',[[-21,39,-8+u,1],[u-6,46,-5+u,1.4],
+    [10,46.7+2*q,u+3*q,1.3],[23+q*5,40,u+6,1]],4)
+  }
+  for(let i=0;i<3;i++){
+   const strip=[];
+   for(let j=0;j<10;j++){
+    const b=.64*j+i;
+    strip.push([i*9-10+5*sin(b),47+1.8*cos(b)+j*.4,-6+i*3+4*cos(b),1.2,1.8])
+   }
+   stem(i%2?'#45862f':'#8bb932',strip,5)
+  }
+ }
+ platter(180);
+ lathe(0,10.4,0,128,87,[[1,1.8,'#f6d99a'],[.96,1.8,'#f1ca74'],[.84,2,'#da984c'],[0,2,'#da9c52']]);
+ for(let i=0;i<17;i++){
+  const t=tau*i/17;
+  greens(123*sin(t),15.1,78*cos(t),t,1.17)
+ }
+ steamed(-75,15,-33,.06,.81);
+ steamed(75,15,-33,-.06,.81);
+ steamed(0,14,37,-.055,1);
+ for(const s of [-1,1]){
+  greens(s*89,24,66,s*.65,.86);flower(s*99,23,64)
+ }
+ greens(0,13,-57,PI,.92);
+ const crab=finish('姜葱蒸蟹拼盘');
+
+ // Each angled carving has a cut face, a narrow layer of duck fat and
+ // caramelised skin. The last two sections roll over the crisp edge.
+ function carving(x,y,z,a,w,d,i){
+  frame(x,y,z,a);
+  const skin=['#9d320a','#b74512','#942c09'][i%3];
+  surface(16,[[0,0,0,'#89411d'],[.93,.78,1,'#b15b33'],[.99,.93,3,'#e49464'],
+   [1,1,7,'#ffc18c'],[1,1,7.5,'#ffe3a1'],[1,1,10,'#ffe3a1'],
+   [1,1.02,10.5,'#73230d'],[.96,1,13,skin],[.73,.75,15,'#cc5914'],
+   [.28,.35,16,skin],[0,0,16,skin]],([r,s,h,c],t)=>{
+   const b=sin(t),v=cos(t),k=1+.035*sin(i+t*5);
+   const u=w*r*b*k,l=d*s*v*(1+.32*b*b)*k;
+   vertex(u,h+.55*sin(i+3*t)*s-.1*l,l+2.4*b*b*r-.77*(h-7),c,.94+.06*sin(5*t+i))
+  });
+  oval('#f49133',-.21*w,16.1,-7,.21*w,.8,1.28,-.08);
+  for(let j=0;j<4;j++){
+   const u=.61*w*sin(4*i+2.4*j),v=4*cos(i+j);
+   oval(j%2?'#9c3811':'#f28a27',u,15.7-.1*v,v-7,1.5,.69,1.1)
+  }
+ }
+ function pancakes(){
+  frame(-97,13,-38,.1);
+  for(let j=0;j<6;j++){
+   const h=j*3.5;
+   lathe(1.7*sin(3*j),h,1.6*cos(j),46,44,[[0,0,'#eac68b'],[.98,0,'#cc924d'],
+    [1,1.2,'#e2b566'],[.99,3,ivory],[.94,3.6,'#ffe7ae'],[0,3.6,ivory]],28)
+  }
+  for(let j=0;j<26;j++){
+   const t=j*2.4,r=40*sqrt(j/26);
+   oval(j%3?'#edbb72':'#e0a857',r*sin(t),21.25,r*cos(t),1.2+j%4,.39,1.4,t,6)
+  }
+ }
+ function sauce(){
+  frame(-106,12,39);
+  lathe(0,0,0,38,38,[[0,0,ivory],[.66,0,jade],[.69,4,jade],[.92,17,ivory],
+   [.99,20,gold],[1,22,gold],[.97,23,jade],[.92,23,jade],[.87,21,ivory],
+   [.8,17,ivory],[.8,16.7,'#471808'],[0,16.7,'#561f10']],32);
+  const swirl=[];
+  for(let i=0;i<19;i++){
+   const a=i*.52,r=24-i;
+   swirl.push([r*sin(a),17.1,r*cos(a),1.7,.98])
+  }
+  stem('#81351a',swirl,5);
+  for(let j=0;j<8;j++)oval('#ffe4a4',15*sin(j*2.4),17.5,10*cos(j*4),2,.68,1,j)
+ }
+ function sticks(x,z,a,cucumber){
+  frame(x,17,z,a);
+  for(let j=0;j<12;j++){
+   const i=j%5,y=2+Math.floor(j/5)*5,u=(i-2)*6.4+(j>9?10:0),v=5*sin(j*4);
+   const skin=cucumber?'#46802c':'#a2cd58',inner=cucumber?'#d6ed80':ivory;
+   stem(inner,[[u,y,v-34,.12],[u,y,v-33.9,4,4,skin],[u,y,v-21,4,4,inner],
+    [u+2*sin(j),y+.5,v+34,4,4,inner],[u+2*sin(j),y+.5,v+34.2,.1]],4);
+   if(cucumber)stem(skin,[[u,y+3.3,v-34,2.5,1],[u+2*sin(j),y+3.8,v+34,2.5,1]],4)
+  }
+ }
+ platter(188);
+ for(let i=-2;i<=2;i++)greens(39+i*27,14,-75,i*.22+PI,.96);
+ greens(-138,19,4,-1.56);greens(124,17,-41,2.23);greens(111,16,49,.84);
+ pancakes();sauce();
+ sticks(129,-25,-.31,true);sticks(114,42,-.46,false);
+ flower(90,20,72);flower(-60,20,-79);
+ frame();
+ oval('#9b411b',27,17,0,62,10,78,0,24);
+ // A drumstick rests against the carved breast, with its glazed shank
+ // and the two rounded ends of the bone peeking out at the front.
+ stem('#a43c12',[[-44,28,-44,1],[-47,29,-38,16,11],[-50,31,-24,25,18,'#b04210'],
+  [-49,32,-9,26,19,'#d55b12'],[-46,31,5,22,18,'#a4360e'],[-46,31,18,18,15,'#c8570e'],
+  [-48,31,33,11,10,'#be450d'],[-52,32,46,8,8,'#8c2b0d'],[-57,34,58,9,9,'#6d210d'],
+  [-57,34,60,4]],14);
+ stem('#ffd493',[[-57,34,57,5],[-64,34,74,5]],8);
+ for(const s of [-1,1])oval('#ffdeb5',-65+4*s,34,74+1.8*s,5,6,6);
+ oval('#f99639',-54,49,-14,2,1.4,9,.13);
+ oval('#ed7c15',-51,46,9,1.4,1.8,6,.03);
+ for(let j=0;j<2;j++)for(let i=0;i<8;i++){
+  const s=j*2-1,u=(i-3.5)/3.5,w=39-12*u*u;
+  carving(28+s*(33-8*u*u),14+12*(1-u*u),u*74+2*s,s*u*.39+.04*sin(i),w,10.6,i+j)
+ }
+ const duck=finish('北京烤鸭 · 葱丝荷叶饼');
+ return {crab,duck}
 }
 
 ;// Each meal owns its tableware so no props stay on a wrist after leaving.
 const seats={dad:[5.718,.485,.946,.08],mom:[6.402,.485,.946,-.22],girl:[6.402,.596,2.173,-2.74]};
-function prepareMeal(kind){
+function prepareMeal(kind,reunion=false){
  const breakfast=kind==='breakfast',pot=kind==='hotpot',wrapped=kind==='jiaozi',fold=kind==='wrap',western=kind==='western';
- const setting=western?makeWesternTable():wrapped||fold?makeDumplingTable(life.flavors,fold):pot?makeHotpotTable():breakfast?makeBreakfastTable():{group:createFeast(T),dishes:mealDishes};
+ const setting=western?makeWesternTable():wrapped||fold?makeDumplingTable(life.flavors,fold):pot?makeHotpotTable():breakfast?makeBreakfastTable():{group:createFeast(T,reunion),dishes:reunion?reunionDishes:mealDishes};
  const table=setting.group;
  table.position.set(6.06,.784,1.58);scene.add(table);
  const extra=new T.Mesh(new T.CylinderGeometry(.19,.193,.11,32),new T.MeshLambertMaterial({color:'#de8768'}));
  extra.position.set(.342,-.244,.592);table.add(extra);
- if(fold||wrapped)decorateNewYear(table);
+ if(fold||wrapped||reunion)decorateNewYear(table);
  if(fold)return prepareWrapping(table);
  if(western)return westernPlaces(table,setting.dishes);
  const place={};
@@ -5051,7 +5321,7 @@ function prepareMeal(kind){
   table.add(sticks,cup,bowl);
   place[role]={cup,bowl,sticks,bite,swap:0}
  }
- return {table,place,dishes:setting.dishes,animate:setting.animate,share:pot?potUtensils(table):kind==='dinner'?servingSet(table):null}
+ return {table,place,reunion,dishes:setting.dishes,animate:setting.animate,share:pot?potUtensils(table):kind==='dinner'?servingSet(table):null}
 }
 function startScene(id){
  clearSofaKiss();
@@ -5073,11 +5343,14 @@ function startScene(id){
    if(!life.flavors)life.flavors={dad:'鲅鱼',mom:'虾仁',girl:'玉米猪肉'};
    life.flavorFor='';life.foldStage=0;life.serving=null;
    refreshDumplingTable(id)
-  }else life.supper=life.meals[id]||(life.meals[id]=prepareMeal(id));
+  }else{
+   const reunion=id==='dinner'&&!!life.festival,key=reunion?'reunion':id;
+   life.supper=life.meals[key]||(life.meals[key]=prepareMeal(id,reunion))
+  }
   life.mealClock=night;
   if(id==='breakfast')night=false;
   life.supper.table.visible=true;
-  life.menu=false;life.menuIndex=0;life.servings=0;life.diningAngle=-.557;life.diningHeight=id==='dinner'?1.61:1.778;
+  life.menu=false;life.menuIndex=0;life.servings=0;life.diningAngle=-.557;life.diningHeight=life.supper.reunion?1.864:id==='dinner'?1.61:1.778;
   if(id==='wrap'){
    say('妈妈','过年啦！点名字选好馅儿，咱们一起包饺子。')
   }else if(id==='jiaozi'){
@@ -5090,7 +5363,7 @@ function startScene(id){
   }else{
    if(id==='dinner')life.supper.share.delivered=false;
    toastOrBite('eat');
-   say('妈妈',id==='breakfast'?'早呀，豆浆刚好温了，来吃早餐吧！':'开饭啦！今天有油焖大虾和可乐鸡翅。')
+   say('妈妈',life.supper.reunion?'年夜饭开席啦！先来一只团圆饺子吧。':id==='breakfast'?'早呀，豆浆刚好温了，来吃早餐吧！':'开饭啦！今天有油焖大虾和可乐鸡翅。')
   }
  }else{
   if(life.morning)life.beforeMorning=[night,life.stars];
@@ -5114,7 +5387,7 @@ function leaveScene(){
   life.menu=false;life.supper.table.visible=false;
  }
  if(life.morning){
-  stopNarration();[night,life.stars]=life.beforeMorning;
+  hideLuckyPocket();stopNarration();[night,life.stars]=life.beforeMorning;
   life.morning=life.cuddling=false;life.beforeMorning=null
  }
  if(life.quilt)life.quilt.visible=false;
@@ -5139,7 +5412,13 @@ function toastOrBite(id){
  life.serving={id,since:performance.now(),from};
  if(life.mealKind==='western')westernLine(id);
  else if(life.mealKind==='jiaozi')dumplingLine(id);
- else if(id==='soy')say('女儿','咕噜咕噜，我喝出小胡子了！');
+ else if(life.supper.reunion){
+  if(id==='toast')say('女儿','新年快乐，祝爸爸妈妈每天都笑眯眯！');
+  else{
+   const [, , , ,who,words]=reunionDishes[life.servings++%reunionDishes.length];
+   say(who,words)
+  }
+ }else if(id==='soy')say('女儿','咕噜咕噜，我喝出小胡子了！');
  else if(id==='toast')say('女儿','干杯！明天也要一起吃饭哦。');
  else{
   const lines=life.mealKind==='hotpot'?[['女儿','我的小碗也要来一颗鱼丸！'],['妈妈','慢慢吃，汤还热呢。']]:life.mealKind==='breakfast'?[['爸爸','三明治切成两座小山了。'],['女儿','我的卷饼里有彩虹！'],['妈妈','一口油条，一口豆浆。'],['女儿','这根面条有好长好长！']]:[['爸爸','第一口，尝尝鲜。'],['女儿','我还想再吃一块可乐鸡翅！'],['妈妈','尝一口玉米汤，甜甜的。'],['爸爸','小航天员，再来一朵西兰花？']];
@@ -6985,6 +7264,194 @@ function windowAction(id){
  draw()
 }
 
+;// 压岁钱 · 两面的纹样和梅花金扣共用一张图，字形不依赖设备字体。
+function makeLuckyPocket(T){
+ const pocket=new T.Group(),sheet=document.createElement('canvas');
+ pocket.name='压岁钱 · 福满新春';
+ sheet.width=1024;sheet.height=720;
+ const c=sheet.getContext('2d'),tau=Math.PI*2;
+ c.lineJoin=c.lineCap='round';
+ function blend(g,...colors){
+  colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));return g
+ }
+ const foil=blend(c.createLinearGradient(96,110,270,554),
+  '#ffda77','#fff4ba','#ffcb57','#ffe69a','#fffaaf','#ffbf48');
+ function disc(x,y,r,fill,edge,w){
+  c.beginPath();c.arc(x,y,r,0,tau);
+  if(fill){c.fillStyle=fill;c.fill()}
+  if(edge){c.strokeStyle=edge;c.lineWidth=w;c.stroke()}
+ }
+ function cloud(x,y,s){
+  c.save();c.translate(x,y);c.scale(s,Math.abs(s));
+  c.strokeStyle=foil;c.lineWidth=4;c.beginPath();
+  c.moveTo(-118,16);c.lineTo(62,16);
+  c.bezierCurveTo(97,16,91,-18,71,-18);
+  c.bezierCurveTo(61,-18,54,-14,50,-9);
+  c.bezierCurveTo(46,-53,-16,-54,-19,-13);
+  c.bezierCurveTo(-32,-25,-57,-16,-53,2);c.lineTo(-92,2);
+  c.moveTo(33,16);c.bezierCurveTo(64,3,29,-43,5,-18);
+  c.bezierCurveTo(-12,1,19,12,22,-4);
+  c.moveTo(46,2);c.lineTo(100,2);c.moveTo(-32,30);c.lineTo(116,30);
+  c.stroke();c.restore()
+ }
+ function flower(x,y,r,color){
+  c.save();c.translate(x,y);
+  for(let i=0;i<5;i++){
+   disc(0,-r*.57,r*.41,color);c.rotate(tau/5)
+  }
+  disc(0,0,r*.21,'#ffe8a1');c.restore()
+ }
+ function paper(back){
+  const red=blend(c.createRadialGradient(138,121,8,190,230,540),
+   back?'#ee3f25':'#ff472d','#e51c22','#af0b20');
+  c.fillStyle=red;c.fillRect(-6,-10,512,720);
+  // 洒金纸。固定位置，重新进入场景也能看到同一张纸。
+  for(let i=1;i<190;i++){
+   c.fillStyle=i%3?'rgba(255,211,115,.42)':'rgba(255,246,177,.72)';
+   c.fillRect(250+220*Math.sin(i*44.22),350+325*Math.sin(i*7.86),1.6+i%3,1.5)
+  }
+  c.strokeStyle=foil;c.lineWidth=2.8;c.strokeRect(21,21,458,658);
+  c.lineWidth=1.3;c.strokeRect(28,28,444,644);
+  for(const sx of [-1,1])for(const sy of [-1,1]){
+   c.save();c.translate(250-sx*222,350-sy*322);c.scale(sx,sy);
+   c.lineWidth=2.6;c.beginPath();c.moveTo(0,56);c.lineTo(12,56);c.lineTo(12,12);
+   c.lineTo(56,12);c.lineTo(56,0);c.stroke();c.strokeRect(12,12,24,24);
+   disc(24,24,4,foil);c.restore()
+  }
+ }
+ function blessing(){
+  // 每笔各有起锋、提按和收锋。先压暗下沿，再用金色盖印。
+  const strokes=[
+   [19,7, 30,8,37,13,32,21, 28,25,21,13,19,7],
+   [6,30, 16,32,26,24,30,24, 33,24,40,29,38,32, 31,40,19,56,1,61,
+    9,54,21,42,25,34, 17,36,10,42,6,30],
+   [21,47, 25,44,31,48,30,54, 29,67,32,86,26,94, 21,91,19,85,20,78, 22,64,23,54,21,47],
+   [29,48, 34,48,39,50,38,57, 35,61,32,54,29,48],
+   [38,14, 53,15,77,2,85,10, 93,17,79,16,70,17, 49,20,44,25,38,14],
+   [43,26, 57,27,53,38,55,46, 51,55,47,46,46,39, 45,33,45,30,43,26],
+   [49,28, 62,27,73,22,77,23, 82,24,88,28,85,31, 81,35,80,40,76,44,
+    73,47,69,44,70,41, 71,37,73,32,73,30, 65,30,50,38,49,28],
+   [50,42, 60,41,78,34,79,44, 78,46,57,46,52,48],
+   [38,53, 49,53,49,58,49,66, 50,77,53,91,48,95, 43,93,42,84,41,72, 40,62,40,58,38,53],
+   [45,55, 59,54,75,50,85,49, 91,49,99,56,96,61, 92,67,93,90,84,94,
+    81,95,78,88,79,83, 81,75,83,62,82,57, 70,57,50,65,45,55],
+   [48,70, 58,68,76,62,78,70, 73,73,52,77,48,70],
+   [58,58, 65,56,69,60,68,64, 67,74,68,82,64,86, 59,86,62,65,58,58],
+   [46,84, 56,84,81,76,84,84, 84,89,54,87,47,91]
+  ];
+  c.save();c.translate(92,181);c.scale(3.2,3.2);
+  const gold=blend(c.createLinearGradient(32,9,57,91),
+   '#ffed9a','#ffca4b','#fff4b1','#ffd258','#ffe591');
+  for(const ink of ['#a82209',gold]){
+   c.save();if(ink!==gold)c.translate(.4,1.45);
+   c.fillStyle=ink;
+   for(const p of strokes){
+    c.beginPath();c.moveTo(p[0],p[1]);
+    for(let i=2;i<p.length;i+=6)c.bezierCurveTo(...p.slice(i,i+6));
+    c.closePath();c.fill()
+   }
+   c.restore()
+  }
+  c.restore()
+ }
+ c.save();c.translate(6,10);paper(false);
+ cloud(191,98,1.03);cloud(309,607,-1.03);
+ disc(250,350,201,'#bc0d1f',foil,5);disc(250,350,192,'#da1219',foil,1.7);
+ flower(385,115,15,foil);flower(115,585,15,foil);blessing();c.restore();
+
+ c.save();c.translate(518,10);paper(true);
+ cloud(249,446,1.23);cloud(292,529,-.64);
+ // 弧形封舌，金线下留一道折纸阴影。
+ c.beginPath();c.moveTo(0,0);c.lineTo(0,79);c.quadraticCurveTo(250,273,500,79);
+ c.lineTo(500,0);c.closePath();
+ c.fillStyle=blend(c.createLinearGradient(0,0,0,175),'#fc4829','#d30e16');
+ c.shadowColor='#860714';c.shadowBlur=8;c.shadowOffsetY=7;c.fill();
+ c.shadowColor='transparent';
+ c.beginPath();c.moveTo(0,71);c.quadraticCurveTo(250,265,500,71);
+ c.strokeStyle=foil;c.lineWidth=4;c.stroke();
+ disc(250,180,51,'#9c0b17');
+ disc(250,176,48,blend(c.createLinearGradient(220,140,280,200),'#fff6b8','#ffc65b','#e98f21'));
+ disc(250,176,39,null,'#bf6817',3);flower(250,176,32,'#b61d18');c.restore();
+
+ const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ const paperMat=new T.MeshStandardMaterial({map,roughness:.58,emissiveMap:map,emissive:0x8a7770});
+ const w=.19,h=.266,b=.002,x=w/2-b,y=h/2-b,r=.006;
+ const outline=new T.Shape();
+ outline.moveTo(-x+r,-y);outline.lineTo(x-r,-y);outline.quadraticCurveTo(x,-y,x,-y+r);
+ outline.lineTo(x,y-r);outline.quadraticCurveTo(x,y,x-r,y);
+ outline.lineTo(-x+r,y);outline.quadraticCurveTo(-x,y,-x,y-r);
+ outline.lineTo(-x,-y+r);outline.quadraticCurveTo(-x,-y,-x+r,-y);
+ const body=new T.ExtrudeGeometry(outline,{depth:.0095,bevelThickness:b,bevelSize:b,
+  bevelSegments:3,curveSegments:5});
+ body.translate(0,0,-.0035);
+ // 从背面看时将横轴反向，金扣投影沿用封舌上的梅花。
+ function project(geometry,button){
+  const {position:p,normal,uv}=geometry.attributes;
+  for(let i=0;i<p.count;i++){
+   // 侧边三角形必须落在同一个半幅内，避免跨过图集的拼缝。
+   const back=button||normal.getZ(i)<-.001;
+   const u=(back?768:256)+(back?-1:1)*p.getX(i)*500/w;
+   const v=(button?186:360)-p.getY(i)*700/h;
+   uv.setXY(i,u/sheet.width,1-v/sheet.height)
+  }
+ }
+ project(body,false);pocket.add(new T.Mesh(body,paperMat));
+ const seal=new T.CylinderGeometry(.0176,.0182,.0025,40);seal.rotateX(-Math.PI/2);
+ project(seal,true);
+ const clasp=new T.Mesh(seal,new T.MeshStandardMaterial({map,roughness:.32,metalness:.25,
+  emissiveMap:map,emissive:0x968372}));
+ clasp.position.set(0,(350-176)*h/700,-.00675);pocket.add(clasp);
+ return pocket
+}
+
+;// At the start of the existing cuddle shot, the parents offer one envelope.
+// Once the child has both corners, the same envelope follows her into Mum's arms.
+const luckyLines=[
+ ['dad','宝贝，新年快乐！这是爸爸妈妈给你的压岁钱。'],
+ ['mom','愿我们的小星星，平平安安，快快乐乐。'],
+ ['girl','谢谢爸爸妈妈！给你们拜年啦！'],
+ ['mom','来，全家抱一抱！']
+];
+function hideLuckyPocket(){
+ if(life.luckyPocket)life.luckyPocket.visible=false;
+ life.giftStart=null
+}
+function offerLuckyPocket(t){
+ if(!life.luckyPocket){
+  life.luckyPocket=makeLuckyPocket(T);
+  scene.add(life.luckyPocket)
+ }
+ life.luckyPocket.visible=true;life.giftStart=t;life.hugTime=t+5150;
+ morningLine(5)
+}
+function luckyMorningPose(t,lift){
+ const age=(t-life.giftStart)/1000;
+ const ramp=(a,b)=>{const u=lim((age-a)/(b-a),0,1);return u*u*(3-2*u)};
+ const pass=ramp(.45,2.06),take=ramp(1.19,2.09),release=ramp(2.39,3.54);
+ const accepted=ramp(2.27,3.76),hug=ramp(5.05,6.83);
+ const cue=age<2.21?5:age<4.24?6:age<6.08?7:8;
+ if(cue!==life.morningCue)morningLine(cue);
+ const packet=life.luckyPocket,{girl,mom,dad}=life.actors;
+ packet.position.set(.426+.133*pass+.069*accepted-.022*lift,.797+.094*pass+.053*Math.sin(pass*PI)-.053*accepted+.037*lift,
+  5.594+.146*pass+.053*accepted-.039*lift);
+ packet.rotation.set(-.27-.15*accepted,1.23+.13*pass+.08*accepted,-.15+.17*pass+.05*lift,'YXZ');
+ function hold(actor,side,weight,point,angle){
+  if(weight<=0)return;
+  const {hand}=actor.limbs[side<0?0:1],rest=hand.quaternion.clone();
+  const target=packet.localToWorld(new V3(...point));
+  const wrist=hand.getWorldPosition(new V3()).lerp(target,weight);
+  watchArm(actor,side,wrist,new V3(.66*side,-.89,-.38),angle);
+  hand.quaternion.slerp(rest,1-weight)
+ }
+ // The two adults grip different edges and let go only after the handover.
+ hold(mom,-1,1-release,[.113,-.047,-.039],[.18,-.45,-.9]);
+ hold(dad,1,ramp(.03,1.32)*(1-release),[-.108,.018,-.047],[.34,.12,.97]);
+ for(const s of [-1,1])hold(girl,s,take,[s<0?-.126:.095-.02*accepted,-.047,-.044],[.028,-s*.26,s*.97]);
+ const head=girl.root.getObjectByName('head');
+ head.rotation.x+=(.165+.058*Math.sin(4*age))*pass*(1-accepted);
+ head.rotation.y+=.29*(1-pass)-.17*Math.sin((age-3.8)*3)*accepted*(1-hug)
+}
+
 ;// A fitted throw. Local +Z always runs from the collar to the foot of the bed.
 function makeQuilt(main=false){
  const n=64,m=48,w=main ? .737:.353,len=main?1.219:1.028;
@@ -7157,9 +7624,10 @@ const morningLines=[
 ];
 function morningLine(index){
  life.morningCue=index;
- sayFamilyLine(...morningLines[index])
+ sayFamilyLine(...(index<5?morningLines[index]:luckyLines[index-5]))
 }
 function wakeChild(){
+ hideLuckyPocket();
  life.cuddling=false;
  life.sleepStart=performance.now();life.kissStart=life.sleepStart+1050;
  morningLine(0);familyActions();draw()
@@ -7167,7 +7635,8 @@ function wakeChild(){
 function morningHug(t){
  if(life.loveNote)life.loveNote.visible=false;
  life.hugTime=t;
- morningLine(life.cuddling?4:3);
+ if(life.festival&&!life.cuddling)offerLuckyPocket(t);
+ else{hideLuckyPocket();morningLine(life.cuddling?4:3)}
  life.cuddling=true;familyActions();draw()
 }
 // Cut to the foot of the bed for the little girl's stretch. Her feet stay
@@ -7201,7 +7670,7 @@ function poseMorningHug(t){
  life.pillowView=false;life.kissView=0;life.shadow.visible=false;
  function seat(a,x,y,z,yaw,closed,lean,twist,tilt,pitch,turn,roll){
   a.root.visible=true;a.root.position.set(x,y,center+z);a.root.rotation.y=yaw;
-  a.pose({sit:1,time,still:true,sleep:closed});
+  a.pose({sit:1,time,still:true,sleep:closed,laugh:life.giftStart!=null&&(life.snapshot||time>=3.97)});
   const h=a.root.getObjectByName('head');
   h.parent.rotation.set(lean,twist,tilt,'YXZ');
   h.rotation.set(pitch,turn,roll,'YXZ')
@@ -7229,6 +7698,7 @@ function poseMorningHug(t){
  reach(girl,-1,lift,.462,.884,.039,[.15,.07,-.48],[-.69,-1,.54]);
  reach(dad,1,.34+.66*wrap,.014,1.073,-.317,[.206,-.41,.11],[.78,.68,-.85]);
  reach(dad,-1,wrap,.525,.833,.03,[.18,.35,1.033],[-.73,-1,.5]);
+ if(life.giftStart!=null)luckyMorningPose(t,lift);
  drapeCover(life.quilt,girl.root,.46,.002,false);
  life.quilt.rotation.y=0;life.quilt.position.x=-.376;life.quilt.position.z=6.03;
  bedtimeHeart(t,time-2.28,new V3(.52,1.224,center));
@@ -7276,6 +7746,12 @@ function poseBedtime(t){
 }
 function bedtimeCamera(){
  if(life.cuddling){
+  if(life.giftStart!=null){
+   const u=lim((performance.now()-life.giftStart)*.001/2.0,0,1);
+   cam.position.set(1.878-.114*u,1.547+.107*u,5.619);
+   cam.lookAt(.267,1.036,5.855);
+   cam.fov=lim(2*Math.atan(Math.max(.408,.385/Math.max(.325,cam.aspect)))/rad*fov/89,24,118);return
+  }
   cam.position.set(1.857,1.973,5.665);
   cam.lookAt(.222,1.063,5.862);
   cam.fov=lim(2*Math.atan(Math.max(.384,.355/Math.max(.325,cam.aspect)))/rad*(fov/89),24,114);
@@ -7752,10 +8228,10 @@ function familyPrint(){
  let shade;
  try{
   const fitting=life.outing==='fitting';
-  const caption=life.outing==='grapes'?'我给爸爸妈妈洗葡萄':life.fuDoor?'福到我们家':life.outing==='fuLesson'?'爸爸教我写福字':life.outing==='viewFireworks'?'新年快乐，烟花满天':moonTeaActive()?'一家人，月正圆':life.morning?'早安，我的小星星':fitting?(inShells()?'穿上运动装，一起出发':inGala()?'月光下的婚礼纪念照':inPajamas()?'星月睡衣，晚安啦':inCoats()?'穿上风衣，一起去散步':inFall()?'我们一起过秋天':'今天，我们一起试新衣'):life.outing==='familysleep'?'今晚，我们一起做个好梦':life.outing==='bedplay'?'小熊也想挨着我们坐':life.outing==='party'?(life.birthday==='girl'?'小星星':guestNames[life.birthday])+'，生日快乐！':isStudy()?(life.outing==='office'?'爸爸妈妈的工作日':'和爸妈一起翻开星空'):life.outing==='watch'?'爸爸怀里的小星星':life.outing==='tea'?'阳台上的晚茶':life.workshop?'我们一起造的星星号':life.bedtime?'晚安，我的小星星':life.outing==='viewSnow'?(life.snow?'一家三口看雪':'窗边的风景'):life.meal?({hotpot:'围在一起吃火锅',breakfast:'早安，一家人',dinner:'一家人的晚饭',western:'一起吃西餐',jiaozi:'新春团圆饺子',wrap:'过年包饺子'})[life.mealKind]:life.pose==='hug'?'爸爸的怀抱':'沙发上的一家三口';
+  const caption=life.outing==='cocoa'?'新年快乐，我们碰出了一颗星':life.outing==='grapes'?'我给爸爸妈妈洗葡萄':life.fuDoor?'福到我们家':life.outing==='fuLesson'?'爸爸教我写福字':life.outing==='viewFireworks'?'新年快乐，烟花满天':moonTeaActive()?'一家人，月正圆':life.giftStart!=null?'新年第一份压岁钱':life.morning?'早安，我的小星星':fitting?(inShells()?'穿上运动装，一起出发':inGala()?'月光下的婚礼纪念照':inPajamas()?'星月睡衣，晚安啦':inCoats()?'穿上风衣，一起去散步':inFall()?'我们一起过秋天':'今天，我们一起试新衣'):life.outing==='familysleep'?'今晚，我们一起做个好梦':life.outing==='bedplay'?'小熊也想挨着我们坐':life.outing==='party'?(life.birthday==='girl'?'小星星':guestNames[life.birthday])+'，生日快乐！':isStudy()?(life.outing==='office'?'爸爸妈妈的工作日':'和爸妈一起翻开星空'):life.outing==='watch'?'爸爸怀里的小星星':life.outing==='tea'?'阳台上的晚茶':life.workshop?'我们一起造的星星号':life.bedtime?'晚安，我的小星星':life.outing==='viewSnow'?(life.snow?'一家三口看雪':'窗边的风景'):life.meal&&life.supper.reunion?'团圆年夜饭':life.meal?({hotpot:'围在一起吃火锅',breakfast:'早安，一家人',dinner:'一家人的晚饭',western:'一起吃西餐',jiaozi:'新春团圆饺子',wrap:'过年包饺子'})[life.mealKind]:life.pose==='hug'?'爸爸的怀抱':'沙发上的一家三口';
   const src=renderer.domElement,card=document.createElement('canvas'),ctx=card.getContext('2d');
   const sw=src.width,sh=src.height;
-  const cw=Math.min(sw,sh*1.91),ch=Math.min(sh,sw*(life.fuDoor||moonTeaActive()||life.outing==='viewFireworks'?1.78:fitting?1.52:1.36)),scale=Math.min(2,1780/Math.max(cw,ch));
+  const cw=Math.min(sw,sh*1.91),ch=life.outing==='cocoa'?sh:Math.min(sh,sw*(life.fuDoor||moonTeaActive()||life.outing==='viewFireworks'?1.78:fitting?1.52:1.36)),scale=Math.min(2,1780/Math.max(cw,ch));
   const w=Math.round(cw*scale),h=Math.round(ch*scale),u=Math.min(w,h)/600,pad=Math.round(18*u);
   card.width=w+2*pad;card.height=h+pad+Math.round(98*u);
   ctx.fillStyle='#fff9ee';ctx.fillRect(0,0,card.width,card.height);
@@ -8083,6 +8559,855 @@ function moonTeaCamera(){
  cam.lookAt(target);
  const half=(1-close)*Math.max(.48,(.638+.144*Math.abs(a))/aspect)+close*Math.max(.377,.377/aspect);
  cam.fov=lim(2*Math.atan(half)/rad*fov/89,24,126)
+}
+
+;// World-space cups and root-space shawls, in dad, mom, girl order.
+function makeCocoaProps(T,group){
+ const {sin,cos,PI,abs,sqrt,max,min,exp}=Math,V=T.Vector3;
+ const cups=[],wraps=[],warm=[],capes=[],roles=['dad','mom','girl'];
+ const gold='#ffc461',milk='#fff4d9',tau=PI*2;
+ const colors=[
+  ['#287a88','#326489','#95d2d4','#183c60'],
+  ['#ba4953','#b84f42','#ffb47c','#813b42'],
+  ['#9764b5','#ba6595','#ffc699','#814777']
+ ];
+ const glaze=new T.MeshStandardMaterial({vertexColors:true,roughness:.36,metalness:.065,side:T.DoubleSide});
+ const mist=new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false});
+ mist.forceSinglePass=true;
+ function surface(n,m,at){
+  const p=[],uv=[],ix=[];
+  for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
+   const [x,y,z,u,v]=at(i/n,j/m),k=p.length/3;
+   p.push(x,y,z);uv.push(u,v);
+   if(i&&j)ix.push(k-n-2,k-1,k,k-n-2,k,k-n-1)
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  g.setIndex(ix);g.computeVertexNormals();return g
+ }
+ // Batch the tiny ceramic details, and the sewn-on details on each textile.
+ function batch(parent,mat){
+  const pos=[],norm=[],rgb=[],uv=[],ix=[];
+  function add(g,col=0xffffff,x=0,y=0,z=0,rx=0,ry=0,rz=0,swatch){
+   const offset=pos.length/3,c=new T.Color(col);
+   g.rotateX(rx);g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z);
+   const {position:p,normal:n,uv:tex}=g.attributes;
+   for(let i=0;i<p.count;i++){
+    pos.push(p.getX(i),p.getY(i),p.getZ(i));
+    norm.push(n.getX(i),n.getY(i),n.getZ(i));rgb.push(c.r,c.g,c.b);
+    if(mat.map)uv.push(swatch ? .5:tex.getX(i),swatch||tex.getY(i))
+   }
+   if(g.index)for(const j of g.index.array)ix.push(offset+j);
+   else for(let i=0;i<p.count;i++)ix.push(offset+i);
+   g.dispose()
+  }
+  function finish(name){
+   const g=new T.BufferGeometry();
+   for(const [key,a] of [['position',pos],['normal',norm],['color',rgb],['uv',uv]]){
+    if(a.length)g.setAttribute(key,new T.Float32BufferAttribute(a,key==='uv'?2:3))
+   }
+   g.setIndex(ix);
+   const mesh=new T.Mesh(g,mat);mesh.name=name;mesh.receiveShadow=true;
+   parent.add(mesh);return mesh
+  }
+  return {add,finish}
+ }
+ function star(r){
+  const sh=new T.Shape();
+  for(let j=0;j<10;j++){
+   const a=PI*j/5,d=j%2?r*.49:r;
+   sh[j?'lineTo':'moveTo'](sin(a)*d,cos(a)*d)
+  }
+  sh.closePath();
+  return new T.ExtrudeGeometry(sh,{depth:.0014,bevelThickness:.00075,bevelSize:.00075,bevelSegments:1})
+ }
+ const lathe=(rows,n=32)=>new T.LatheGeometry(rows.map(p=>new T.Vector2(...p)),n);
+ const tube=(path,r,n=16)=>new T.TubeGeometry(new T.CatmullRomCurve3(path.map(p=>new V(...p))),n,r,7);
+ function mug(i){
+  const cup=new T.Group(),{add,finish}=batch(cup,glaze),color=colors[i][0];
+  const ring=(y,r,w,c)=>add(new T.TorusGeometry(r,w,6,32),c,0,y,0,PI/2);
+  const bead=(x,y,z,r,c)=>add(new T.SphereGeometry(r,8,5),c,x,y,z);
+  cup.name=['松石','覆盆子','紫丁香'][i]+' · 星星热可可';group.add(cup);cups.push(cup);
+  add(lathe([[0,-.057],[.036,-.057],[.039,-.056],[.041,-.052],[.041,-.049],
+   [.047,-.044],[.051,-.037],[.054,-.024],[.055,.002],[.056,.051]]),color);
+  add(lathe([[.056,.051],[.056,.054],[.055,.056],[.053,.057],[.051,.056],[.0505,.054],[.0505,.036]]),milk);
+  ring(.052,.0557,.0015,gold);ring(-.046,.045,.0014,gold);ring(-.052,.041,.0011,milk);
+  // Angle the handle away from the two palms and the front of the toast.
+  const a=[-1.06,1.06,-1.01][i];
+  add(tube([[.051,.033,0],[.072,.033,0],[.084,.021,0],[.085,.001,0],
+   [.078,-.017,0],[.064,-.028,0],[.048,-.029,0]],.0068),color,0,0,0,0,a-PI/2);
+  for(const y of [.033,-.029])bead(.055*sin(a),y,.055*cos(a),.0083,gold);
+  for(const angle of [0,-2.35,2.35]){
+   for(const [r,z,c] of [[.022,.054,milk],[.016,.0565,gold]]){
+    add(star(r),c,z*sin(angle),.002,z*cos(angle),0,angle)
+   }
+   for(const s of [-1,1])for(let j=0;j<3;j++){
+    const b=angle+s*(.47+.106*j),d=.055;
+    bead(d*sin(b),.022-j*.019,d*cos(b),j===1 ? .0029:.0019,j===1?gold:milk)
+   }
+  }
+  // A dark meniscus, a fine caramel swirl and three soft marshmallows.
+  add(lathe([[.051,.049],[.048,.047],[.043,.0465],[0,.0465]]),'#61291c');
+  ring(.047,.046,.0014,'#b66638');
+  const spiral=[];
+  for(let j=0;j<=32;j++){
+   const b=j*.284,d=.04-.00094*j;
+   spiral.push([d*sin(b),.0467,d*cos(b)])
+  }
+  add(tube(spiral,.0017,40),'#ecae73');
+  for(let k=0;k<3;k++){
+   const b=k*tau/3+.3+i*.54,x=.018*sin(b),z=.018*cos(b);
+   const sweet=lathe([[0,-.008],[.01,-.008],[.012,-.006],[.012,.006],[.011,.009],[.008,.01],[0,.01]],12);
+   add(sweet,[milk,'#ffcaba','#fff7eb'][k],x,.052,z,.18*cos(b),b,.29*sin(b));
+   for(let j=0;j<2;j++)bead(x+.004*j,.062,z+.002*(1-j),.0015,'#aa5433')
+  }
+  const mesh=finish('金边瓷杯 · 棉花糖');
+  if(i===2)mesh.scale.set(.875,.1/.114,.875);
+  steam(cup,i)
+ }
+ // Two translucent feathered curls rise in world +Y even as the cup tilts.
+ function steam(cup,i){
+  const rows=18,geo=new T.BufferGeometry(),p=[],rgba=[],ix=[];
+  for(let k=0;k<2;k++)for(let j=0;j<=rows;j++)for(let u=0;u<5;u++){
+   const v=j/rows,id=p.length/3;
+   p.push(0,0,0);
+   rgba.push(1,.94,.81,[0,.09,.37,.09,0][u]*sin(PI*v)**.65);
+   if(u&&j)ix.push(id-6,id-1,id,id-6,id,id-5)
+  }
+  const pos=new T.Float32BufferAttribute(p,3).setUsage(T.DynamicDrawUsage);
+  geo.setAttribute('position',pos);geo.setAttribute('color',new T.Float32BufferAttribute(rgba,4));
+  geo.setIndex(ix);geo.boundingSphere=new T.Sphere(new V(0,.127,0),.205);
+  const mesh=new T.Mesh(geo,mist),up=new V(),inverse=new T.Quaternion();
+  mesh.name='热气';cup.add(mesh);
+  warm.push(t=>{
+   const clock=t*.003+i*2.14;
+   up.set(0,1,0).applyQuaternion(inverse.copy(cup.quaternion).invert());
+   let id=0;
+   for(let k=0;k<2;k++)for(let j=0;j<=rows;j++){
+    const v=j/rows,sign=k?1:-1,a=clock-v*8+k*1.73;
+    const h=v*(.136+.013*sin(clock*.68+k)-k*.024)*(i===2 ? .83:1);
+    const w=(.004+v*.011)*(1+.22*sin(a*1.36));
+    const x=sign*.014+up.x*h+(.005+v*.011)*sin(a)+v*v*.017;
+    const y=(i===2 ? .042:.048)+up.y*h;
+    const z=sign*.008+up.z*h+(.004+v*.01)*cos(a*.86);
+    for(let u=-2;u<=2;u++)pos.setXYZ(id++,x+u*w*.82,y,z+u*w*sign*.68)
+   }
+   pos.needsUpdate=true
+  })
+ }
+ // A repeat of sixteen stitches. Each tiny V has two strands of yarn.
+ // The border and snowflakes share the same stitch grid as the ground.
+ function wool(i){
+  const [,base,light,deep]=colors[i],palette=[base,light,deep,milk,gold].map(c=>new T.Color(c).convertLinearToSRGB());
+  const w=128,h=512,data=new Uint8Array(w*h*4);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const j=y>>3,k=x>>3,a=abs(k-7),b=abs(j-49);
+   let n=0;
+   if(j<=1||j>=62||j===6||j===40||j===58)n=3;
+   if(j===2||j===5||j===41||j===57||j===61)n=1;
+   if(j===3||j===4||j===39||j===59||j===60)n=2;
+   if(j===9&&k%2||j===37&&k%2)n=4;
+   if(j>=12&&j<=34){
+    const dx=abs((k+(j>23?4:0))%8-4),dy=abs(j%12-6);
+    if(dx+dy===1)n=1;
+    if(!dx&&!dy)n=3
+   }
+   if(b<7){
+    n=2;
+    if(a+b===7||a===7&&!b)n=1;
+    if(a===b&&a<4||!a&&b<6||!b&&a<6||a===1&&b===4||a===4&&b===1)n=3;
+    if(a+b<2)n=4
+   }
+   const u=(x%8+.5)/8,v=(y%8+.5)/8;
+   const f=.89+.095*cos(tau*(abs(u-.5)*2-.69+.43*v))+.02*sin(tau*v);
+   const c=palette[n],p=(w*y+x)*4;
+   data[p]=255*f*c.r;data[p+1]=255*f*c.g;data[p+2]=255*f*c.b;data[p+3]=255
+  }
+  const map=new T.DataTexture(data,w,h,T.RGBAFormat);
+  map.wrapS=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;
+  map.generateMipmaps=true;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
+  map.anisotropy=2;map.needsUpdate=true;
+  return new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide})
+ }
+ function spline(rows,t){
+  const m=rows.length-1,h=t*m,i=min(m-1,Math.floor(h)),v=h-i;
+  const a=rows[max(0,i-1)],b=rows[i],c=rows[i+1],d=rows[min(m,i+2)];
+  return b.map((x,k)=>x+(c[k]-x)*v*v*(3-2*v)+.5*v*(1-v)*((1-v)*(c[k]-a[k])+v*(x-d[k])))
+ }
+ // In hip coordinates the knees stay put while the chest leans forward.
+ function lap(frame,i,mat){
+  const kid=i===2,dad=i===0,knee=[.461,.448,.345][i],half=[.275,.228,.216][i];
+  const {add,finish}=batch(frame,mat);
+  // The father's long coat spreads across both thighs and reaches the knees.
+  // Leave clearance for those folds below the 0.724 m balcony tabletop.
+  const path=dad?[
+   [.249,.16,.834,.159],[.21,.164,.876,.145],[.174,.192,.929,.151],
+   [.146,.281,.968,.134],[.145,.387,.982,.119],[.143,.477,.985,.131],
+   [.133,.533,.986,.128],[.088,.566,.99,.106],[.003,.574,.991,.079],
+   [-.097,.568,1,.041],[-.173,.571,1.021,.014]
+  ]:[
+   [.237,.136,.78,.141],[.194,.153,.84,.122],[.151,.169,.86,.104],
+   [.129,knee*.61,.91,.097],[.118,knee*.81,.96,.093],
+   [.113,knee*.963,1,.09],[.091,knee+.057,1,.078],
+   [.044,knee+.092,.99,.059],[-.036,knee+.096,.991,.036],
+   [-.108,knee+.094,1,.023],[-.173,knee+.101,1.021,.014]
+  ];
+  function at(u,v){
+   const [y,z,w,drop]=spline(path,v),q=u*2-1,a=abs(q),edge=a**(dad?11:4);
+   const ridge=.016*cos(PI*q*2.07+PI)-.004*cos(PI*q*4);
+   const wave=.006*cos(17*q+2*v)+.004*sin(34*q-2*v)+.0023*cos(43*q+v*4);
+   const lip=.006*exp(-(((v-.971)/.022)**2))+.006*exp(-(((v-.027)/.029)**2));
+   const turn=min(1,max(0,(v-.46)*3.6)),fall=sin(PI*turn*.5);
+   const arc=(ridge*(.36+.64*sin(v*PI))+wave)*(dad ? .38:1)+lip;
+   return [q*half*w+(i===1 ? .021*v:0),
+    y-drop*edge-(kid ? .019*(1-v):0)+arc*(1-fall)-.016*sin(q*5+1.8)*v**4,
+    z-edge*(.13-.041*v)+arc*(fall+.83*exp(-9*v)),4.5*u,v]
+  }
+  add(surface(48,32,at));
+  for(let j=0;j<21;j++){
+   const [x,y,z]=at((j+.5)/21,1),x1=x+.006*sin(j*2),l=.034+.011*cos(j*3);
+   const tint=j%3===1 ? .039:.012;
+   add(tube([[x,y+.003,z],[x,y-l*.49,z+.003],[x1,y-l,z+.001]],.0041,4),0xffffff,0,0,0,0,0,0,tint);
+   add(new T.SphereGeometry(.0056,7,4),0xffffff,x1,y-l,z+.001,0,0,0,tint)
+  }
+  return finish('膝上毯 · 流苏')
+ }
+ // The inner edge sits at the collar. Three sleeve angles are sampled once.
+ // Blending them at the elbow keeps the wool clear of the raised forearms.
+ function shawl(body,i,s,mat){
+  const kid=i===2,h=[.526,.494,.425][i],w=[.19,.155,.143][i];
+  const sy=h-(kid ? .039:.042),len=[.291,.277,.217][i],hem=kid ? .127:.139;
+  function drape(theta){
+   const f=sin(theta),down=cos(theta);
+   function along(t,lift,out){
+    return [w+out+t*.064,sy-len*t*down+lift*f,len*t*f+lift*down]
+   }
+   const rows=[
+    [[0,h-.06,.12],[.052,h-.03,.111],[.084,h+.009,.082],[.094,h+.027,.048],
+     [.095,h+.034,-.012],[.09,h+.031,-.065],[.067,h+.024,-.097],[.038,h+.023,-.108],[0,h+.023,-.111]],
+    [[.004,h-.093,.14],[.083,h-.054,.126],[w-.041,h+.005,.104],[w+.008,h+.037,.068],
+     [w+.027,h+.043,.004],[w+.018,h+.026,-.063],[w-.016,h+.007,-.098],[.073,h+.003,-.125],[0,h+.003,-.131]],
+    [[.012,h-.149,.15],[.087,h-.116,.143],along(.115,.112,-.036),along(.106,.09,.059),
+     along(.1,.023,.099),[w+.091,h-.104,-.065],[w+.035,h-.139,-.121],[.101,h-.147,-.15],[0,h-.16,-.152]],
+    [[.016,h-.204,.153],[.078,h-.159+.042*f,.156],along(.265,.112,-.034),along(.276,.093,.062),
+     along(.282,.024,.11),[w+.119,h-.212,-.044],[w+.063,h-.262,-.123],[.101,h-.287,-.16],[0,h-.299,-.162]],
+    [[.012,h-(kid ? .227:.274),.162],[.071,h-.199+.069*f,.162],along(.462,.117,-.034),along(.464,.096,.063),
+     along(.455,.031,.105),[w+.125,hem,-.025],[w+.064,.05,-.104],[.124,.022,-.156],[0,.012,-.166]]
+   ];
+   const rails=rows.map(row=>Array.from({length:33},(_,k)=>spline(row,k/32)));
+   return surface(32,24,(u,v)=>{
+    const [x,y,z]=spline(rails.map(r=>r[Math.round(u*32)]),v);
+    const wave=.007*sin(35*u+.81*v)+.003*cos(71*u-2*v)+.004*sin(13*u+4*v);
+    const roll=.009*exp(-(((v-.058)/.051)**2))+.005*exp(-(((v-.956)/.035)**2));
+    const puff=roll+wave*sin(PI*v*.82),a=PI*u;
+    return [s*(x+puff*sin(a)),y+puff*(1-v)+.006*cos(a*8)*v*v,z+puff*cos(a),u*5.5,v]
+   })
+  }
+  const g=drape(.56),targets=[drape(-.15),drape(1.53)];
+  const tint=[];
+  for(let j=0;j<=24;j++)for(let k=0;k<=32;k++){
+   const c=k===0 ? .67:k===1 ? .9:1;tint.push(c,c,c)
+  }
+  g.setAttribute('color',new T.Float32BufferAttribute(tint,3));
+  for(const key of ['position','normal'])g.morphAttributes[key]=targets.map(t=>t.attributes[key]);
+  const mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;
+  mesh.name=s<0?'左肩毯':'右肩毯';body.add(mesh);
+  return limb=>{
+   const elbow=limb.lower.position;
+   const a=Math.atan2(elbow.z,sy-elbow.y);
+   mesh.morphTargetInfluences[0]=min(1,max(0,(.56-a)/.71));
+   mesh.morphTargetInfluences[1]=min(1,max(0,(a-.56)/.97))
+  }
+ }
+ let wideLap;
+ function wrap(i){
+  const g=new T.Group(),frame=new T.Group(),body=new T.Group(),mat=wool(i);
+  const scale=[1,.949,.694][i],h=[.526,.494,.425][i];
+  g.name=['爸爸','妈妈','星星'][i]+' · 雪花针织毯';
+  group.add(g);wraps.push(g);g.add(frame);frame.add(body);
+  frame.scale.set(scale*(i===1 ? .946:1),scale,scale);
+  frame.position.y=scale*(i===2 ? .098:.096);body.rotation.x=.09;
+  const cover=lap(frame,i,mat),regular=cover.geometry;
+  if(!i)wideLap=regular;
+  const sleeves=[shawl(body,i,-1,mat),shawl(body,i,1,mat)];
+  const {add,finish}=batch(body,glaze);
+  add(new T.SphereGeometry(1,16,10).scale(.028,.027,.011),colors[i][3],0,h-.121,.151);
+  add(new T.TorusGeometry(.024,.0022,6,24),milk,0,h-.121,.156);
+  add(star(.018),gold,0,h-.121,.162);
+  finish('星形毯扣');
+  capes.push(actor=>{
+   const limbs=actor.limbs;
+   const outfit=actor.root.userData.outfit,dress=i>0&&outfit==='wedding',coat=i===1&&outfit==='office';
+   cover.geometry=dress||coat?wideLap:regular;
+   if(dress)cover.scale.set(1.1,.985,i===1 ? 1.174:.976);
+   else if(coat)cover.scale.set(1.054,1,.957);
+   else cover.scale.setScalar(1);
+   body.quaternion.copy(limbs[0].hand.parent.quaternion);
+   for(const limb of limbs)sleeves[limb.s<0?0:1](limb)
+  })
+ }
+ for(let i=0;i<3;i++){mug(i);wrap(i)}
+ function update(t,actors){
+  for(let i=0;i<3;i++){
+   warm[i](t);
+   if(actors&&actors[roles[i]])capes[i](actors[roles[i]])
+  }
+ }
+ update(0);
+ return {cups,wraps,update}
+}
+
+;// The balcony camera looks toward +Z. In the tray frame +X reads left
+// to right on screen, and the near edge of the tabletop is at local Z=.117.
+function makeCocoaCake(T,group){
+ const {sin,cos,PI,pow}=Math,tau=2*PI,V=T.Vector3;
+ const tray=new T.Group();tray.name='跨年夜 · 草莓蛋糕和鲜果';
+ tray.position.set(2.32,.757,8.546);tray.rotation.y=PI;group.add(tray);
+ const cream='#fff3da',gold='#ffca5b',ruby='#bd1634',jade='#28716b';
+ const colors=new Map(),flames=[];
+ const glaze=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:32,specular:0x49352d});
+ const light=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+ let p=[],n=[],c=[],ix=[];
+ function add(g,color,x=0,y=0,z=0){
+  const {position:P,normal:N}=g.attributes,base=p.length/3;
+  if(!colors.has(color))colors.set(color,new T.Color(color));
+  const tone=colors.get(color);
+  for(let j=0;j<P.count;j++){
+   p.push(x+P.getX(j),y+P.getY(j),z+P.getZ(j));
+   n.push(N.getX(j),N.getY(j),N.getZ(j));c.push(tone.r,tone.g,tone.b)
+  }
+  if(g.index)for(const k of g.index.array)ix.push(base+k);
+  else for(let j=0;j<P.count;j++)ix.push(base+j);
+  g.dispose()
+ }
+ function finish(name,mat=glaze){
+  const g=new T.BufferGeometry();
+  for(const [key,a] of [['position',p],['normal',n],['color',c]])g.setAttribute(key,new T.Float32BufferAttribute(a,3));
+  g.setIndex(ix);p=[];n=[];c=[];ix=[];
+  const mesh=new T.Mesh(g,mat);mesh.name=name;tray.add(mesh);return mesh
+ }
+ function spin(rows,color,x=0,y=0,z=0,segments=40){
+  add(new T.LatheGeometry(rows.map(r=>new T.Vector2(...r)),segments),color,x,y,z)
+ }
+ function oval(color,x,y,z,w,h=w,d=w,roll=0,yaw=0){
+  const size=w>.012?14:8;
+  add(new T.SphereGeometry(1,size,size/2).scale(w,h,d).rotateZ(roll).rotateY(yaw),color,x,y,z)
+ }
+ function loop(r,y,t,color,x=0,z=0){
+  add(new T.TorusGeometry(r,t,5,48).rotateX(PI/2),color,x,y,z)
+ }
+ function stem(points,r,color){
+  add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(a=>new V(...a))),7,r,5),color)
+ }
+ function plate(x,z,r){
+  spin([[0,0],[r*.67,0],[r*.72,.003],[r,.011],[r,.014],[r*.95,.015],[r*.86,.009],[r*.68,.007],[0,.007]],cream,x,0,z);
+  loop(r*.991,.014,.00155,gold,x,z);loop(r*.956,.014,.00145,jade,x,z);
+  loop(r*.881,.0106,.00105,gold,x,z)
+ }
+ function leaf(x,y,z,a,r){
+  const dx=sin(a)*r,dz=cos(a)*r;
+  oval('#478144',x+dx,y+.003,z+dz,r*.54,.0027,r*1.19,0,a);
+  stem([[x,y+.004,z],[x+dx,y+.006,z+dz],[x+dx*1.91,y+.004,z+dz*1.91]],.00064,'#a8c754')
+ }
+ plate(0,0,.111);
+ spin([[0,.008],[.095,.008],[.098,.011],[.098,.049],[.095,.057],[0,.058]],cream);
+ spin([[.098,.017],[.0986,.018],[.0986,.025],[.098,.026]],'#fa9092');
+ loop(.0978,.013,.0026,'#f5c47b');
+ // Curved drips of strawberry glaze over the pale sponge.
+ const jelly=new T.LatheGeometry([[.097,.042],[.099,.042],[.0995,.047],[.0995,.052],[.098,.055],
+  [.094,.057],[.076,.058],[0,.058]].map(a=>new T.Vector2(...a)),112);
+ const skin=jelly.attributes.position;
+ for(let j=0;j<skin.count;j++){
+  const a=Math.atan2(skin.getX(j),skin.getZ(j)),y=skin.getY(j);
+  if(y<.05)skin.setY(j,y-(.008+.003*cos(9*a))*(.5+.5*cos(18*a))*((.052-y)/.01))
+ }
+ jelly.computeVertexNormals();add(jelly,'#e02d48');
+ for(let k=0;k<24;k++){
+  const a=k*tau/24;
+  oval(cream,.087*sin(a),.057,.087*cos(a),.0124,.0048,.0085,.16,a);
+  oval(k%2?cream:gold,.099*sin(a),.021,.099*cos(a),.00265)
+ }
+ // Hand-piped rosettes alternate with strawberries on the back half.
+ function rosette(x,z){
+  const g=new T.LatheGeometry([[.012,0],[.014,.004],[.012,.011],[.007,.016],[.003,.021],[0,.024]]
+   .map(a=>new T.Vector2(...a)),20);
+  const pos=g.attributes.position;
+  for(let j=0;j<pos.count;j++){
+   const u=pos.getX(j),v=pos.getZ(j),t=pos.getY(j)/.024;
+   const f=1+.18*sin(5*Math.atan2(u,v)+5*t);
+   pos.setX(j,u*f+.005*t*t);pos.setZ(j,v*f)
+  }
+  g.computeVertexNormals();add(g,cream,x,.057,z)
+ }
+ function berry(x,z,k){
+  const y=.057;
+  spin([[.008,0],[.013,.006],[.018,.018],[.017,.024],[.013,.028],[.006,.03],[0,.03]],
+   k%2?'#ed243c':'#ce1532',x,y,z,16);
+  for(let j=0;j<10;j++){
+   const a=j*tau/10,h=j%2?.011:.02,r=j%2?.01535:.0177;
+   oval('#ffd88a',x+r*sin(a),y+h,z+r*cos(a),.00084,.00145,.00082,0,a)
+  }
+  for(let j=0;j<5;j++){
+   const a=j*tau/5;
+   oval('#598a37',x+.007*sin(a),y+.029,z+.007*cos(a),.0037,.0019,.009,0,a)
+  }
+ }
+ for(let k=0;k<=10;k++){
+  const a=-.16+k*(PI+.32)/10,x=.076*cos(a),z=-.076*sin(a);
+  if(k%2)rosette(x,z);else berry(x,z,k/2)
+ }
+ rosette(0,-.009);
+ for(const s of [-1,1]){
+  berry(s*.036,-.013,1);leaf(.034*s,.067,-.02,-s*.94,.011)
+ }
+ const side=.208;
+ for(const x of [-side,side])plate(x,.004,.084);
+ // A little stack of mandarins and two leaves on their stems.
+ for(let k=0;k<4;k++){
+  const a=k*tau/3+.21,x=side+(k===3?0:.037*sin(a)),z=.004+(k===3?0:.037*cos(a));
+  const y=k===3?.071:.034;
+  oval(['#ff8c1f','#f39119','#ffb532','#ff9a10'][k],x,y,z,.031,.0265,.031);
+  oval('#887329',x,y+.026,z,.0048,.0027,.0048);
+  leaf(x,y+.025,z,k===3?1.45:a-.57,.013);
+  if(k===3)leaf(x,y+.025,z,-1.95,.012)
+ }
+ // Two bunches of grapes, one red and one green, on the opposite dish.
+ for(const s of [-1,1]){
+  const palette=s<0?['#552973','#904a88','#723569']:['#abce4b','#c4dd67','#91ba50'];
+  const x=-side+s*.029;
+  for(const [amount,r,y] of [[6,.031,.024],[4,.022,.046],[1,0,.066]]){
+   for(let k=0;k<amount;k++){
+    const a=tau*k/amount+s*.46;
+    oval(palette[(k+amount)%3],x+.82*r*sin(a),y,.004+r*1.29*cos(a),.0156,.0167,.0154)
+   }
+  }
+  stem([[x,.066,0],[x-.009*s,.078,-.004],[-side,.086,-.015]],.0019,'#806132');
+  leaf(-side,.082,-.012,s*1.4,.015)
+ }
+ finish('奶油草莓 · 金橘与葡萄');
+ // Real, bevelled numeral silhouettes keep the year legible from the side.
+ // The outlines are in millimetres so they do not depend on system fonts.
+ function digit(d){
+  const sh=new T.Shape();
+  if(d===2){
+   sh.moveTo(-15.5,34);sh.bezierCurveTo(-15.2,43,-8,49,0,49);
+   sh.bezierCurveTo(9,49,15.5,43,15.5,34);
+   sh.bezierCurveTo(15.5,26,10,21,3,15);
+   sh.lineTo(-4,9);sh.lineTo(15.5,9);sh.lineTo(15.5,0);sh.lineTo(-15.5,0);
+   sh.lineTo(-15.5,8);sh.lineTo(-1,21);
+   sh.bezierCurveTo(3,25,6.4,29,6.4,34);
+   sh.bezierCurveTo(6.4,42,-5.9,42.5,-6.5,34)
+  }else if(d===0){
+   sh.moveTo(-15.5,16);sh.lineTo(-15.5,33);
+   sh.bezierCurveTo(-15.5,54.5,15.5,54.5,15.5,33);sh.lineTo(15.5,16);
+   sh.bezierCurveTo(15.5,-5.5,-15.5,-5.5,-15.5,16);
+   const hole=new T.Path();
+   hole.moveTo(-6.4,16);hole.bezierCurveTo(-6.4,6,6.4,6,6.4,16);
+   hole.lineTo(6.4,33);hole.bezierCurveTo(6.4,43,-6.4,43,-6.4,33);
+   hole.closePath();sh.holes.push(hole)
+  }else{
+   sh.moveTo(-15.5,49);sh.lineTo(15.5,49);sh.lineTo(15.5,41);
+   sh.lineTo(-3.5,0);sh.lineTo(-14,0);sh.lineTo(5,39.5);sh.lineTo(-15.5,39.5)
+  }
+  sh.closePath();return sh
+ }
+ const year=[2,0,2,7],z=.058;
+ year.forEach((d,i)=>{
+  const x=(i-1.5)*.039;
+  const wax=new T.ExtrudeGeometry(digit(d),{depth:8,bevelThickness:1.2,bevelSize:1.65,bevelSegments:2,curveSegments:8});
+  add(wax.scale(.001,.001,.001),ruby,x,.062,z-.004);
+  add(new T.CylinderGeometry(.0023,.0023,.008,8),cream,x-(d===7 ? .008:0),.06,z);
+  add(new T.CylinderGeometry(.001,.001,.006,6),'#743728',x,.114,z)
+ });
+ finish('2027 · 朱红数字蜡烛');
+ year.forEach((d,i)=>{
+  const face=new T.ShapeGeometry(digit(d),10).scale(.001,.001,.001);
+  add(face,'#ffdd6a',(i-1.5)*.039,.062,z+.0055)
+ });
+ finish('2027 · 金色字面',light);
+ for(let i=0;i<4;i++){
+  spin([[0,0],[.0036,.0017],[.0047,.0048],[.004,.008],[.0019,.0126],[0,.0165]],'#ff9427',0,0,0,10);
+  spin([[0,0],[.0024,.0019],[.0029,.0045],[.0019,.007],[0,.011]],'#fff7b5',0,.0004,.0024,9);
+  const flame=finish('烛光',light);
+  flame.position.set((i-1.5)*.039,.115,z);flames.push(flame)
+ }
+ function update(t){
+  for(let i=0;i<4;i++){
+   const f=flames[i],a=t*.006+2.18*i,b=t*.014+3.9*i;
+   f.rotation.z=.105*sin(a)+.037*cos(b);
+   f.scale.set(1+.052*cos(b),.959+.076*sin(b)+.062*cos(a),1)
+  }
+ }
+ update(0);return {update}
+}
+
+;// A single, replayable burst. All trajectories are sampled from the toast
+// clock, including the history points that draw each comet's tail.
+function makeCocoaStar(T,group){
+ const {PI,sin,cos,sqrt}=Math,burst=1.05;
+ let seed=1701;
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const jitter=()=>random()+random()-1;
+ const gold=[1,.59,.13],honey=[1,.38,.065],cream=[1,.84,.52],rose=[1,.25,.44];
+ const pos=[],timing=[],tint=[],params=[];
+ function dot(x,y,z,mode,start,life,lag,color,size,alpha,side=0,glint=0){
+  pos.push(x,y,z);
+  timing.push(mode,start,life,lag);
+  tint.push(...color,size);
+  params.push(alpha,random()*6.283,side,glint)
+ }
+
+ // The tail follows the same rising curve as the head, then sheds embers.
+ dot(0,0,0,0,0,burst,0,cream,.26,1,0,1);
+ dot(0,0,0,0,0,burst,0,gold,.36,.54);
+ for(let i=0;i<200;i++){
+  const tail=i/200,spread=i%3?tail*.14:.007;
+  dot(jitter()*spread,jitter()*spread,.08*jitter(),0,0,burst,.46*tail,
+   i%4?gold:cream,.025+random()*.034,.84-.51*tail)
+ }
+
+ // Sample each triangle separately. Square-root radial sampling keeps
+ // the five long points as richly lit as the middle of the star.
+ function corner(i){
+  const a=i*PI/5,r=i%2 ? .445 : 1.045;
+  return [r*sin(a),r*cos(a)]
+ }
+ for(let edge=0;edge<10;edge++){
+  const [ax,ay]=corner(edge),[bx,by]=corner(edge+1);
+  for(let i=0;i<180;i++){
+   const outline=i<62,sheen=i>=62&&i<79;
+   const u=outline ? (i+random()*.55)/62 : random();
+   const x=ax+(bx-ax)*u,y=ay+(by-ay)*u;
+   const k=outline||sheen ? 1 : sqrt(random());
+   const noise=outline ? .014 : .027;
+   const color=sheen?honey:outline?(i%6?gold:cream):[gold,cream,gold,honey,rose][i%5];
+   const size=sheen ? .158 : outline ? .045+random()*.018 : .019+random()*.025;
+   const alpha=sheen ? .115 : outline ? .86 : .32+.57*random();
+   dot(x*k+jitter()*noise,y*k+jitter()*noise,jitter()*(outline ? .025 : .19),
+    1,burst+.07*random(),3.47+.49*random(),0,color,size,alpha);
+   if(i%4===0){
+    // Separate grains break away and rain down while the outline holds.
+    dot(x,y,jitter()*.1,2,burst+.56+3.21*random(),.77+.88*random(),0,
+     i%12?gold:rose,.021+.024*random(),.81)
+   }
+  }
+  if(edge%2===0)dot(ax,ay,0,1,burst,3.68,0,cream,.245,1,0,1);
+  for(let j=0;j<3;j++){
+   const u=random(),r=.5+.49*random();
+   dot((ax+(bx-ax)*u)*r,(ay+(by-ay)*u)*r,0,1,burst,3.55,0,
+    j%2?cream:rose,.11+.07*random(),.82,0,1)
+  }
+ }
+
+ // The first shell sends fine streaks beyond the tips. The two smaller
+ // shells open at different heights, on either side of the main star.
+ function flower(side,start,radius,n,color){
+  dot(0,0,0,4,start,.64,0,color,radius*1.06,.64,side);
+  dot(0,0,0,4,start,.38,0,cream,radius*.59,1,side,1);
+  for(let i=0;i<n;i++){
+   const a=i*2.399963,z=1-2*(i+.5)/n;
+   const r=radius*(.84+.22*random()),h=sqrt(1-z*z)*r;
+   const life=(side?1.31:1.21)+random()*.86;
+   const shade=i%6===0?cream:i%4===0?gold:color;
+   for(let j=0;j<10;j++){
+    dot(h*sin(a),h*cos(a),z*r,3,start,life,j*.026,shade,
+     (j===0 ? .055 : .034-j*.0015)*(side ? .86 : 1),j===0 ? .96 : .56-j*.049,side)
+   }
+  }
+ }
+ flower(0,burst,1.35,103,gold);
+ flower(-1,2.05,.41,57,rose);
+ flower(1,2.85,.35,51,cream);
+
+ const geometry=new T.BufferGeometry();
+ for(const [key,array,n] of [['position',pos,3],['timing',timing,4],['tint',tint,4],['params',params,4]])
+  geometry.setAttribute(key,new T.Float32BufferAttribute(array,n));
+ const uniforms={elapsed:{value:0},radiusPx:{value:1},spread:{value:1},rise:{value:1}};
+ const material=new T.ShaderMaterial({
+  transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,uniforms,
+  vertexShader:`
+   uniform float elapsed,radiusPx,spread,rise;
+   attribute vec4 timing,tint,params;
+   varying vec4 light;
+   varying float glint;
+   void main(){
+    float mode=timing.x,life=timing.z,lag=timing.w;
+    float age=elapsed-timing.y-lag;
+    float phase=params.y,side=params.z;
+    float alpha=params.x,size=tint.w;
+    vec3 col=tint.rgb,p=position;
+    glint=params.w;
+    if(age<0. || age>life+1.74){
+     gl_Position=vec4(2.,2.,2.,1.);
+     gl_PointSize=1.;
+     light=vec4(0.);
+     return;
+    }
+    float blink=.5+.5*sin(phase*5.+age*(9.+phase));
+    if(mode<.5){
+     float u=min(1.,age/life);
+     p.x+=-.27*(1.-u)+.032*sin(6.283*u);
+     p.y-=rise*(1.-u)*(1.-.45*u)+lag*lag*.84;
+     alpha*=smoothstep(0.,.08,age)*(1.-smoothstep(life-.018,life+.07,age));
+     alpha*=.75+.25*blink;
+    }else if(mode<1.5){
+     float u=clamp(age/.58,0.,1.);
+     float expand=1.-(1.-u)*(1.-u)*(1.-u);
+     float fall=max(0.,age-life);
+     p*=expand*(.976+.024*smoothstep(.4,3.6,age)+.126*fall);
+     p.xy+=vec2(sin(phase+age*2.),cos(phase+age*3.))*.006;
+     p.y+=.023-.0029*age*age-(.29+.055*phase)*fall*fall;
+     p.x+=(.11+.13*sin(phase))*fall;
+     alpha*=smoothstep(.025,.23,age)*(1.-smoothstep(.0,1.26,fall));
+     alpha*=glint>.5 ? .1+.9*blink*blink*blink : .53+.47*blink;
+     col=mix(col,vec3(1.,.32,.05),min(.86,fall));
+    }else if(mode<2.5){
+     p*=1.+.11*age;
+     p.x+=age*(.055+.125*sin(phase));
+     p.y+=.08*age-(.19+.022*phase)*age*age;
+     alpha*=smoothstep(0.,.09,age)*(1.-smoothstep(.28,1.,age/life))*(.28+.72*blink);
+    }else{
+     vec3 origin=vec3(side*spread,side==0. ? 0. : -.22-.41*side,-.17*abs(side));
+     if(mode<3.5){
+      p*=1.-exp(-2.72*age);
+      p.x+=.04*age*age;
+      p.y-=(side==0. ? .196 : .14)*age*age;
+      alpha*=smoothstep(0.,.085,age)*(1.-smoothstep(.37,1.,age/life))*(.72+.28*blink);
+      col=mix(col,vec3(1.,.45,.09),lag*2.3);
+     }else{
+      alpha*=1.-smoothstep(0.,life,age);
+     }
+     p+=origin;
+    }
+    vec4 eye=modelViewMatrix*vec4(p,1.);
+    gl_Position=projectionMatrix*eye;
+    if(alpha<.006)gl_Position=vec4(2.,2.,2.,1.);
+    float width=radiusPx*size*12./max(1.,-eye.z);
+    gl_PointSize=clamp(width,2.6,128.);
+    light=vec4(col,alpha*min(1.,width/2.6));
+   }`,
+  fragmentShader:`
+   varying vec4 light;
+   varying float glint;
+   void main(){
+    vec2 q=abs(gl_PointCoord*2.-1.);
+    float d=dot(q,q);
+    float halo=max(0.,1.-d);
+    float core=1.-smoothstep(.01,.18,d);
+    float power=core+.38*halo*halo*halo;
+    if(glint>.5){
+     float ray=max(0.,1.-min(q.x,q.y)*12.);
+     core=1.-smoothstep(0.,.049,d);
+     power=core+.86*ray*ray*halo*halo+.11*halo*halo*halo;
+    }
+    gl_FragColor=vec4(light.rgb+vec3(.11,.17,.24)*core,light.a*power);
+   }`
+ });
+ const sky=new T.Points(geometry,material);
+ sky.name='阳台 · 可可星光';sky.visible=false;sky.frustumCulled=false;
+ sky.matrixAutoUpdate=false;sky.renderOrder=-61;group.add(sky);
+ const local=new T.Matrix4();
+ function update(seconds,cam,pixelHeight){
+  sky.visible=seconds>=0&&seconds<6.3;
+  if(!sky.visible)return;
+  // The camera projection is rebuilt later in tour.draw(). Use the new
+  // FOV directly. Keep foreground people and railings in the depth test.
+  const half=12*Math.tan(cam.fov*PI/360)/cam.zoom;
+  const diameter=Math.min(.36,.63*cam.aspect),radius=half*diameter;
+  local.makeScale(radius,radius,radius).setPosition(0,.5*half-.1*radius,-12);
+  cam.updateMatrixWorld(true);group.updateWorldMatrix(true,false);
+  sky.matrix.copy(group.matrixWorld).invert().multiply(cam.matrixWorld).multiply(local);
+  sky.matrixWorldNeedsUpdate=true;
+  uniforms.elapsed.value=seconds;
+  uniforms.radiusPx.value=pixelHeight*.5*diameter;
+  uniforms.spread.value=Math.min(1.76,cam.aspect/diameter-.39);
+  uniforms.rise.value=.64/diameter
+ }
+ return {update}
+}
+
+;// New Year's Eve shares the balcony furniture, but has its own reusable props.
+function startCocoa(){
+ startTea();
+ const tea=life.tea;
+ tea.pot.visible=false;tea.sweets.visible=false;
+ for(const seat of tea.cups)seat.cup.visible=false;
+ if(!life.cocoa){
+  const group=new T.Group();group.name='新春 · 热可可';scene.add(group);
+  life.cocoa={group,props:makeCocoaProps(T,group),cake:makeCocoaCake(T,group),star:makeCocoaStar(T,group)};
+  setupCocoaGrip(life.cocoa)
+ }
+ const q=life.cocoa;
+ q.group.visible=true;
+ Object.assign(q,{phase:'ready',detail:false,start:performance.now(),drag:null,fraction:0,sip:-10000,digit:0});
+ $('cocoaGrip').hidden=true;$('cocoaSky').hidden=true
+}
+function endCocoa(){
+ const q=life.cocoa;
+ q.group.visible=false;q.drag=null;clearTimeout(q.timer);q.timer=0;
+ $('cocoaGrip').hidden=true;$('cocoaSky').hidden=true;
+ life.tea.pot.visible=true;life.tea.sweets.visible=true;
+ for(const seat of life.tea.cups)seat.cup.visible=true;
+ endTea()
+}
+function cocoaHint(){
+ if(life.cocoa.detail)return '草莓奶油蛋糕　·　新年快乐';
+ const p=life.cocoa.phase;
+ return p==='invite'?'向上拖动女儿的杯子，或轻点碰杯':p==='count'?'和爸爸妈妈一起倒数':p==='star'?'新年快乐！':p==='after'?'把星星和全家人的笑脸拍下来':'新春之夜　·　热可可和小毯子'
+}
+function cocoaButtons(add){
+ if(life.cocoa.detail){add('cakeView','回到全家','');add('finish','回阳台','');return}
+ const p=life.cocoa.phase;
+ if(p==='ready'||p==='after'){
+  if(p==='after')add('photo','星光合照','');
+  add('countDown',p==='after'?'再倒数一次':'一起倒数','');
+  add('warmUp','喝热可可','');add('cakeView','看跨年蛋糕','')
+ }else if(p==='invite')add('clink','碰杯','hug');
+ else if(p==='star')add('photo','星光合照','');
+ add('finish','回阳台','')
+}
+function cocoaPhase(phase,now){
+ const q=life.cocoa;
+ q.phase=phase;q.start=now;q.drag=null;q.digit=0;
+ clearSpeech();$('cocoaSky').hidden=true;$('cocoaGrip').hidden=phase!=='invite';
+ familyActions();interfaceState();draw()
+}
+function cocoaAction(id){
+ const q=life.cocoa,now=performance.now();
+ if(id==='clink'&&q.phase==='invite'){
+  // Start the star only when the rims have actually met, even for a tap.
+  q.release=q.fraction;
+  q.contact=now+Math.max(65,420*(1-q.release));
+  cocoaPhase('star',now)
+ }else if(q.phase==='ready'||q.phase==='after'){
+  if(id==='cakeView'){
+   q.detail=!q.detail;q.sip=-10000;life.angle=0;familyActions();interfaceState();draw()
+  }else if(id==='countDown'){
+   q.fraction=0;q.sip=-10000;life.angle=0;cocoaPhase('count',now)
+  }else if(id==='warmUp'){
+   q.sip=now;say('女儿','我的小星星棉花糖，快要融化啦！');draw()
+  }
+ }
+}
+function cocoaHit(ray){
+ const q=life.cocoa;
+ if(q.detail)doAction('cakeView');
+ else if((q.phase==='ready'||q.phase==='after')&&ray.ray.distanceToPoint(new V3(2.32,.80,8.55))<.12)doAction('cakeView');
+ else if(q.phase==='invite'&&q.props.cups.some(c=>ray.ray.distanceToPoint(c.position)<.115))doAction('clink');
+ else if((q.phase==='ready'||q.phase==='after')&&q.props.cups.some(c=>ray.ray.distanceToPoint(c.position)<.115))doAction('warmUp');
+ return true
+}
+function setupCocoaGrip(q){
+ const grip=$('cocoaGrip');
+ grip.onpointerdown=e=>{
+  if(e.button||q.drag||q.phase!=='invite')return;
+  grip.setPointerCapture(e.pointerId);
+  q.drag={id:e.pointerId,x:e.clientX,y:e.clientY,span:lim(q.span,24,104),moved:false}
+ };
+ grip.onpointermove=e=>{
+  const d=q.drag;if(!d||d.id!==e.pointerId)return;
+  if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>5)d.moved=true;
+  q.fraction=lim((d.y-e.clientY)/d.span,0,1);draw()
+ };
+ grip.onpointerup=e=>{
+  const d=q.drag;if(!d||d.id!==e.pointerId)return;
+  q.drag=null;
+  if(!d.moved||q.fraction>=.56)doAction('clink');
+  else{q.fraction=0;draw()}
+ };
+ grip.onpointercancel=grip.onlostpointercapture=e=>{
+  if(q.drag&&q.drag.id===e.pointerId){q.drag=null;q.fraction=0;draw()}
+ };
+ grip.onclick=e=>{if(e.detail===0&&life.outing==='cocoa'&&q.phase==='invite')doAction('clink')}
+}
+function cocoaEase(n){const u=lim(n,0,1);return u*u*(3-2*u)}
+function cocoaBanner(q,n,title){
+ const layer=$('cocoaSky');
+ if(layer.hidden||layer.dataset.phase!==q.phase||q.digit!==n){
+  layer.dataset.phase=q.phase;layer.hidden=false;
+  $('cocoaTitle').textContent=title;$('cocoaNum').textContent=n||'';q.digit=n
+ }
+}
+function poseCocoa(t){
+ const q=life.cocoa,photo=!!life.snapshot;
+ let elapsed=Math.max(0,(t-q.start)*.001);
+ if(q.phase==='count'&&elapsed>=5){cocoaPhase('invite',t);elapsed=0}
+ if(q.phase==='star'&&t-q.contact>=6350){cocoaPhase('after',t);elapsed=0;say('女儿','爸爸妈妈，我们碰出了一颗星！')}
+ const secs=photo?3.35:q.phase==='star'?(t-q.contact)*.001:-10;
+ q.fireTime=secs;
+ const count=q.phase==='count',waiting=q.phase==='invite';
+ if(count)cocoaBanner(q,5-Math.floor(elapsed),'一起倒数');
+ if(waiting)cocoaBanner(q,0,'举起小杯子，碰一碰');
+ if(q.phase==='star'){
+  if(secs>=0&&secs<.94)cocoaBanner(q,0,'新年快乐');
+  else $('cocoaSky').hidden=true
+ }
+ const show=photo?1:cocoaEase((secs-.05)/.99)-cocoaEase((secs-5.06)/1.22);
+ const pulse=count?Math.pow(Math.sin(PI*elapsed),4):0;
+ const raise=count?cocoaEase((elapsed-3.65)/1.35):waiting||q.phase==='star'?1-cocoaEase((secs-.54)/1.22):0;
+ const toast=waiting?q.fraction:q.phase==='star'?(q.release+(1-q.release)*cocoaEase((t-q.start)/(q.contact-q.start)))*raise:0;
+ life.shadow.visible=false;q.show=show;
+ for(const [i,seat] of life.tea.cups.entries()){
+  const kid=i===2,dad=i===0,s=dad?1:-1;
+  const a=life.actors[seat.role],root=a.root,cup=q.props.cups[i],wrap=q.props.wraps[i];
+  const head=root.getObjectByName('head'),torso=head.parent;
+  const beat=photo?0:Math.sin(t*.0026+i);
+  const u=lim((t-q.sip-120*i)/2400,0,1),sip=cocoaEase(Math.min(1,Math.sin(PI*u)*1.17));
+  const reach=kid?toast:raise;
+  root.visible=true;
+  root.position.set(seat.x+(kid?0:s*(.036+.058*raise)),seat.y+(kid?.072*raise:0),seat.z+(kid?-.038:.014*raise));
+  root.rotation.set(0,kid?PI:dad?1.43:-1.446,0);
+  a.pose({sit:1,meal:true,time:t*.001+.29*i,still:photo,laugh:photo||secs>.01&&secs<.84||pulse>.72});
+  torso.rotation.set(.056+.103*reach+.037*sip+.005*beat,kid?0:s*(.09-.09*reach+.17*show),0,'YXZ');
+  head.rotation.set((kid?-.04:.088)+.014*beat+.04*pulse-.16*sip-(photo?.07:.29)*show,
+    (kid?.05+.14*beat:s*(.26+.45*show-.19*reach))*(1-sip),kid?-.047:s*.04,'YXZ');
+  wrap.position.copy(root.position);wrap.quaternion.copy(root.quaternion);wrap.scale.copy(root.scale);
+  head.updateWorldMatrix(true,false);
+  const r=kid?.049:.056,h=kid?.10:.114;
+  const yaw=root.rotation.y;
+  cup.rotation.set(-.42*sip,yaw,0,'YXZ');
+  const start=new V3(kid?2.32:dad?1.991:2.671,(kid?.846+.033*show:dad?.945:.927)+.019*pulse+.003*beat,kid?8.907:8.701);
+  const goal=new V3(2.32-(kid?0:s*(.056+.037*(1-toast))),.954-(kid?.008:0),kid?8.848:8.759);
+  cup.position.copy(start).lerp(goal,reach);
+  if(sip){
+   const mouth=head.localToWorld(new V3(0,.037,.088)),rim=new V3(0,h*.5,-r).applyQuaternion(cup.quaternion);
+   cup.position.lerp(mouth.sub(rim),sip);cup.position.y+=.025*Math.sin(PI*sip)
+  }
+  if(waiting&&kid)q.guide=[start,goal];
+  for(const {s:side} of a.limbs){
+   const scale=kid?.694:dad?1:.949;
+   const wrist=new V3(side*(r+.026*scale),-.01*(kid?1:0),-.070*scale-.014*reach);
+   wrist.applyQuaternion(cup.quaternion).add(cup.position);
+   watchArm(a,side,wrist,new V3(side*.74,-1,-.32),[-.38*sip,-side*.29,side*1.04])
+  }
+ }
+ q.props.update(t,life.actors);q.cake.update(t);
+ if(!life.observing&&!document.hidden&&(count||q.phase==='star'||t-q.sip<2750||waiting&&q.drag))draw();
+ else if(!q.timer&&!life.observing&&!document.hidden)q.timer=setTimeout(()=>{
+  q.timer=0;if(life.outing==='cocoa'&&!life.observing)draw()
+ },72)
+}
+function cocoaCamera(){
+ const q=life.cocoa,show=q.show,a=life.snapshot?0:lim(life.angle||0,-.19,.19);
+ if(q.detail){
+  cam.position.set(2.32+a*.51,1.112,7.986);cam.lookAt(2.32,.823,8.548);
+  cam.fov=lim(2*Math.atan(Math.max(.277,.493/cam.aspect))/rad,25,110);return
+ }
+ const narrow=lim((1.13-cam.aspect)*1.54,0,1);
+ cam.position.set(2.32+Math.sin(a)*2.09,1.295-.16*show,8.75-Math.cos(a)*2.09);
+ const raised=q.phase==='count'?cocoaEase((performance.now()-q.start)/640):q.phase==='invite'?1:q.phase==='star'?1-cocoaEase((q.fireTime-.05)/.99):0;
+ cam.lookAt(2.32,1.118+(.012+.189*narrow)*raised+(.255+.112*narrow)*show,8.75);
+ const half=Math.max(.386+.086*show,(.559+.103*Math.abs(a))/cam.aspect);
+ cam.fov=lim(2*Math.atan(half)/rad*(life.snapshot?1:lim(fov/89,.92,1.08)),31,125);
+ q.star.update(q.fireTime,cam,viewHeight*appliedRatio);
+ if(q.phase==='invite'){
+  cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+  const [a,b]=q.guide.map(v=>v.clone().project(cam)),p=q.props.cups[2].position.clone().project(cam);
+  q.span=Math.abs(a.y-b.y)*viewHeight*.5;
+  const grip=$('cocoaGrip');
+  grip.style.left=((1+p.x)*50)+'%';grip.style.top=((1-p.y)*50)+'%'
+ }
 }
 
 ;// The top is one embossed design sampled in plate coordinates. Each
@@ -9787,6 +11112,7 @@ function paintStars(q,w,h,idx){
  halo(moonX,moonY,m*.176,'#f9d69464');
  c.fillStyle='#fff1c5';c.beginPath();c.arc(moonX,moonY,moonR,.14*PI,1.4*PI);
  c.bezierCurveTo(moonX-.29*moonR,moonY-.02*moonR,moonX+.39*moonR,moonY+.59*moonR,moonX+.906*moonR,moonY+.426*moonR);c.fill();
+ if(life.outing==='cocoa'){q.sky.material.map.needsUpdate=true;return}
  const span=portrait?w*.383:m*.313;
  const pts=starTales[idx].points.map(([x,y])=>[w*(portrait?.704:.843)+(x-.5)*span,h*(portrait?.29:.164)+(y-.5)*span*.477]);
  c.lineWidth=Math.max(1,m*.00145);c.strokeStyle='rgba(255,223,165,.73)';c.beginPath();
@@ -9797,7 +11123,7 @@ function paintStars(q,w,h,idx){
 function renderStarMap(t){
  const q=life.skyArt||(life.skyArt=newSkyArt()),d=9,hh=2*d*Math.tan(cam.fov*rad*.5),ww=hh*cam.aspect;
  const h=Math.min(1536,Math.round(1960/cam.aspect)),w=Math.round(h*cam.aspect),idx=life.storyIndex||0;
- const key=w+'_'+h+'_'+idx+(moonTeaActive()?'_full':'');
+ const key=w+'_'+h+'_'+idx+(moonTeaActive()?'_full':life.outing==='cocoa'?'_eve':'');
  if(q.key!==key){q.key=key;paintStars(q,w,h,idx)}
  q.group.visible=true;q.group.quaternion.copy(cam.quaternion);
  q.group.position.set(0,0,-d).applyQuaternion(cam.quaternion).add(cam.position);
@@ -10657,16 +11983,19 @@ function winterWindow(parent,geometry){
 ;// A reusable set of New Year decorations. No meshes or textures are built
 // until the family selects this theme or hangs their first calligraphy.
 function changeDecor(value){
+ if(!value&&life.outing==='cocoa'){leaveScene();life.shot='balcony'}
+ if(!value&&life.giftStart!=null){hideLuckyPocket();life.hugTime=performance.now();morningLine(3)}
  if(!!life.festival!==value){
   if(value){life.dayBeforeFestival=night;night=true}
   else night=!!life.dayBeforeFestival;
   life.festival=value;
+  if(life.mealKind==='dinner'&&life.meal){leaveScene();startScene('dinner')}
  }
  if(value)life.festivalTime=performance.now();
  lights();interfaceState();
  if(walking){
   familyActions();
-  if(value)note('新春布置已挂好，点「场景」可以全家看烟花')
+  if(value)note('新春布置已挂好，去阳台一起跨年吧')
  }
  draw()
 }
@@ -10803,9 +12132,9 @@ function makeFestival(){
  const {mesh,part,cube,small,oval}=feastBatch(T);
  const rod=new T.CylinderGeometry(1,1,1,14),ring=new T.TorusGeometry(1,.033,5,28).rotateX(PI/2);
  const gold='#ffb137',silk='#f13113';
- function lantern(x,y,z,r,top){
-  const put=(shape,tint,a,b,c,w,h,d,turn=0,tilt=0)=>part(shape,tint,x+a*r,y+b*r,z+c*r,w*r,h*r,d*r,turn,tilt);
-  part(rod,'#a9361f',x,(top+y)/2,z,.005,top-y,.005);
+ function lantern(x,y,z,r,top,append=part){
+  const put=(shape,tint,a,b,c,w,h,d,turn=0,tilt=0)=>append(shape,tint,x+a*r,y+b*r,z+c*r,w*r,h*r,d*r,turn,tilt);
+  append(rod,'#a9361f',x,(top+y)/2,z,.005,top-y,.005);
   put(oval,'#b10a0c',0,0,0,.98,.826,.98);
   for(let i=0;i<14;i++){
    const a=PI*i/7;
@@ -10826,7 +12155,10 @@ function makeFestival(){
  for(const x of [4.205,6.711])lantern(x,2.18,7.446,.201,2.8);
  for(const x of [5.31,6.884])lantern(x,2.197,.175,.153,2.51);
  for(const x of [8.654,10.552])lantern(x,2.179,9.035,.146,2.601);
- for(const x of [-.122,2.244])lantern(x,2.206,7.507,.151,2.66);
+ lantern(-.122,2.206,7.507,.151,2.66);
+ // The indoor lantern above the camera sits right over the star on tall screens.
+ const near=feastBatch(T);lantern(2.244,2.206,7.507,.151,2.66,near.part);
+ const nearby=near.mesh();nearby.material.emissive.setRGB(.075,.018,.002);group.add(nearby);
  for(const x of [3.663,4.561])lantern(x,2.379,3.213,.112,2.8);
  for(const x of [4.264,6.805,1.168])lantern(x,2.415,9.16,.157,2.8);
  // Kumquats, red packets and a sprig of plum blossoms in the living room.
@@ -10856,7 +12188,7 @@ function makeFestival(){
  }
  const decor=mesh();decor.material.emissive.setRGB(.075,.018,.002);group.add(decor);
  const works=festivalFireworks();group.add(works);
- return {group,entry,works,quiet:matchMedia('(prefers-reduced-motion: reduce)')}
+ return {group,entry,works,nearby,quiet:matchMedia('(prefers-reduced-motion: reduce)')}
 }
 // World-space sparks stay behind walls, window bars and people. A short
 // history of each spark's ballistic path gives a trailing fall of stardust.
@@ -10960,8 +12292,8 @@ function renderFestival(t){
  }
  const q=life.festivalSet||(life.festivalSet=makeFestival());
  const display=life.outing==='viewFireworks';
- q.group.visible=model.visible;
- q.works.visible=night&&inside&&model.visible&&life.outing!=='viewSnow'&&life.outing!=='watch'&&!life.fuDoor;
+ q.group.visible=model.visible;q.nearby.visible=life.outing!=='cocoa';
+ q.works.visible=night&&inside&&model.visible&&life.outing!=='viewSnow'&&life.outing!=='watch'&&life.outing!=='cocoa'&&!life.fuDoor;
  if(!q.works.visible)return;
  const u=q.works.material.uniforms;
  u.scale.value=viewHeight*appliedRatio*.67;
@@ -12758,6 +14090,14 @@ const mealDishes=[
  ['玉米胡萝卜汤',.218,0,.333,'女儿','汤里有金色的玉米小太阳。'],
  ['蒜蓉西兰花',.514,0,.371,'爸爸','吃朵小绿树，配一颗小番茄。']
 ];
+const reunionDishes=[
+ ['团圆饺子',.514,0,.385,'女儿','这只小元宝是我包的，爸爸妈妈一人一半！'],
+ mealDishes[0],
+ ['清蒸螃蟹',-.132,0,.408,'爸爸','蟹钳剥开了，趁热蘸一点姜醋吧。'],
+ mealDishes[3],
+ ['片皮烤鸭',-.109,.258,.439,'妈妈','铺开荷叶饼，卷上脆鸭皮、黄瓜和葱丝。'],
+ mealDishes[1]
+];
 function mealCloseup(){
  const [,x,z,width]=life.supper.dishes[life.menuIndex];
  const height=life.mealKind==='hotpot'&&life.menuIndex===0?.06:0;
@@ -13880,7 +15220,7 @@ function moonStudio(){
 
 ;// Temporary family activities share the walker's room, exit and navigation controls.
 const terraceMask=['frames','living','curtains3.65','curtains-0.75','library','high','low'];
-const onTerrace=()=>life.outing==='watch'||life.outing==='tea';
+const onTerrace=()=>life.outing==='watch'||life.outing==='tea'||life.outing==='cocoa';
 const isPrep=()=>life.outing==='chop'||life.outing==='salad';
 const isChef=()=>life.outing==='boilDumplings'||life.outing==='fry'||life.outing==='soup'||life.outing==='both';
 const isStudy=()=>life.outing==='office'||life.outing==='library';
@@ -13906,6 +15246,7 @@ const outingModules={
  diary:{enter:startDiaryDesk,exit:endDiaryDesk,pose:poseDiaryDesk,camera:diaryDeskCamera},
  party:{enter:startParty,exit:endParty,pose:poseParty,camera:partyCamera},
  watch:{pose:poseNightwatch,camera:nightwatchCamera},
+ cocoa:{enter:startCocoa,exit:endCocoa,pose:poseCocoa,camera:cocoaCamera},
  tea:{enter:startTea,exit:endTea,pose:poseTea,camera:teaCamera},
  brush:{enter:startBrush,exit:endBrush,pose:poseBrush,camera:brushCamera},
  seat:{enter:startSeat,exit:endSeat,pose:poseSeat,camera:seatCamera},
@@ -13929,7 +15270,7 @@ const kitchenWords={
 function updateFixtures(t){
  updateLids(t);
  for(const o of pick('oldCoffeeCup'))o.visible=life.outing!=='coffee';
- for(const o of pick('oldTea'))o.visible=life.outing!=='tea';
+ for(const o of pick('oldTea'))o.visible=life.outing!=='tea'&&life.outing!=='cocoa';
  for(const o of pick('oldBread'))o.visible=!isPrep();
  for(const o of pick('oldPan'))o.visible=!isChef()
 }
@@ -13942,6 +15283,7 @@ function toggleLid(){
  if(life.wet)approach(...Walk.baths[activeRoom].dry,move);else move()
 }
 function visitOuting(id){
+ if(id==='cocoa'&&!life.festival)return;
  const sameChair=life.outing==='diary'&&id==='deskRead'||life.outing==='deskRead'&&life.reader.small&&id==='diary';
  if(life.outing)leaveScene();
  if(sameChair){
@@ -13965,7 +15307,7 @@ function visitOuting(id){
   approach(1.964,5.324,()=>startScene(id));return
  }
  // A shortcut from the sofa takes the same visitor to the balcony.
- if((id==='watch'||id==='tea')&&activeRoom!=='阳台'){
+ if((id==='watch'||id==='tea'||id==='cocoa')&&activeRoom!=='阳台'){
   const q=Walk.spots[3];pos.set(q[1],camHeight,q[2]);setRoom(true);arrived(3)
  }
  if(id==='soak'){
@@ -13990,6 +15332,7 @@ function startOuting(id){
  if(onTerrace()){
   night=true;
   if(id==='watch'){life.storyStep=0;tellStars()}
+  else if(id==='cocoa')say('妈妈','毯子裹好啦，先喝口热可可吧。');
   else say('妈妈','茶泡好啦。小星星，这杯热牛奶是你的。')
  }else if(isStudy()){
   if(id==='office')say('妈妈','今天，我和爸爸给你做一本星空图册。');
@@ -14033,6 +15376,7 @@ function outingReturn(){
  return isSnack()?'fridge':'kitchen'
 }
 function outingHint(){
+ if(life.outing==='cocoa')return cocoaHint();
  if(life.outing==='grapes')return grapeHint();
  if(life.outing==='photoWall')return wallHint();
  if(life.outing==='fuLesson')return life.fuDoor?'新春纳福　·　福字贴好啦':fuHint();
@@ -14061,6 +15405,7 @@ function outingHint(){
  return '点画面再做一次　·　拖动换角度'
 }
 function outingActions(add){
+ if(life.outing==='cocoa')return cocoaButtons(add);
  if(life.outing==='grapes')return grapeButtons(add);
  if(life.outing==='photoWall')return wallActions(add);
  if(life.outing==='fuLesson'){
@@ -14099,7 +15444,7 @@ function outingActions(add){
   add('photo','合照','');exit='回阳台'
  }else if(id==='tea'){
   if(moonTeaActive())return moonTeaButtons(add);
-  add('teaMoon','看月亮','');add('sip','喝一口','');add('gaze',life.looking?'聊聊天':'一起看星星','');
+  add('teaMoon','看月亮','');if(life.festival)add('cocoa','一起跨年','');add('sip','喝一口','');add('gaze',life.looking?'聊聊天':'一起看星星','');
   add('wish','一键许愿','');add('writeWish','写下心愿','');add('wishLog','心愿簿','book');add('watch','爸爸讲星座','');add('photo','合照','');exit='起身'
  }else if(id==='deskRead'){
   add('page','翻一页','book');add('read','读绘本','');
@@ -14136,6 +15481,7 @@ function outingActions(add){
  add('finish',exit,'')
 }
 function outingAction(id){
+ if(life.outing==='cocoa')return cocoaAction(id);
  if(life.outing==='grapes')return grapeAction(id);
  if(life.outing==='photoWall')return wallAction(id);
  if(life.outing==='tea'&&['teaMoon','moonGaze','moonDetail','sliceMoon'].includes(id))return moonTeaAction(id);
@@ -14195,6 +15541,7 @@ function outingAction(id){
  familyActions();draw()
 }
 function outingHit(ray){
+ if(life.outing==='cocoa')return cocoaHit(ray);
  if(life.outing==='grapes')return grapeHit(ray);
  if(life.outing==='photoWall')return wallTouch(ray);
  if(life.outing==='fuLesson'){if(!life.fuDoor)fuTap();return true}
@@ -14398,7 +15745,9 @@ function shantangHouses(T,world){
  tiles.wrapS=tiles.wrapT=T.RepeatWrapping;
  const windowTex=canvas(192,256,g=>{
   const c=g.createLinearGradient(0,0,0,256);
-  c.addColorStop(0,'#ab381a');c.addColorStop(.28,'#ffc566');c.addColorStop(.72,'#fff3c0');c.addColorStop(1,'#e77720');
+  // Keep the paper nearly neutral here. One tint shifts from warm light
+  // behind the lattice to reflected skylight as the sun comes up.
+  c.addColorStop(0,'#795649');c.addColorStop(.28,'#ffe6c2');c.addColorStop(.72,'#fff8e5');c.addColorStop(1,'#bf906e');
   g.fillStyle=c;g.fillRect(0,0,192,256);
   const shadow=g.createLinearGradient(0,0,192,0);
   shadow.addColorStop(0,'rgba(109,32,7,.44)');shadow.addColorStop(.33,'rgba(244,106,18,.02)');
@@ -14414,33 +15763,37 @@ function shantangHouses(T,world){
  });
  const aura=canvas(64,64,g=>{
   const c=g.createRadialGradient(32,32,0,32,32,32);
-  c.addColorStop(0,'rgba(255,95,22,.8)');c.addColorStop(.27,'rgba(245,68,8,.42)');c.addColorStop(.65,'rgba(234,52,4,.086)');c.addColorStop(1,'rgba(236,39,5,0)');
+  c.addColorStop(0,'rgba(255,77,13,.42)');c.addColorStop(.42,'rgba(245,43,4,.23)');c.addColorStop(.69,'rgba(219,20,4,.055)');c.addColorStop(1,'rgba(204,11,2,0)');
   g.fillStyle=c;g.fillRect(0,0,64,64)
  });
  // One revolved profile and a single woven-silk texture for all lanterns,
  // including the turned caps, red knot and the flared gold fringe.
- const silkProfile=[[.024,-1.83,255],[.146,-1.81,252],[.073,-1.29,198],
-   [.136,-1.205,190],[.067,-1.13,183],[.392,-1.03,175],[.413,-.918,164],
-   [.793,-.688,147],[.970,-.367,119],[1,0,87],[.966,.372,58],
-   [.79,.69,34],[.405,.918,16],[.409,1.022,6],[.057,1.05,0]];
- const silk=new T.LatheGeometry(silkProfile.map(([r,y])=>new T.Vector2(r,y)),14);
+ const silkProfile=[[.005,-1.86,255],[.186,-1.83,252],[.084,-1.29,198],
+   [.147,-1.205,190],[.076,-1.11,183],[.43,-1.022,175],[.43,-.90,164],
+   [.884,-.567,133],[1,0,87],[.884,.567,44],
+   [.43,.90,16],[.43,1.022,6],[.018,1.05,0]];
+ const silk=new T.LatheGeometry(silkProfile.map(([r,y])=>new T.Vector2(r,y)),12);
  const lampUV=silk.getAttribute('uv');
  for(let i=0;i<lampUV.count;i++)lampUV.setY(i,1-silkProfile[i%silkProfile.length][2]/256);
  const lampTex=canvas(512,256,g=>{
   const c=g.createLinearGradient(0,0,0,256);
   for(const [row,tint] of [[0,'#6a2410'],[6,'#ffdb72'],[12,'#a03c11'],[15,'#ffac34'],
-    [16,'#900421'],[34,'#db061c'],[83,'#ff5225'],[100,'#ff3415'],[142,'#d50821'],[163,'#88041d'],
+    [16,'#8a0416'],[34,'#d50818'],[70,'#ff2010'],[88,'#ff3814'],[107,'#ff1b0c'],[142,'#d50716'],[163,'#82011b'],
     [164,'#ffbe49'],[172,'#a23e0f'],[176,'#ffdf72'],[181,'#a94316'],[189,'#ff3515'],
     [195,'#b51915'],[198,'#ffe491'],[227,'#ffb02c'],[252,'#de7013'],[255,'#b3470d']])c.addColorStop(row/256,tint);
   g.fillStyle=c;g.fillRect(0,0,512,256);
-  for(let j=0;j<16;j++){
-   const x=j*32;
-   g.fillStyle='rgba(105,3,19,.45)';g.fillRect(x,16,3,148);
-   g.fillStyle='rgba(255,203,96,.34)';g.fillRect(x+3,16,2,148);
-   g.fillStyle='rgba(141,58,6,.51)';g.fillRect(x,197,6,59)
+  for(let j=0;j<12;j++){
+   const x=j*512/12;
+   g.fillStyle='rgba(105,3,19,.52)';g.fillRect(x,16,3,148);
+   g.fillStyle='rgba(255,169,62,.36)';g.fillRect(x+3,16,2,148);
+   g.fillStyle='rgba(141,58,6,.51)';g.fillRect(x,197,7,59);
+   g.fillStyle='#ffce55';g.fillRect(x+9,197,5,56)
   }
-  g.fillStyle='#ffbe50';
-  for(const y of [27,33,146,152])g.fillRect(0,y,512,2);
+  g.fillStyle='#ffcc58';
+  for(const y of [26,33,144,151])g.fillRect(0,y,512,3);
+  for(let x=0;x<512;x+=16)for(const y of [37,143]){
+   g.beginPath();g.arc(x,y,3,0,2*pi);g.fill()
+  }
   for(const x of [64,192,320,448]){
    g.save();g.translate(x,89);g.strokeStyle='#ffd571';g.lineWidth=2.5;
    g.beginPath();g.arc(0,0,26,0,2*pi);g.stroke();
@@ -14488,19 +15841,20 @@ function shantangHouses(T,world){
  }
  function lantern(x,y,z,r,drop,stretch=.95){
   const ry=r*stretch;
-  cyl(x,y+drop*.5+ry,z,.008,drop+.05,timber);
+  box(x,y+drop*.5+ry,z,.013,drop+.018,.013,'#7c241c');
   item('lantern',x,y,z,r,ry,r,'#ffffff',0,pi/4);
-  item('haze',x,y,z+.02,6.6*r,6.6*ry,1,'#ffb298');
-  // A second soft corona remains visible looking lengthwise down the quay.
-  item('haze',x,y,z,5.6*r,5.6*ry,1,'#ff896c',0,pi/2)
+  item('haze',x,y,z,4.12*r,4.12*ry,1,'#ff8a5c');
+  // Keep the glow close to the silk, including when seen along the quay.
+  item('haze',x,y,z,3.86*r,3.86*ry,1,'#ff7852',0,pi/2)
  }
  function festoon(w,height){
-  const n=w>5?7:5,span=w-.67;
-  const point=i=>[span*(i/n-.5),height-.14-.31*sin(pi*i/n)];
+  const n=w>5?7:5,span=w-.54;
+  const point=i=>[span*(i/n-.5),height-.157-.24*sin(pi*i/n)];
   for(let i=0;i<n;i++){
    const [a,ya]=point(i),[b,yb]=point(i+1);
-   box((a+b)/2,(ya+yb)/2,.46,Math.hypot(b-a,yb-ya),.018,.017,timber,0,0,Math.atan2(yb-ya,b-a));
-   lantern((a+b)/2,(ya+yb)/2-.285,.46,i%2?.123:.155,.126,1.18)
+   const x=(a+b)/2,h=(ya+yb)/2,r=i===(n-1)/2?.226:i%2?.161:.184;
+   box(x,h,.483,Math.hypot(b-a,yb-ya),.019,.017,'#872821',0,0,Math.atan2(yb-ya,b-a));
+   lantern(x,h-.105-r,.483,r,.105,1)
   }
  }
  function roof(y,width,depth,front,rise,full){
@@ -14516,7 +15870,7 @@ function shantangHouses(T,world){
   for(let j=0;j<8;j++){
    const a=pt(j/8,0),b=pt((j+1)/8,0);
    batten(a,b,.108,.22,charcoal,-.054,-.08);
-   batten(a,b,.032,.053,'#ffd487',-.119,-.073,true);
+   batten(a,b,.024,.032,'#ffbd55',-.108,.023,true);
    if(full)batten(pt(j/8,1),pt((j+1)/8,1),.146,.16,'#363443',.054,0)
   }
   for(let j=0,n=Math.ceil(width/.185);j<=n;j++){
@@ -14526,7 +15880,9 @@ function shantangHouses(T,world){
   for(const s of [-1,1])for(let j=0;j<4;j++){
    const a=pt((s+1)/2,j/4),b=pt((s+1)/2,(j+1)/4);
    const angle=Math.atan2(b[1]-a[1],a[2]-b[2]);
-   box((a[0]+b[0])/2,(a[1]+b[1])/2+.029,(a[2]+b[2])/2,.117,.114,Math.hypot(b[1]-a[1],b[2]-a[2])+.029,'#42393e',angle)
+   const x=(a[0]+b[0])/2,h=(a[1]+b[1])/2,z=(a[2]+b[2])/2,len=Math.hypot(b[1]-a[1],b[2]-a[2]);
+   box(x,h+.029,z,.117,.114,len+.029,'#42393e',angle);
+   if(full)light(x+s*.052,h+.078,z,.022,.025,len+.01,'#ec9f38',angle)
   }
  }
  const plaster=data();
@@ -14602,8 +15958,7 @@ function shantangHouses(T,world){
     box(x,1.38,-.143,bay,2.31,.187,timber);
     box(x,.646,-.024,bay-.089,.631,.057,wood);
     box(x,.603,.012,bay-.179,.432,.021,timber);
-    item('paper',x,1.712,-.012,bay-.076,1.31,1,(seed+j)%3?'#fff1d9':'#f4c388');
-    item('haze',x,1.65,.093,bay*2.2,2.43,1,'#75562f');
+    item('paper',x,1.712,-.012,bay-.076,1.31,1,(seed+j)%3?'#fff1d9':'#efe5d4');
     box(x,1.012,.04,bay,.061,.111,bronze);
     box(x,2.384,.014,bay,.066,.101,wood)
    }
@@ -14624,17 +15979,22 @@ function shantangHouses(T,world){
     box(0,1.085,-.607,bay*2,.19,.215,timber);
     for(const s of [-1,1])cyl(s*bay*.83,1.241,-.498,.19,.221,wood)
    }
-   plaque(idx,plinth-.421,.144,Math.min(w*.55,2.02),.511);
+   const signW=Math.min(w*.51,2.02);
+   plaque(idx,plinth-.421,.144,signW,.511);
    box(0,plinth-.078,-.168,w,.151,1.488,timber);
-   light(0,plinth-.118,.568,w-.055,.034,.024,'#ebb15e');
+   light(0,plinth-.118,.568,w-.055,.018,.024,'#ca843c');
    const front=.807+(seed%3)*.071;
    roof(plinth,w+.072,1.09,front,.414,false);
-   const distance=w*.5-.63;
+   // Clear both edges of the sign and keep the fringe above stall canopies.
+   const canopy=name==='桂花糕'||name==='灯笼铺'||name==='山塘糖坊';
+   const paired=!canopy&&(i+bank)%3!==1;
+   const r=canopy?.209:paired?.223:.28;
+   const distance=Math.max(w*.5-.63,signW/2+r+.16);
    for(const s of [-1,1]){
-    const paired=seed%3===0||idx===8;
-    const r=paired?.197:.262;
-    lantern(s*distance,plinth-.532,.615,r,.32,paired?.85:.96);
-    if(paired)lantern(s*distance,plinth-1.044,.615,r*.94,.17)
+    const h=plinth-(canopy?.39:paired?.46:.529);
+    const stretch=canopy?.83:paired?.82:.92;
+    lantern(s*distance,h,.596,r,plinth-.12-h-r*stretch,stretch);
+    if(paired)lantern(s*distance,h-.555,.596,r*.94,.17,.81)
    }
    // One or two storeys above the shop. Alternate masonry and timber.
    const sill=plinth+.586,windowH=height-sill-.285;
@@ -14646,8 +16006,7 @@ function shantangHouses(T,world){
     const ww=panelW*(seed%3===1?.72:.929);
     box(x,y,-.047,ww+.071,windowH,.115,timber);
     const dim=(j+idx)%5===1;
-    item('paper',x,y,.015,ww-.061,windowH-.125,1,dim?'#534758':seed%3?'#ffcf8f':'#ec995f');
-    if(!dim)item('haze',x,y,.11,ww*1.9,windowH*1.7,1,'#653d23');
+    item('paper',x,y,.015,ww-.061,windowH-.125,1,dim?'#766c73':seed%3?'#e0d2bf':'#bdab92');
     box(x,y,.046,.051,windowH,.074,wood);
     box(x,sill,.044,ww+.134,.091,.191,timber);
     box(x,sill+windowH-.033,.044,ww+.134,.087,.191,timber)
@@ -14655,8 +16014,12 @@ function shantangHouses(T,world){
    if(seed%3===2){
     box(0,sill+.344,.16,w-.51,.068,.095,wood);
     for(let j=0;j<16;j++)box((j-7.5)*(w-.54)/16,sill+.174,.157,.041,.343,.041,timber);
-    for(const s of [-1,1])lantern(s*(w*.5-.528),height-.555,.383,.2,.365,1.15)
-   }else if(seed%4===0||idx===9||idx===21)festoon(w,height);
+    for(const s of [-1,1]){
+     const x=s*(w*.5-.528);
+     lantern(x,height-.485,.505,.219,.162,.91);
+     lantern(x,height-1.078,.505,.197,.176,.91)
+    }
+   }else if((i+bank)%4!==0||canopy)festoon(w,height);
    box(0,height-.087,.028,w,.173,1.019,timber);
    const run=2.83;
    roof(height,w+.057,run,.687,rise,true);
@@ -14689,15 +16052,180 @@ function shantangHouses(T,world){
   geo.setIndex(batch.ix);geo.computeVertexNormals();district.add(new T.Mesh(geo,material))
  }
  finish(names,glowing(signs));
- finish(roofs,glowing(tiles));
+ const roofTiles=glowing(tiles);
+ finish(roofs,roofTiles);
  finish(plaster,new T.MeshLambertMaterial({color:'#eedec2',side:T.DoubleSide}));
+ const halos=district.children.find(m=>m.material===kinds.haze[1]);
  district.userData.setDay=day=>{
-  kinds.haze[1].opacity=1-day;
-  lit.color.setRGB(1-.83*day,1-.74*day,1-.58*day);
-  kinds.paper[1].color.setRGB(1-.78*day,1-.68*day,1-.47*day);
-  kinds.lantern[1].color.setScalar(1-.28*day)
+  halos.visible=day<1;
+  halos.material.opacity=1-day;
+  lit.color.setRGB(1-.84*day,1-.78*day,1-.65*day);
+  kinds.paper[1].color.setRGB(1-.74*day,.66-.285*day,.35+.19*day);
+  kinds.lantern[1].color.setRGB(1-.42*day,1-.56*day,1-.47*day);
+  roofTiles.color.setRGB(1+1.28*day,1+1.26*day,1+.97*day)
  };
+ district.userData.setDay(0);
  return district
+}
+
+;// Strings follow the quays and stay out of the open water between the arches.
+// All pendants use the same swept profile. Silk, poles and halos take four draws.
+function shantangFestoons(T,group,posts){
+ const {PI,sin}=Math, rows=[],bars=[],lights=[],halos=[];
+ const p=new T.Vector3(),v=new T.Vector3(),s=new T.Vector3(),q=new T.Quaternion();
+ const up=new T.Vector3(0,1,0),m=new T.Matrix4();
+ function instance(batch,tint,w,h,d){
+  batch.push([m.compose(p,q,s.set(w,h,d)).clone(),tint])
+ }
+ function line(a,b,width,tint,bright=false){
+  v.fromArray(b);p.fromArray(a);v.sub(p);
+  const len=v.length();p.addScaledVector(v,.5);
+  q.setFromUnitVectors(up,v.normalize());
+  instance(bright?lights:bars,tint,width,len,width)
+ }
+ const wood='#48212a',rope='#6f2a18',gold='#ffbd4c',gilt='#ffc456',lacquer='#8d2b17';
+ function pendant(x,y,z,r,k=1){
+  // The top cap meets the suspension cord. The bottom forms a silk knot
+  // followed by a fine brush of warm golden thread.
+  p.set(x,y-r*k,z);q.identity();instance(rows,0xffffff,r,r*k,r);
+  instance(halos,0xffffff,3.93*r,3.93*r,1);
+ }
+ function span(a,b,count,sag,size){
+  const point=u=>[a[0]+u*(b[0]-a[0]),a[1]+u*(b[1]-a[1])-4*u*(1-u)*sag,a[2]+u*(b[2]-a[2])];
+  const n=count*2;
+  let last=a;
+  for(let i=1;i<=n;i++){
+   const end=point(i/n);
+   line(last,end,.018,rope);
+   const [x,y,z]=end;
+   if(i%2){
+    const r=size*(i===count?1.28:i%4===1?.95:1);
+    const drop=i===count?.157:.085;
+    line(end,[x,y-drop,z],.013,lacquer);
+    pendant(x,y-drop,z,r,i===count?1.14:.91)
+   }else if(i<n){
+    line(end,[x,y-.076,z],.037,gold,true)
+   }
+   last=end
+  }
+ }
+ // Lamp posts carry low golden crossarms and an upturned finial. Hang
+ // the larger round lanterns on the water side, away from the walking path.
+ for(let side=0;side<2;side++){
+  const x=side?11.744:1.956,d=side?-1:1,eave=side?15.53:-2.5;
+  for(const z of posts[side]){
+   const top=3.96,edge=x+d*.73;
+   line([x,2.73,z],[x,top+.14,z],.078,wood);
+   for(const h of [2.85,3.66,3.82,4.07])line([x,h,z],[x,h+.044,z],.123,gilt,true);
+   line([x,top-.73,z],[x+.56*d,top-.025,z],.063,lacquer);
+   line([x-.23*d,top,z],[edge+d*.14,top,z],.088,lacquer);
+   line([edge+.14*d,top,z],[edge+.28*d,top+.105,z],.078,gilt,true);
+   line([edge,top,z],[edge,top-.199,z],.021,rope);
+   pendant(edge,top-.19,z,.239,1.07);
+   span([x,top-.09,z],[eave,4.47,z],5,.36,.161)
+  }
+ }
+ // Strings of pearl lights run under the rails, punctuated by miniature
+ // lanterns. The gaps are the actual ramps, gangways and mooring.
+ for(const x of [2.115,11.585]){
+  for(const [a,b] of [[-37.6,-17.66],[-14.34,8.31],[11.69,23.34],[26.66,37.6]]){
+   const n=Math.ceil((b-a)/1.84),len=(b-a)/n;
+   for(let j=0;j<n;j++){
+    const z=a+j*len;
+    line([x,.558,z],[x,.558,z+len],.026,gold,true);
+    if(j%2===0)pendant(x,.545,z+len*.5,.108,1.08)
+   }
+  }
+ }
+ // A continuous arc of festival red above the distant moon gates.
+ for(const z of [-34,39]){
+  const f=z+(z<0?1.235:-1.235);
+  for(let i=0;i<10;i++){
+   const x=2.1+.95*i,deck=2.65*sin(PI*i/10),next=2.65*sin(PI*(i+1)/10);
+   const a=[x,deck+.865,f],b=[x+.95,next+.865,f];
+   line(a,b,.035,gilt,true);
+   pendant(x+.475,.846+(deck+next)*.5,f,.211,.89);
+   line([x,deck+.86,f],[x,deck+.86,z],.048,wood)
+  }
+  // Two matching banks of tiered palace lanterns frame the arch.
+  for(const d of [-1,1]){
+   const x=6.85+d*4.91,t=z+(z<0?5.6:-5.6),u=x-d*.67;
+   line([x,0,t],[x,4.23,t],.122,wood);
+   line([x,0,t],[x,.4,t],.29,'#827974');
+   for(const h of [.4,3.8,4.19])line([x,h,t],[x,h+.076,t],.177,gilt,true);
+   line([x+.27*d,4.029,t],[u-.25*d,4.029,t],.112,lacquer);
+   line([x,3.37,t],[u+.18*d,4,t],.077,wood);
+   line([u-.25*d,4.029,t],[u-.423*d,4.164,t],.089,gilt,true);
+   line([u,4.029,t],[u,2.14,t],.023,rope);
+   for(let i=0;i<3;i++)pendant(u,3.896-i*.841,t,.32-i*.02,.878)
+  }
+ }
+ const silk=document.createElement('canvas');silk.width=512;silk.height=256;
+ const g=silk.getContext('2d'),grad=g.createLinearGradient(0,0,0,256);
+ for(const [y,c] of [[0,'#4d1916'],[9,'#ffdf80'],[16,'#b45816'],[18,'#82041a'],[40,'#db0419'],
+   [76,'#ff2b13'],[95,'#ff5017'],[115,'#ff2112'],[151,'#d40118'],[166,'#a10414'],[168,'#ffc052'],
+   [177,'#c06414'],[181,'#ffce6a'],[188,'#ff2708'],[193,'#b3040b'],[195,'#ffe089'],[249,'#ff8712'],[255,'#ad3508']])
+   grad.addColorStop(y/256,c);
+ g.fillStyle=grad;g.fillRect(0,0,512,256);
+ for(let i=0;i<16;i++){
+  const x=i*32;
+  g.fillStyle='rgba(120,4,18,.55)';g.fillRect(x,18,3,150);
+  g.fillStyle='rgba(255,205,100,.46)';g.fillRect(x+3,18,2,150);
+  g.fillStyle='#c35c0e';g.fillRect(x,196,5,60)
+ }
+ g.fillStyle='#ffbd45';for(const y of [30,35,149,154])g.fillRect(0,y,512,2);
+ // Small plum blossoms picked out in gilt.
+ for(let j=0;j<4;j++){
+  g.save();g.translate(64+128*j,93);g.fillStyle='#ffcc54';
+  for(let i=0;i<5;i++){
+   g.rotate(PI*2/5);g.beginPath();g.ellipse(0,-14,6,9,0,0,2*PI);g.fill()
+  }
+  g.beginPath();g.arc(0,0,4,0,2*PI);g.fill();g.restore()
+ }
+ const map=new T.CanvasTexture(silk);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;
+ const profile=[[0,-1.79,255],[.154,-1.782,251],[.067,-1.24,195],[.115,-1.15,188],
+  [.054,-1.049,181],[.415,-1.019,176],[.415,-.91,168],[.817,-.638,144],[.99,-.285,109],
+  [1,.204,73],[.835,.609,43],[.421,.893,18],[.408,1,8],[0,1,0]];
+ const mesh=new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),12);
+ const uv=mesh.attributes.uv;
+ for(let i=0;i<uv.count;i++)uv.setY(i,1-profile[i%profile.length][2]/256);
+ const red=new T.MeshBasicMaterial({map}),beads=new T.MeshBasicMaterial();
+ // A tightly bounded, depth-tested corona, without a full-screen bloom pass.
+ const halo=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{strength:{value:1}},
+  vertexShader:`varying vec2 ray;
+   void main(){
+    vec4 centre=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+    ray=uv*2.-1.;
+    centre.xy+=position.xy*instanceMatrix[0].x;
+    gl_Position=projectionMatrix*centre;
+   }`,
+  fragmentShader:`varying vec2 ray;
+   uniform float strength;
+   void main(){
+    float edge=1.-smoothstep(.25,1.,length(ray));
+    gl_FragColor=vec4(1.,.205,.027,edge*edge*.43*strength);
+   }`
+ });
+ const colour=new T.Color();
+ function batch(list,name,shape,material){
+  const obj=new T.InstancedMesh(shape,material,list.length);
+  list.forEach(([matrix,color],i)=>{
+   obj.setMatrixAt(i,matrix);
+   if(list===lights||list===bars)obj.setColorAt(i,colour.set(color))
+  });
+  obj.name='山塘 · '+name;group.add(obj);return obj
+ }
+ const block=new T.BoxGeometry();
+ batch(bars,'木挑檐与灯索',block,new T.MeshLambertMaterial());
+ batch(lights,'檐下金线',block,beads);
+ batch(rows,'两岸红绢灯',mesh,red);
+ const bloom=batch(halos,'灯笼暖光',new T.PlaneGeometry(),halo);
+ return day=>{
+  red.color.setRGB(1-.29*day,1-.52*day,1-.24*day);
+  beads.color.setRGB(1-.69*day,1-.73*day,1-.77*day);
+  halo.uniforms.strength.value=1-day;bloom.visible=day<1
+ }
 }
 
 ;// A single atlas carries stone courses, worn edges and soft shop light.
@@ -14845,8 +16373,8 @@ function shantangLane(T,world){
   box(x,2.544,z,.461,.052,.461,ebony);
   put('roof',x,2.66,z,.334,.19,.334,'#333043');
   put('crown',x,2.797,z,.054,.077,.054,brass);
-  put('aura',x,2.26,z,1.92,1.92,1,'#ffffff');
-  put('aura',x,2.26,z,1.92,1.92,1,'#ffffff',0,PI/2)
+  put('aura',x,2.26,z,1.315,1.315,1,'#ffffff');
+  put('aura',x,2.26,z,1.315,1.315,1,'#ffffff',0,PI/2)
  }
  function planter(x,z){
   box(x,.156,z,.365,.312,.562,'#684137');
@@ -14898,14 +16426,17 @@ function shantangLane(T,world){
   items.forEach(([matrix,c],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,tint.set(c))});
   mesh.name='山塘石径 '+key;lane.add(mesh)
  }
+ const setFestoonDay=shantangFestoons(T,lane,lamps);
  lane.userData.setDay=day=>{
+  setFestoonDay(day);
   // The second pass is needed only while changing the time of day.
   stonePath.geometry=day>=1?dayGeo:geo;
   fade.geometry=day>=1?geo:dayGeo; // Keep both geometries in the disposal traversal.
   fade.visible=day>0&&day<1;fade.material.opacity=day;
-  pieces.aura[1].opacity=1-day;
+  pieces.aura[1].opacity=.63*(1-day);
   lit.color.setRGB(1-.36*day,1-.19*day,1)
  };
+ lane.userData.setDay(0);
  return lane
 }
 
@@ -14958,13 +16489,17 @@ function shantangRiver(T,world){
     for(const x of [a+.63,a+w-.63]){
      const y=h-.53;
      const c=g.createRadialGradient(x,y,0,x,y,.93);
-     c.addColorStop(0,'#ff2915');c.addColorStop(.41,'#fe2914');c.addColorStop(1,'rgba(255,40,10,0)');
+     c.addColorStop(0,'#ff5415');c.addColorStop(.46,'#ff1e0e');c.addColorStop(1,'rgba(255,30,9,0)');
      rect(x-1,y-1,2,2,c);
      if(code%3===0||k===8)rect(x-.19,y-.72,.38,.4,'#ff220c');
      if(code%3===2)rect(x-.14,top-.76,.28,.37,'#fd3317')
     }
-    if(code%3!==2&&(code%4===0||k===9||k===21)){
-     for(let j=1;j<6;j++)rect(a+j*w/6-.15,top-.74-.28*sin(j*PI/6),.3,.35,'#ff360d')
+    // The garlands over the shop windows give distinct scarlet streaks
+    // even after the reflection is filtered at a shallow viewing angle.
+    for(let j=1;j<6;j++){
+     const x=a+j*w/6,y=top-.74-.28*sin(j*PI/6);
+     rect(x-.172,y,.344,.395,'#ff270b');
+     rect(x-.118,y+.04,.236,.062,'#ff9634')
     }
    }
   }
@@ -15054,6 +16589,15 @@ function shantangRiver(T,world){
      float edge=min(p.x-2.1,11.6-p.x);
      float wall=abs(mix(2.1,11.6,bank)-p.x)/max(.0001,abs(ray.x));
      reflection*=.43+.57*smoothstep(.59,.93,wall*ray.z);
+     // Short broken ribbons of light below the strings along the quays.
+     // Project onto the nearer parapet separately from the shop facades.
+     float quayZ=p.y+wall*ray.y;
+     float silk=abs(fract((quayZ+.14*n.y)*.58)-.5);
+     float bead=1.-smoothstep(.018,.185,silk);
+     float trail=1.-smoothstep(.27,1.78,abs(wall*ray.z-2.08));
+     float glow=trail*(1.-smoothstep(31.5,35.,abs(quayZ)));
+     vec3 quay=mix(vec3(1.,.59,.12),vec3(1.,.022,.006),smoothstep(.29,.36,silk));
+     quay*=glow*(.21+.79*max(bead,smoothstep(.30,.475,silk)));
      // Mirror the nearest arch in the direction of the reflected ray.
      float spanZ=ray.y>0.?(p.y<-16.?-16.:25.):(p.y>25.?25.:-16.);
      if(ray.y<0.&&p.y<-16.)spanZ=-34.;
@@ -15065,14 +16609,20 @@ function shantangRiver(T,world){
      float y=dist*ray.z;
      float crown=.75+(high?2.65:1.4)*cos(.330694*min(x,4.75));
      float vault=high?3.19*sqrt(max(0.,1.-x*x/13.9129))-.40:2.62*sqrt(max(0.,1.-x*x/17.4724))-.85;
-     if(d>0.&&dist<wall&&y<crown+.72&&y>vault){
-      reflection=mix(vec3(.26,.22,.22),vec3(.62,.50,.37),smoothstep(crown-.41,crown,y));
-      reflection+=mix(vec3(.84,.53,.18),vec3(.26,.28,.25),daylight)*(1.-smoothstep(.0,.16,abs(y-vault-.044)));
+     if(d>0.&&dist<wall&&y<crown+.85&&y>vault){
+      reflection=mix(vec3(.26,.22,.22),vec3(.57,.485,.39),smoothstep(crown-.41,crown,y));
+      float archLight=1.-smoothstep(.03,.29,abs(y-vault-.069));
+      float trim=1.-smoothstep(.028,.17,abs(y-crown+.068));
+      float rubies=smoothstep(.02,.35,y-crown)*(1.-smoothstep(.10,.36,abs(fract(x*.95)-.5)));
+      reflection+=mix(vec3(.74,.49,.13),vec3(.22,.25,.22),daylight)*archLight;
+      quay=vec3(.83,.42,.05)*trim+vec3(.72,.017,.002)*rubies;
      }
      float under=min(abs(p.y+16.),abs(p.y-25.));
      under=min(under,min(abs(p.y+34.),abs(p.y-39.)));
      float shine=clamp(.61+.37*grazing+.56*n.x+.28*c.y,.13,1.45);
      vec3 color=vec3(.003,.008,.025)+reflection*reflection*shine*vec3(1.,.72,.66);
+     float fleck=smoothstep(-.26,.59,b.x-c.y+.29*a.x);
+     color+=quay*(.17+.59*fleck)*shine;
      // Rippling trail below the moon, seen in the direction of the arch.
      float moonPath=1.-smoothstep(.012,.14,abs(ray.x-.22+n.x*.082));
      color+=vec3(.45,.46,.52)*moonPath*smoothstep(.63,.94,-ray.y)*
@@ -15083,7 +16633,9 @@ function shantangRiver(T,world){
      color=mix(color,jade,daylight);
      color*=.56+.44*smoothstep(0.,.85,edge);
      color*=.28+.72*smoothstep(.85,2.14,under);
-     color+=vec3(.098,.044,.007)*(1.-smoothstep(0.,.51,abs(under-1.46)))*shine*(1.-daylight);
+     float lip=(abs(p.y+34.)<3.||abs(p.y-39.)<3.)?1.14:1.46;
+     float rim=1.-smoothstep(.008,.63,abs(under-lip+.16*n.y));
+     color+=vec3(.29,.115,.011)*rim*shine*(.35+fleck)*(1.-daylight);
      color+=vec3(.018,.037,.065)*smoothstep(.39,.75,b.x+c.y*.62+a.y*.57);
      vec2 boatDelta=p-vec2(10.25,-10.55);
      color+=vec3(.34,.115,.017)*hull(boatDelta+vec2(.92,0.),vec2(.94,1.94))*shine*(1.-daylight);
@@ -15139,6 +16691,23 @@ function shantangRiver(T,world){
   }
  }
  const deck=shantangDeck;
+ // A fine amber line around the outer ring and a brighter strip inside
+ // the opening. Both follow the fitted stone wedges and share the lamp batch.
+ function gild(arch,a,b,lip,width){
+  const stripe=(inner,outer,color)=>face(light,[...arch(a,inner),lip],[...arch(b,inner),lip],
+    [...arch(b,outer),lip],[...arch(a,outer),lip],color);
+  stripe(.007,.077,'#ffca65');
+  stripe(width-.029,width-.006,'#ec912c')
+ }
+ function seal(x,y,z,r){
+  const lozenge=(size,t,color)=>face(light,[x-size,y,t],[x,y+size*1.14,t],
+    [x+size,y,t],[x,y-size*1.14,t],color);
+  lozenge(r,z,'#ffb345');
+  lozenge(.82*r,z+.003,'#ec2814');
+  lozenge(.82*r,z-.003,'#ec2814');
+  const w=r*.13;
+  face(light,[x-w,y-1.1*r,z],[x+w,y-1.1*r,z],[x+w,y-1.8*r,z],[x-w,y-1.8*r,z],'#e43817')
+ }
  function bridge(z){
   // One elliptical soffit and an independently coursed ring of voussoirs.
   const arch=(angle,out=0)=>[6.85+(4.18+out)*sin(angle),-1.60+(2.62+out)*cos(angle)];
@@ -15150,8 +16719,7 @@ function shantangRiver(T,world){
     const ring=u=>[[...arch(a+.0017),u],[...arch(b-.0017),u],
       [...arch(b-.0017,.242),u],[...arch(a+.0017,.242),u]];
     solid(stone,ring(z+s*1.354),ring(z+s*1.404),i===18?'#f5c478':grey());
-    face(light,[...arch(a,.009),z+s*1.407],[...arch(b,.009),z+s*1.407],
-      [...arch(b,.05),z+s*1.407],[...arch(a,.05),z+s*1.407],'#ffd184')
+    gild(arch,a,b,z+s*1.407,.242)
    }
   }
   for(const s of [-1,1]){
@@ -15176,6 +16744,7 @@ function shantangRiver(T,world){
     box(stone,x,y+.402,f,.156,.853,.156,'#bda68d');
     box(stone,x,y+.074,f,.202,.18,.202,'#a19182');
     box(stone,x,y+.806,f,.191,.085,.191,'#d7c2aa');
+    box(light,x,y+.756,f,.165,.026,.165,'#f6a63a');
     plinth(stone,x,y+.848,f,.091,.192,.106,'#c5ae93');
     // Keep the crown of the arch clear for the family. Flank it with lights.
     if(z===-16?i!==4&&i%2===0:i%4===0){
@@ -15191,13 +16760,16 @@ function shantangRiver(T,world){
     for(let j=0;j<2;j++){
      const a=x+(r-x)*j/2,b=a+(r-x)*.5;
      slab(stone,a,b,deck(a)+.646,deck(b)+.646,.1,f,.14,'#d9c4a8');
-     slab(stone,a,b,deck(a)+.087,deck(b)+.087,.107,f,.096,'#ac9881')
+     slab(stone,a,b,deck(a)+.087,deck(b)+.087,.107,f,.096,'#ac9881');
+     const t=f+s*.082;
+     face(light,[a,deck(a)-.094,t],[b,deck(b)-.094,t],[b,deck(b)-.062,t],[a,deck(a)-.062,t],'#ffb349')
     }
     for(const u of [.22,.36,.64,.78]){
      const a=x+(r-x)*u;
      box(stone,a,deck(a)+.422,f,.048,.489,.063,'#bba58e')
     }
     const cx=(x+r)/2,cy=deck(cx)+.42;
+    seal(cx,cy,f+s*.047,.123);
     for(const u of [-1,1])for(const v of [-1,1])
      slab(stone,cx,cx+.163*u,cy+.19*v-.032,cy-.032,.064,f,.073,'#cfb394')
    }
@@ -15225,8 +16797,7 @@ function shantangRiver(T,world){
    solid(stone,stoneRing(z+front*.99),stoneRing(z+front*1.085),
      i===14?'#edd3a8':i%2?'#c4b6a1':'#b8a892');
    const lip=z+front*1.09;
-   face(light,[...arch(a,.012),lip],[...arch(b,.012),lip],
-    [...arch(b,.059),lip],[...arch(a,.059),lip],'#ffcf83')
+   gild(arch,a,b,lip,.308)
   }
   for(const s of [-1,1]){
    const [l,r]=s===-1?[2.1,c-3.73]:[c+3.73,11.6];
@@ -15241,6 +16812,9 @@ function shantangRiver(T,world){
     slab(stone,x,b,y-.03,h-.03,.14,z,2.29,'#d4c4a9');
     slab(stone,x,b,y+.68,h+.68,.112,t,.164,'#e6d6b9');
     slab(stone,x,b,y+.135,h+.135,.125,t,.121,'#a39888');
+    const edgeZ=z+front*1.157;
+    face(light,[x,y+.017,edgeZ],[b,h+.017,edgeZ],[b,h+.066,edgeZ],[x,y+.066,edgeZ],'#ffb33c');
+    seal(x+.475,(y+h)*.5+.46,t+front*.083,.144);
     for(const u of [.27,.5,.73])box(stone,x+u*.95,y+(h-y)*u+.474,t,.068,.5,.082,'#d1bfa5')
    }
    box(stone,x,y+.48,t,.178,.92,.171,'#d1bda5');
@@ -15275,7 +16849,21 @@ function shantangRiver(T,world){
  }
  for(const d of [-1,1]){
   for(const side of [-1,1]){
-   box(stone,6.85+side*10,-.68,d*53,10.6,1.34,30,'#516451');
+   // Bend and narrow the water beyond the far bridge. The banks overlap
+   // before the horizon so the end of the plane stays hidden without fog.
+   const bank=k=>{
+    const q=Math.min(1,k/10),x=6.85-d*q*q*2.56+side*(4.75-5.05*q*q);
+    const y=.045+q*(.48+.21*cos(1.65*k+side)),z=d*(40+1.6*k);
+    return [[x,-1,z],[x,y,z],[6.85+side*27,y+.58,z],[6.85+side*27,-1,z]]
+   };
+   for(let k=0;k<12;k++){
+    const a=bank(k),b=bank(k+1);
+    face(stone,a[0],b[0],b[1],a[1],'#515444');
+    face(stone,a[1],b[1],b[2],a[2],k%2?'#536b54':'#506751');
+    const [x,y,z]=a[1],scale=.41+.17*cos(k*2.3+side);
+    plinth(stone,x+side*.15,y-.33,z,.34,scale*1.65,scale,'#5a6250');
+    if(k===8)willow(x+side*.8,z,.72+.28*scale)
+   }
    for(let k=0;k<7;k++){
     const z=d*(35.45+k*3.57+random()),x=6.85+side*(5.38+random()*2.41);
     willow(x,z,1.03+random()*.83)
@@ -15346,12 +16934,16 @@ function shantangRiver(T,world){
   g.setAttribute('color',new T.Float32BufferAttribute(b.color,3));g.setIndex(b.idx);
   if(!lit)g.computeVertexNormals();
   const Material=lit?T.MeshBasicMaterial:T.MeshLambertMaterial;
-  parent.add(new T.Mesh(g,new Material({vertexColors:true,side:T.DoubleSide})))
+  const material=new Material({vertexColors:true,side:T.DoubleSide});
+  parent.add(new T.Mesh(g,material));
+  return material
  }
- finish(river,stone,false);finish(river,light,true);
- finish(boat,wood,false);finish(boat,glow,true);
+ finish(river,stone,false);const archLights=finish(river,light,true);
+ finish(boat,wood,false);const cabinLights=finish(boat,glow,true);
  return function update(seconds,mainBoatX,mainBoatZ,day=0){
   uniforms.clockSec.value=seconds;uniforms.daylight.value=day;
+  archLights.color.setScalar(1-.39*day);
+  cabinLights.color.setScalar(1-.32*day);
   if(Number.isFinite(mainBoatX)&&Number.isFinite(mainBoatZ))uniforms.skiff.value.set(mainBoatX,mainBoatZ);
   boat.position.y=-.75+.012*sin(seconds*1.29);
   boat.rotation.z=.008*sin(seconds*.94)
@@ -16965,7 +18557,9 @@ function makeRiverTrip(notice){
  const bounce=new T.PointLight(0xffcd91,7.4,5.8,1.76);
  world.add(white,sun,moon,bounce);
  world.background=new T.Color('#0d1736');
- world.fog=new T.FogExp2('#172444',.036);
+ // Both quays and the moon bridge stay clear. Only the hills beyond
+ // the river receive atmospheric perspective.
+ world.fog=new T.Fog('#132047',46,124);
  const sky=new T.Mesh(new T.SphereGeometry(91,36,22),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,uniforms:{daylight:{value:0}},
   vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -16981,8 +18575,8 @@ function makeRiverTrip(notice){
     vec3 d=normalize(dir);
     vec2 p=d.xz/(max(0.,d.y)+.23);
     float n=noise(p*2.5)*.56+noise(p*5.)*.25+noise(p*10.)*.13+noise(p*20.)*.06;
-    vec3 col=mix(vec3(.018,.037,.113),vec3(.0012,.0024,.017),smoothstep(.02,.57,d.y));
-    col+=vec3(.019,.015,.027)*smoothstep(.53,.82,n)*smoothstep(-.02,.16,d.y);
+    vec3 col=mix(vec3(.009,.023,.093),vec3(.0017,.0032,.022),smoothstep(.02,.57,d.y));
+    col+=vec3(.008,.009,.021)*smoothstep(.53,.82,n)*smoothstep(-.02,.16,d.y);
     vec2 cell=d.xz/(1.+max(0.,d.y))*64.;
     float seed=hash(floor(cell));
     vec2 off=fract(cell)-vec2(.27+.46*fract(seed*31.),.27+.46*fract(seed*15.));
@@ -16990,12 +18584,12 @@ function makeRiverTrip(notice){
     col+=stars*vec3(.65,.76,.98)*smoothstep(.04,.27,d.y)*(1.-n);
     vec3 m=normalize(vec3(.228,.144,-1.));
     float r=length(d-m);
-    col+=vec3(.11,.132,.18)*exp(-12.*r)+vec3(.55,.41,.26)*exp(-51.*r);
+    col+=vec3(.053,.071,.13)*exp(-15.*r)+vec3(.58,.47,.32)*exp(-68.*r);
     float shade=.81+.19*noise(d.xy*126.);
     col=mix(col,vec3(1.,.88,.61)*shade,1.-smoothstep(.027,.029,r));
-    vec3 blue=mix(vec3(.79,.91,1.),vec3(.118,.425,.875),smoothstep(.005,.65,d.y));
-    float haze=smoothstep(.42,.79,n)*smoothstep(.03,.3,d.y);
-    blue=mix(blue,vec3(.987,.979,.94),haze*.84);
+    vec3 blue=mix(vec3(.51,.756,.99),vec3(.094,.343,.836),smoothstep(.0,.57,d.y));
+    float cloud=smoothstep(.54,.8,n)*smoothstep(.07,.32,d.y);
+    blue=mix(blue,vec3(.987,.979,.94),cloud*.78);
     float sunDist=length(d-normalize(vec3(-.25,.38,-1.)));
     blue+=vec3(.49,.36,.2)*exp(-8.*sunDist);
     blue=mix(blue,vec3(1.,.994,.908),1.-smoothstep(.031,.036,sunDist));
@@ -17049,14 +18643,13 @@ function makeRiverTrip(notice){
  let daytime=false,day=0;
  const palette=[
   [white.color,0xc6e1ff],[white.groundColor,0xf0d6ae],[sun.color,0xfff1d6],[moon.color,0xcbe2ff],
-  [world.fog.color,0xb8d4e3],[world.background,0xb7daf7]
+  [world.fog.color,0x9dbfdb],[world.background,0xb7daf7]
  ].map(([color,tint])=>[color,color.clone(),new T.Color(tint)]);
  function daylight(dt){
   if(day===Number(daytime))return;
   day+=lim(Number(daytime)-day,-dt*1.45,dt*1.45);
   for(const [color,night,light] of palette)color.lerpColors(night,light,day);
   sky.material.uniforms.daylight.value=day;
-  world.fog.density=.036-.014*day;
   white.intensity=.96+.88*day;sun.intensity=.69+1.18*day;
   moon.intensity=1.08-.64*day;bounce.intensity=7.4-6.25*day;
   glow.material.opacity=.57*(1-day);
@@ -19577,7 +21170,7 @@ function lights(){
   use=[[9.72,2.123,z,1.48],[11.16,2.22,z,1.52],[13.60,2.312,wet,2.12],[12.434,2.06,wet+.52,1.36],[12.85,2.287,wet-.74,1.51,0xe4edff],guest?[9.72,2.25,1.46,1.34]:[9.652,2.397,6.948,2.24]]
  }
  if(onTerrace()){
-  const x=life.outing==='tea'?2.32:5.54;
+  const x=life.outing==='watch'?5.54:2.32;
   use=[[x+.55,2.41,7.35,2.17,0xffdcaf],[x-1.29,1.64,7.763,.79,0xffc495],[x+.36,2.19,9.68,1.71,0x85baff],[x+.39,.45,7.376,.32,0xffe9cc]]
  }
  if(life.outing==='party'){
